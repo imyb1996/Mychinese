@@ -53,7 +53,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .ic { width: 1.25em; height: 1.25em; vertical-align: -.25em; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .ico { display: inline-flex; align-items: center; }
 .ic-add { color: #2d6cdf; } .ic-bulk { color: #0ea5e9; } .ic-print { color: #0284c7; } .ic-quiz { color: #db2777; } .ic-stats { color: #7c3aed; }
-.ic-settings { color: #475569; } .ic-data { color: #0f766e; } .ic-edit { color: #2563eb; } .ic-dup { color: #7c3aed; } .ic-del { color: #dc2626; }
+.ic-settings { color: #475569; } .ic-data { color: #0f766e; } .ic-edit { color: #2563eb; } .ic-keyboard { color: #0d9488; } .ic-dup { color: #7c3aed; } .ic-del { color: #dc2626; }
 .ic-speak { color: #16a34a; } .ic-hide { color: #d97706; } .ic-show { color: #0891b2; } .ic-up, .ic-down { color: #64748b; } .ic-cloud { color: #0ea5e9; }
 .ic-layers { color: #6d4ad8; } .ic-link { color: #2563eb; } .ic-search { color: #64748b; } .ic-repeat { color: #7c3aed; } .ic-folder { color: #ca8a04; }
 .ic-file { color: #16a34a; } .ic-download { color: #0f766e; } .ic-upload { color: #0369a1; } .ic-refresh { color: #2563eb; } .ic-check { color: #16a34a; } .ic-clean { color: #475569; } .ic-warn { color: #d97706; } .ic-lock { color: #d97706; } .ic-x { color: #64748b; }
@@ -420,13 +420,18 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .ui-gear:hover { background: var(--hov); border-color: var(--bd); } .ui-gear .ic { width: 18px; height: 18px; }
 .gear-on > .ui-gear, .gear-on .ui-cd-top .ui-gear { color: var(--bl); background: var(--bll); }
 @media (min-width: 721px) { .ui-it:not(.gear-on):not(.tp-row) .ui-acts, .ui-cd:not(.gear-on):not(.tp-row) .ui-acts { display: none; } }
-@media (max-width: 720px) { .ui-gear { display: none; } }
+@media (max-width: 720px) { .ui-gear, .ui-spk { display: none; } }
+/* desktop: a listen button sits right beside the gear (the one inside the opened buttons is hidden to avoid a duplicate) */
+.ui-spk { flex: none; width: 32px; height: 32px; border-radius: 9px; border: 1px solid transparent; background: transparent; display: grid; place-items: center; cursor: pointer; color: #16a34a; }
+.ui-spk:hover { background: #e3f5ea; border-color: currentColor; } .ui-spk .ic { width: 18px; height: 18px; }
+@media (min-width: 721px) { .ui-acts button[data-act="speak"] { display: none; } }
 
 /* direct typing test */
 .ui-rtype { gap: 8px; background: var(--yl, #fff7e0); border-radius: 10px; padding: 6px 10px; align-items: center; }
 .ui-rtype[hidden] { display: none; }
 .tp-t { font-size: 13.5px; } .tp-n { font-size: 12.5px; font-weight: 700; }
 .ui-r2 .btn.on { background: var(--bl); border-color: var(--bl); color: #fff; }
+.tp-pts { width: 70px; min-height: 30px; text-align: center; }
 .t-ans { min-width: 0; } .tp-in { width: 100%; min-height: 34px; }
 .tp-in.ok { border-color: #16a34a; background: #e3f5ea; color: #14532d; } .tp-in.bad { border-color: #dc2626; background: #fdeceb; color: #7f1d1d; }
 .tp-fb { font-size: 12.5px; margin-top: 3px; } .tp-fb.ok { color: #15803d; } .tp-fb.bad { color: #b91c1c; } .tp-fb.skip { color: var(--dm); }
@@ -1345,6 +1350,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     sparkle: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>',
     settings: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
     data: '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>',
+    keyboard: '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>',
     edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>',
     dup: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>',
     del: '<path d="M3 6h18"/><path d="M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/>',
@@ -5534,7 +5540,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     const printBtn = btn('print', 'طباعة', () => { const r = UI.scopeRows(); if (!r.length) return MC.toast('لا توجد عناصر للطباعة', 'err'); need('Print', 'open') && MC.Print.open(r, { title: UI.scopeTitle() }); });
     const quizBtn = btn('quiz', 'اختبار', () => { const r = UI.scopeRows(); if (!r.length) return MC.toast('لا توجد عناصر للاختبار', 'err'); need('Quiz', 'open') && MC.Quiz.open(r, { title: UI.scopeTitle() }); });
     const aiBtn = btn('sparkle', 'اختبار AI', () => { const r = UI.scopeRows(); if (!r.length) return MC.toast('لا توجد عناصر للاختبار', 'err'); need('AIQ', 'open') && MC.AIQ.open(r, { title: UI.scopeTitle() }); }, '', 'اختبار بالذكاء الاصطناعي: نسخ نص جاهز لأي مساعد');
-    el.typeBtn = btn('edit', 'اختبار كتابة', () => startTyping(), '', 'اختبار الكتابة المباشرة: اكتب ما تتذكره بدل إحدى اللغات');
+    el.typeBtn = btn('keyboard', 'اختبار كتابة', () => startTyping(), '', 'اختبار الكتابة المباشرة: اكتب ما تتذكره بدل إحدى اللغات');
     const statsBtn = btn('stats', 'الدرجات', () => need('Quiz', 'openStats') && MC.Quiz.openStats());
     const setBtn = btn('settings', 'الإعدادات', () => UI.openSettings());
     const clsBtn = btn('layers', 'إدارة المجموعات', () => UI.openClassManager(S.group), '', 'إدارة المجموعات: إضافة وترتيب وتعديل وحذف المجموعات الرئيسية والفرعية');
@@ -5570,7 +5576,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     el.selbar = h('div', { class: 'ui-selbar', hidden: true });
     el.totop = h('button', { class: 'ui-totop', type: 'button', hidden: true, onclick: toggleTop });
     el.mute = h('button', { class: 'ui-mute', type: 'button', onclick: () => { MUTE.on = !MUTE.on; renderMute(); MC.toast(MUTE.on ? 'تم كتم الصوت' : 'تم تفعيل الصوت', 'ok'); } });
-    el.tshort = h('button', { class: 'ui-tshort', type: 'button', title: 'اختبار الكتابة المباشرة', 'aria-label': 'اختبار الكتابة المباشرة', html: MC.icon('edit'), onclick: () => (T ? cancelTyping() : startTyping()) });
+    el.tshort = h('button', { class: 'ui-tshort', type: 'button', title: 'اختبار الكتابة المباشرة', 'aria-label': 'اختبار الكتابة المباشرة', html: MC.icon('keyboard'), onclick: () => (T ? cancelTyping() : startTyping()) });
     root.append(top, el.banner, el.list, el.more, el.selbar, el.totop, el.tshort, el.mute, el.tbar); renderMute();
     g.addEventListener('resize', syncTypeBarHeight);
     // phones: the data-source tabs live in the pinned block too (so the source can be switched from anywhere in the list)
@@ -5927,7 +5933,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     const chk = '<label class="ui-sel"><input type="checkbox" data-act="sel"' + (sel ? ' checked' : '') + ' aria-label="تحديد"></label>';
     const no = MC.settings.showSort ? '<span class="ui-no">' + Math.round(v.sort) + '</span>' : '';
     const open = (S.openId === v.id ? ' open' : '') + (S.focusId === v.id ? ' focus' : '') + (S.gear.has(v.id) ? ' gear-on' : '');
-    const gear = '<button class="ui-gear" data-act="gear" title="أزرار الكلمة" aria-label="أزرار الكلمة">' + MC.icon('gear') + '</button>';
+    const gear = (MC.canSpeak() ? '<button class="ui-spk" data-act="speak" title="استماع" aria-label="استماع">' + MC.icon('speak') + '</button>' : '') + '<button class="ui-gear" data-act="gear" title="أزرار الكلمة" aria-label="أزرار الكلمة">' + MC.icon('gear') + '</button>';
     if (cards) return '<div class="ui-cd' + (sel ? ' sel' : '') + open + '" data-id="' + v.id + '" data-c1="' + v.c1 + '" data-c2="' + v.c2 + '" style="' + groupColors(v.group) + '"><div class="ui-cd-top">' + chk + no + '<span class="ui-sp"></span>' + tagsHTML(v) + gear + '</div>' + cells + actsHTML(v, reorder) + '</div>';
     return '<div class="ui-it' + (sel ? ' sel' : '') + open + '" data-id="' + v.id + '" data-c1="' + v.c1 + '" data-c2="' + v.c2 + '" style="' + groupColors(v.group) + '">' + chk + no + '<div class="ui-cells">' + cells + '</div><div class="ui-meta">' + tagsHTML(v) + '</div>' + actsHTML(v, reorder) + gear + '</div>';
   }
@@ -5940,7 +5946,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     const lang = T.lang; const review = T.phase === 'review'; const r = T.res[v.id]; const ans = T.answers[v.id] || '';
     const label = (MC.LANGS.find((l) => l.key === lang) || {}).label || '';
     let fb = '';
-    if (review) fb = r ? '<div class="tp-fb ' + (r.ok ? 'ok' : 'bad') + '">' + (r.ok ? '✓ ' : '✗ الصحيح: ') + '<b>' + esc(v[lang]) + '</b>' + (r.ok ? ' (+1)' : '') + '</div>' : '<div class="tp-fb skip">لم تُجب — الصحيح: <b>' + esc(v[lang]) + '</b></div>';
+    if (review) fb = r ? '<div class="tp-fb ' + (r.ok ? 'ok' : 'bad') + '">' + (r.ok ? '✓ ' : '✗ الصحيح: ') + '<b>' + esc(v[lang]) + '</b>' + (r.ok && T.pts ? ' (' + (T.pts > 0 ? '+' : '') + fmtPts(T.pts) + ')' : '') + '</div>' : '<div class="tp-fb skip">لم تُجب — الصحيح: <b>' + esc(v[lang]) + '</b></div>';
     const box = '<div class="t-ans"><input class="inp tp-in' + (r ? (r.ok ? ' ok' : ' bad') : '') + '" type="text" data-id="' + v.id + '" autocomplete="off" autocapitalize="off" spellcheck="false" dir="' + (lang === 'ar' ? 'rtl' : 'ltr') + '"' + (lang === 'zh' ? ' lang="zh-CN"' : '') + ' placeholder="اكتب ' + esc(label) + '" value="' + esc(ans) + '"' + (review ? ' readonly' : '') + '>' + fb + '</div>';
     const cells = MC.LANGS.map((l) => (l.key === lang ? box : T.show.indexOf(l.key) >= 0 ? '<div class="t-' + l.key + '"' + (l.key === 'zh' ? ' lang="zh-CN"' : '') + '>' + esc(v[l.key]) + '</div>' : '')).join('');
     const attrs = ' data-id="' + v.id + '" data-c1="' + v.c1 + '" data-c2="' + v.c2 + '" style="' + groupColors(v.group) + '"';
@@ -5950,25 +5956,54 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   }
   const typedCount = () => { let n = 0; if (T && T.ids) T.ids.forEach((id) => { if (String(T.answers[id] || '').trim()) n++; }); return n; };
   function updateTypeCount() { if (el.tcount && T) el.tcount.textContent = typedCount() + ' من ' + T.ids.size + ' مكتوبة'; }
-  function startTyping() { if (T) return; T = { phase: 'setup', lang: 'ar', show: ['zh', 'pin'], ids: null, answers: {}, res: {} }; renderTypeBar(); }
+  // last choice of the test setup is remembered (hidden language, shown languages, points per correct answer); first use: Arabic hidden, 中文 + بينيين shown, +2
+  const TPKEY = 'mc.typing.v1';
+  function typePrefs() {
+    const v = MC.store.get(TPKEY, null) || {}; const keys = MC.LANGS.map((l) => l.key);
+    const lang = keys.indexOf(v.lang) >= 0 ? v.lang : 'ar';
+    let show = Array.isArray(v.show) ? v.show.filter((k, i, a) => keys.indexOf(k) >= 0 && k !== lang && a.indexOf(k) === i) : null;
+    if (!show || (!show.length && !Array.isArray(v.show))) show = ['zh', 'pin'].filter((k) => k !== lang);
+    const pts = Number.isFinite(+v.pts) && v.pts !== '' && v.pts != null ? +v.pts : 2;
+    return { lang, show, pts };
+  }
+  const saveTypePrefs = () => { if (T) MC.store.set(TPKEY, { lang: T.lang, show: T.show.slice(), pts: T.pts }); };
+  const fmtPts = (n) => String(Math.round(n * 100) / 100);
+  // remembers which word the user is looking at, runs fn (which rebuilds the list), then puts the same word (or the next one still in the list) at the same place on screen
+  function keepPos(fn) {
+    let id = null; let top = 0;
+    const rows = el.list.querySelectorAll('.ui-it[data-id], .ui-cd[data-id]');
+    for (let i = 0; i < rows.length; i++) { const r = rows[i].getBoundingClientRect(); if (r.bottom > 110) { id = +rows[i].dataset.id; top = r.top; break; } }
+    const order = S.views.map((v) => v.id);
+    fn();
+    if (id == null) return;
+    const from = order.indexOf(id); let target = null;
+    if (T && T.ids && from >= 0) { for (let i = from; i < order.length; i++) if (T.ids.has(order[i])) { target = order[i]; break; } if (target == null) for (let i = from - 1; i >= 0; i--) if (T.ids.has(order[i])) { target = order[i]; break; } }
+    else target = id;
+    if (target == null) return;
+    const find = () => el.list.querySelector('[data-id="' + target + '"]');
+    let node = find();
+    if (!node) { const bi = blocks.findIndex((b) => b.h.indexOf('data-id="' + target + '"') >= 0); if (bi >= 0 && bi >= shown) { S.limit = bi + STEP; appendBlocks(S.limit); node = find(); } }
+    if (node) g.scrollBy(0, node.getBoundingClientRect().top - top);
+  }
+  function startTyping() { if (T) return; const pr = typePrefs(); T = { phase: 'setup', lang: pr.lang, show: pr.show, pts: pr.pts, ids: null, answers: {}, res: {} }; renderTypeBar(); }
   function beginTyping() {
     if (!T.show.length) return MC.toast('اختر لغة واحدة على الأقل للعرض', 'err');
     const rows = UI.scopeRows().filter((v) => String(v[T.lang] || '').trim());
     if (!rows.length) return MC.toast('لا توجد عناصر للاختبار', 'err');
-    T.ids = new Set(rows.map((v) => v.id)); T.phase = 'answer'; T.answers = {}; T.res = {}; S.sel.clear();
-    render(); renderTypeBar(); g.scrollTo(0, 0);
+    saveTypePrefs();
+    keepPos(() => { T.ids = new Set(rows.map((v) => v.id)); T.phase = 'answer'; T.answers = {}; T.res = {}; S.sel.clear(); render(); renderTypeBar(); });
   }
   function finishTyping() {
     const pairs = []; T.res = {};
     T.ids.forEach((id) => {
       const it = MC.getItem(id); const ok = it ? MC.Typing.check(T.lang, T.answers[id], it[T.lang]) : null; if (ok == null) return;   // empty answers are ignored
-      T.res[id] = { ok }; if (ok) pairs.push([id, 1, 1]);                                                                         // wrong answers: corrected, no deduction
+      T.res[id] = { ok }; if (ok && T.pts) pairs.push([id, T.pts, 1]); else if (ok) pairs.push([id, 0, 1]);                                                                       // wrong answers: corrected, no deduction
     });
     T.phase = 'review'; renderTypeBar(); renderList();
     if (pairs.length && MC.Scores && MC.Scores.applyDeltas) MC.Scores.applyDeltas(pairs);
-    MC.toast('صحيح ' + pairs.length + ' من ' + Object.keys(T.res).length + (pairs.length ? ' — أُضيفت +1 لكل إجابة صحيحة' : ''), pairs.length ? 'ok' : '');
+    MC.toast('صحيح ' + pairs.length + ' من ' + Object.keys(T.res).length + (pairs.length && T.pts ? ' — أُضيفت ' + (T.pts > 0 ? '+' : '') + fmtPts(T.pts) + ' لكل إجابة صحيحة' : ''), pairs.length ? 'ok' : '');
   }
-  function restartTyping() { T.phase = 'answer'; T.answers = {}; T.res = {}; render(); renderTypeBar(); g.scrollTo(0, 0); }
+  function restartTyping() { keepPos(() => { T.phase = 'answer'; T.answers = {}; T.res = {}; render(); renderTypeBar(); }); }
   function endTyping() { T = null; render(); renderTypeBar(); }
   async function cancelTyping() {
     if (T && T.phase === 'answer' && typedCount() && !(await MC.confirm('إلغاء الاختبار؟ ستضيع الإجابات المكتوبة.', { danger: true, okLabel: 'إلغاء الاختبار' }))) return;
@@ -5983,17 +6018,19 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     b.appendChild(h('b', { class: 'tp-t', text: 'اختبار الكتابة المباشرة' }));
     if (T.phase === 'setup') {
       b.append(dim('اللغة المخفية (التي ستكتبها):'),
-        h('div', { class: 'ui-cl' }, MC.LANGS.map((l) => chip(l.label, T.lang === l.key, () => { T.lang = l.key; T.show = T.show.filter((k) => k !== l.key); renderTypeBar(); }))),
+        h('div', { class: 'ui-cl' }, MC.LANGS.map((l) => chip(l.label, T.lang === l.key, () => { T.lang = l.key; T.show = T.show.filter((k) => k !== l.key); saveTypePrefs(); renderTypeBar(); }))),
         dim('اللغات المعروضة:'),
-        h('div', { class: 'ui-cl' }, MC.LANGS.map((l) => chip(l.label, T.show.indexOf(l.key) >= 0, () => { const i = T.show.indexOf(l.key); if (i >= 0) T.show.splice(i, 1); else T.show.push(l.key); renderTypeBar(); }, l.key === T.lang))),
+        h('div', { class: 'ui-cl' }, MC.LANGS.map((l) => chip(l.label, T.show.indexOf(l.key) >= 0, () => { const i = T.show.indexOf(l.key); if (i >= 0) T.show.splice(i, 1); else T.show.push(l.key); saveTypePrefs(); renderTypeBar(); }, l.key === T.lang))),
+        dim('الدرجات لكل إجابة صحيحة:'),
+        h('input', { class: 'inp tp-pts', type: 'number', step: '0.5', min: '-20', max: '20', inputmode: 'decimal', value: fmtPts(T.pts), title: 'عدد الدرجات المضافة للإجابة الصحيحة', 'aria-label': 'الدرجات لكل إجابة صحيحة', oninput: (e) => { const n = parseFloat(e.target.value); T.pts = Number.isFinite(n) ? n : 0; saveTypePrefs(); } }),
         h('button', { class: 'btn sm pri', type: 'button', onclick: beginTyping }, 'ابدأ'), cancel);
     } else if (T.phase === 'answer') {
       el.tcount = h('span', { class: 'tp-n' });
       b.append(dim('اكتب ما تتذكره (' + (MC.LANGS.find((l) => l.key === T.lang) || {}).label + ') لكل كلمة، ثم اضغط إتمام.' + (T.lang === 'pin' ? ' (بينيين: ni3 hao3 · nǐ hǎo · v = ü)' : '')), el.tcount, h('button', { class: 'btn sm pri', type: 'button', onclick: finishTyping }, 'إتمام'), cancel);
       updateTypeCount();
     } else {
-      const ok = Object.keys(T.res).filter((k) => T.res[k].ok).length; const n = Object.keys(T.res).length;
-      b.append(h('span', { class: 'tp-n', text: 'صحيح ' + ok + ' من ' + n + ' (+' + ok + ' درجة) — عدّل الدرجات بـ +1 / −1 أمام كل كلمة' }), h('button', { class: 'btn sm pri', type: 'button', onclick: endTyping }, 'إنهاء'), h('button', { class: 'btn sm', type: 'button', title: 'إعادة الاختبار نفسه من جديد', onclick: restartTyping }, 'إعادة'), cancel);
+      const ok = Object.keys(T.res).filter((k) => T.res[k].ok).length; const n = Object.keys(T.res).length; const tot = fmtPts(ok * (T.pts || 0));
+      b.append(h('span', { class: 'tp-n', text: 'صحيح ' + ok + ' من ' + n + ' (' + (ok * (T.pts || 0) > 0 ? '+' : '') + tot + ' درجة) — عدّل الدرجات بـ +1 / −1 أمام كل كلمة' }), h('button', { class: 'btn sm pri', type: 'button', onclick: endTyping }, 'إنهاء'), h('button', { class: 'btn sm', type: 'button', title: 'إعادة الاختبار نفسه من جديد', onclick: restartTyping }, 'إعادة'), cancel);
     }
     syncTypeBarHeight();
   }

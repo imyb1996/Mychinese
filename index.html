@@ -2556,6 +2556,8 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     try { remote = await S.fetchRemote(); }
     catch (e) { if (e.code === 'unauthorized') { lock(e.access); return { ok: false, locked: true, error: e.message }; } setState({ status: 'offline', message: e.message }); return { ok: false, error: e.message }; }
     if (remote.sheets.every((s) => s.rows.length <= 1 && !(s.rows[0] || []).some((c) => c !== null && c !== ''))) {
+      const oldScript = remote.missing && remote.missing.indexOf('Groups') >= 0;   // only the previous Code.gs asks for a «Groups» sheet
+      if (oldScript) { setState({ status: 'empty', message: 'كود Apps Script المنشور قديم (يطلب ورقة Groups): افتح Apps Script ▸ الصق Code.gs الجديد ▸ Deploy ▸ Manage deployments ▸ ✎ ▸ New version ▸ Deploy. الشيت نفسه سليم، لا تضغط «تهيئة الشيت».', via: remote.via }); return { ok: false, empty: true }; }
       const miss = remote.missing && remote.missing.length ? 'الأوراق غير الموجودة في الشيت: ' + remote.missing.join('، ') + ' — الأسماء المطلوبة بالضبط: Items وClass1 (المصادر: SN وlabel) وClass2 (الرئيسية) وClass3 (الفرعية). ' : '';
       setState({ status: 'empty', message: miss + 'الشيت فارغ بعد: استورد ملف v3 إليه (ملف ▸ استيراد ▸ استبدال الجدول) أو اضغط «تهيئة الشيت» بعد ربط Apps Script.', via: remote.via }); return { ok: false, empty: true };
     }

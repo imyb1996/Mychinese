@@ -2457,7 +2457,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       const d = await jsonp((cb) => url + 'action=load&device=' + encodeURIComponent(S.deviceId()) + '&callback=' + cb + '&_=' + Date.now());
       if (d && d.error === 'unauthorized') { const e = new Error('هذا الجهاز غير مسموح له بالدخول'); e.code = 'unauthorized'; e.access = d.state || 'unknown'; throw e; }
       if (!d || !d.ok) throw new Error((d && d.error) || 'ردّ غير صالح من Apps Script');
-      if (d.empty) return { sheets: [], rev: '', via: 'Apps Script', empty: true };
+      if (d.empty) return { sheets: [], rev: '', via: 'Apps Script', empty: true, missing: d.missing || [] };
       // a sheet / script still in the previous layout (Items, Class1 = main groups, Class2 = sub-groups, Groups = sources) can be READ, but not written
       const names = d.sheets && d.sheets.Class3 ? SHEETS : ['Items', 'Class1', 'Class2', 'Groups']; S.legacy = names !== SHEETS;
       return { sheets: names.map((n) => ({ name: n, rows: (d.sheets[n] || { rows: [] }).rows.map((r) => r.map((c) => (c === '' ? null : c))) })), rev: d.rev, via: 'Apps Script' };
@@ -2555,7 +2555,8 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     try { remote = await S.fetchRemote(); }
     catch (e) { if (e.code === 'unauthorized') { lock(e.access); return { ok: false, locked: true, error: e.message }; } setState({ status: 'offline', message: e.message }); return { ok: false, error: e.message }; }
     if (remote.sheets.every((s) => s.rows.length <= 1 && !(s.rows[0] || []).some((c) => c !== null && c !== ''))) {
-      setState({ status: 'empty', message: 'الشيت فارغ بعد: استورد ملف v3 إليه (ملف ▸ استيراد ▸ استبدال الجدول) أو اضغط «تهيئة الشيت» بعد ربط Apps Script.', via: remote.via }); return { ok: false, empty: true };
+      const miss = remote.missing && remote.missing.length ? 'الأوراق غير الموجودة في الشيت: ' + remote.missing.join('، ') + ' — الأسماء المطلوبة بالضبط: Items وClass1 (المصادر: SN وlabel) وClass2 (الرئيسية) وClass3 (الفرعية). ' : '';
+      setState({ status: 'empty', message: miss + 'الشيت فارغ بعد: استورد ملف v3 إليه (ملف ▸ استيراد ▸ استبدال الجدول) أو اضغط «تهيئة الشيت» بعد ربط Apps Script.', via: remote.via }); return { ok: false, empty: true };
     }
     const r = MC.fromMasterSheets(remote.sheets);
     if (!r.ok) { setState({ status: 'error', message: 'بنية الشيت غير صالحة: ' + r.errors[0] }); return { ok: false, error: r.errors.join('\n') }; }

@@ -53,7 +53,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .ic { width: 1.25em; height: 1.25em; vertical-align: -.25em; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .ico { display: inline-flex; align-items: center; }
 .ic-add { color: #2d6cdf; } .ic-bulk { color: #0ea5e9; } .ic-print { color: #0284c7; } .ic-quiz { color: #db2777; } .ic-stats { color: #7c3aed; }
-.ic-settings { color: #475569; } .ic-data { color: #0f766e; } .ic-edit { color: #2563eb; } .ic-dup { color: #7c3aed; } .ic-del { color: #dc2626; }
+.ic-settings { color: #475569; } .ic-data { color: #0f766e; } .ic-edit { color: #2563eb; } .ic-keyboard { color: #0d9488; } .ic-dup { color: #7c3aed; } .ic-del { color: #dc2626; }
 .ic-speak { color: #16a34a; } .ic-hide { color: #d97706; } .ic-show { color: #0891b2; } .ic-up, .ic-down { color: #64748b; } .ic-cloud { color: #0ea5e9; }
 .ic-layers { color: #6d4ad8; } .ic-link { color: #2563eb; } .ic-search { color: #64748b; } .ic-repeat { color: #7c3aed; } .ic-folder { color: #ca8a04; }
 .ic-file { color: #16a34a; } .ic-download { color: #0f766e; } .ic-upload { color: #0369a1; } .ic-refresh { color: #2563eb; } .ic-check { color: #16a34a; } .ic-clean { color: #475569; } .ic-warn { color: #d97706; } .ic-lock { color: #d97706; } .ic-x { color: #64748b; }
@@ -207,6 +207,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .ui-cls-top { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 10px; } .ui-cls-top .ui-cls-add { flex: 1 1 180px; width: auto; margin: 0; } .ui-cls-top .btn:not(.ui-cls-add) { flex: 0 0 auto; }
 .cm-tg { min-width: 30px; padding: 2px 8px; font-size: 14px; line-height: 1; }
 .ui-cls-add { width: 100%; margin: 4px 0 10px; } .md-box.md-cm .ui-cls-add:last-child { margin: 4px 0 0; }
+.ui-src-dot { width: 11px; height: 11px; border-radius: 50%; flex: none; display: inline-block; }
+.ui-src-row.is-hid .nm, .ui-src-row.is-hid .ui-src-dot { opacity: .45; }
 .ui-cls-c2 .nm, .ui-cls-c1 .nm { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .ui-cls-c2 .n, .ui-cls-c1 .n { font-family: var(--fm); font-size: 11.5px; color: var(--dm); }
 .ui-slid { display: grid; grid-template-columns: 90px 1fr 54px; gap: 10px; align-items: center; margin-bottom: 8px; } .ui-slid input[type=range] { width: 100%; accent-color: var(--bl); }
@@ -376,7 +378,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .ui-pin { position: sticky; top: 0; z-index: 40; background: var(--bg); border-bottom: 1px solid var(--bd); }   /* navigator + search stay pinned */
   .ui-rnav, .ui-rsearch { padding-block: 3px; }
   .ui-navtabs { gap: 5px; }
-  .ui-navtab { flex: 1 1 28%; min-width: 0; flex-direction: column; align-items: flex-start; gap: 0; padding: 2px 8px; }   /* the three buttons share one line */
+  .ui-navtab { flex: 1 1 21%; min-width: 0; flex-direction: column; align-items: flex-start; gap: 0; padding: 2px 8px; }   /* the three buttons share one line */
   .ui-navtab .k { font-size: 10px; color: var(--dm); font-weight: 600; } .ui-navtab.on .k { color: rgba(255, 255, 255, .85); }
   .ui-navtab .v { max-width: 100%; }
 }
@@ -392,6 +394,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .ui-rsrc:empty { display: none; }
 .ui-rsrc { padding-block: 3px; } .ui-rsrc .ui-groups { padding: 0; width: 100%; }
 @media (max-width: 720px) { .ui-rsrc .ui-gchip { padding: 3px 9px; font-size: 12px; } .ui-r1 .ui-c-tabs:empty { display: none; } }
+.ui-navopts .ui-gchip .n { margin-inline-start: 2px; }
 
 /* bottom button: scroll to the top, then (same button) back to where you were */
 .ui-totop { position: fixed; z-index: 45; inset-inline-end: 14px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); display: inline-flex; align-items: center; gap: 6px; min-width: 44px; height: 44px; padding: 0 12px; justify-content: center; border-radius: 22px; border: 1.5px solid var(--bl); background: var(--bl); color: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
@@ -420,13 +423,18 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .ui-gear:hover { background: var(--hov); border-color: var(--bd); } .ui-gear .ic { width: 18px; height: 18px; }
 .gear-on > .ui-gear, .gear-on .ui-cd-top .ui-gear { color: var(--bl); background: var(--bll); }
 @media (min-width: 721px) { .ui-it:not(.gear-on):not(.tp-row) .ui-acts, .ui-cd:not(.gear-on):not(.tp-row) .ui-acts { display: none; } }
-@media (max-width: 720px) { .ui-gear { display: none; } }
+@media (max-width: 720px) { .ui-gear, .ui-spk { display: none; } }
+/* desktop: a listen button sits right beside the gear (the one inside the opened buttons is hidden to avoid a duplicate) */
+.ui-spk { flex: none; width: 32px; height: 32px; border-radius: 9px; border: 1px solid transparent; background: transparent; display: grid; place-items: center; cursor: pointer; color: #16a34a; }
+.ui-spk:hover { background: #e3f5ea; border-color: currentColor; } .ui-spk .ic { width: 18px; height: 18px; }
+@media (min-width: 721px) { .ui-acts button[data-act="speak"] { display: none; } }
 
 /* direct typing test */
 .ui-rtype { gap: 8px; background: var(--yl, #fff7e0); border-radius: 10px; padding: 6px 10px; align-items: center; }
 .ui-rtype[hidden] { display: none; }
 .tp-t { font-size: 13.5px; } .tp-n { font-size: 12.5px; font-weight: 700; }
 .ui-r2 .btn.on { background: var(--bl); border-color: var(--bl); color: #fff; }
+.tp-pts { width: 70px; min-height: 30px; text-align: center; }
 .t-ans { min-width: 0; } .tp-in { width: 100%; min-height: 34px; }
 .tp-in.ok { border-color: #16a34a; background: #e3f5ea; color: #14532d; } .tp-in.bad { border-color: #dc2626; background: #fdeceb; color: #7f1d1d; }
 .tp-fb { font-size: 12.5px; margin-top: 3px; } .tp-fb.ok { color: #15803d; } .tp-fb.bad { color: #b91c1c; } .tp-fb.skip { color: var(--dm); }
@@ -442,14 +450,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .has-selbar .ui-tshort { bottom: calc(118px + env(safe-area-inset-bottom, 0px)); }
 .ui-totop { inset-inline-end: 118px; }
 @media print { .ui-tshort, .ui-rtype { display: none !important; } }
-
-.tp-pts { width: 70px; min-height: 30px; text-align: center; }
-
-/* data-source manager (order + hide, per browser) */
-.ui-srcbtn { padding: 4px 9px; } .ui-srcbtn .ic { width: 16px; height: 16px; }
-.ui-srcs { display: flex; flex-direction: column; gap: 6px; } .ui-srcs-note { font-size: 12.5px; line-height: 1.7; }
-.ui-src-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--bd); border-radius: 10px; background: var(--card); } .ui-src-row .dot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
-.ui-src-row.off { opacity: .55; } .ui-src-row .ui-sp { flex: 1; }
 
 /* ===== quiz.css ===== */
 /* ============================================================
@@ -811,7 +811,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* Dataset built from  (do not edit by hand — run tools/build.py) */
 window.MC_CONFIG = {"secure": true, "scriptUrl": "https://script.google.com/macros/s/AKfycbx_oSviesQrw2Xj0Or_4tH_sZp1w1lTlVZJppu_-p2t2O_ZwYB897qgSM7I8jKUIIUDwA/exec", "sheetId": "11wVQc7HakgibL-ufNPQxf2re_Cqbi1_t1HSiDCO3UOY"}; /* secure mode, Apps Script URL, sheet id (tools/app.config.json) */
 window.MC_DATA = {"meta":{"source":"","built":"2026-11-13 22:44","hash":"","items":0,"class1":0,"class2":0},"groups":[],"class1":[],"class2":[],"items":[]};
-window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the data spreadsheet.\n *\n * Setup (once):\n *  1. Open the Google Sheet ▸ Extensions ▸ Apps Script ▸ paste this file as Code.gs ▸ Save.\n *  2. Deploy ▸ New deployment ▸ type \"Web app\" ▸ Execute as: Me ▸ Who has access: Anyone ▸ Deploy.\n *  3. Authorize when asked, copy the Web app URL (ends with /exec) into the app: ☰ البيانات ▸ Google Sheets.\n *  After editing this file later: Deploy ▸ Manage deployments ▸ ✎ ▸ Version: New version ▸ Deploy.\n *\n * Sheets: Items · Class1 (the data sources: SN, label — read-only here) · Class2 (main groups; `group` = SN of Class1) · Class3 (sub-groups).\n * Hiding / ordering the sources is NOT stored in the sheet: each browser keeps its own.\n * Only the DATA columns are written by the app; \"query\" columns (green headers: formulas) are never overwritten —\n * for new rows their formulas are copied from row 2.\n *\n * ACCESS CONTROL (enforced HERE, on the server — not just in the page)\n *   Every read/write needs a `device` code that is listed AND approved in the sheet «Devices»\n *   (columns: UUID | name | approved | requested_at | last_seen). The app creates a random code per browser and shows it on a\n *   lock screen; \"request access\" adds a row with approved = FALSE. The owner opens the sheet «Devices» and ticks `approved`\n *   (or pastes a UUID manually with the `approved` cell left empty = allowed). Remove the row / untick to revoke.\n *   Keep the spreadsheet itself PRIVATE (General access: Restricted) — the app only reaches it through this script.\n *\n * Endpoints\n *   GET  ?action=ping                                  (open: version only)\n *   GET  ?action=status&device=ID                      -> {ok, state:'approved'|'pending'|'unknown'}\n *   GET  ?action=register&device=ID&name=NAME          -> {ok, state}   (adds a pending row; never grants access by itself)\n *   GET  ?action=load&device=ID[&callback=fn]          -> {ok, rev, sheets:{Items:{rows:[[header...],[...]]}, Class1.., Class2.., Class3..}}\n *   POST (text/plain JSON body) {action:'sync', device, baseRev, ops:{Items:{upsert:[{id,..}], remove:[id..]}, Class2:{..}, Class3:{..}}}\n *   Not approved -> {ok:false, error:'unauthorized', state}\n */\nvar MC_VERSION = 4;\nvar MC_REQUIRE_DEVICE = true;          // set to false ONLY to go back to the old open behaviour\nvar MC_DEVICES = 'Devices';\nvar MC_DEV_HEADER = ['UUID', 'name', 'approved', 'requested_at', 'last_seen'];\nvar MC_DEV_FMT = 'yyyy-mm-dd hh:mm:ss'; // requested_at / last_seen show date AND time (without it Sheets shows the date only)\nvar MC_DEV_MAX = 300;                  // cap on the number of rows (stops request spam)\nvar MC_SHEETS = {\n  Items:  { key: 'id',    data: ['id', 'c2', 'item_sort', 'ar', 'en', 'zh', 'pin'] },\n  Class1: { key: 'SN',    data: null }, // data sources (SN, label): read-only\n  Class2: { key: 'c1',    data: ['c1', 'group', 'c1_sort', 'level', 'c1_name', 'link'] },\n  Class3: { key: 'c2',    data: ['c2', 'c1', 'c2_sort', 'c2_name'] }\n};\n\n/* ---------------- HTTP entry points ---------------- */\nfunction doGet(e) {\n  var p = (e && e.parameter) || {};\n  try {\n    var action = p.action || 'load';\n    if (action === 'ping') return mcOut_({ ok: true, version: MC_VERSION, secure: MC_REQUIRE_DEVICE }, p.callback);\n    if (action === 'status') return mcOut_(mcStatus_(p.device), p.callback);\n    if (action === 'register') return mcOut_(mcRegister_(p.device, p.name), p.callback);\n    if (action === 'load') {\n      var auth = mcAuth_(p.device); if (!auth.ok) return mcOut_(auth, p.callback);\n      return mcOut_(mcLoadAll_(SpreadsheetApp.getActiveSpreadsheet(), true), p.callback);\n    }\n    return mcOut_({ ok: false, error: 'unknown action' }, p.callback);\n  } catch (err) { return mcOut_({ ok: false, error: String(err && err.message || err) }, p.callback); }\n}\nfunction doPost(e) {\n  try {\n    var body = JSON.parse((e && e.postData && e.postData.contents) || '{}');\n    if (body.action === 'sync' || body.action === 'init') {\n      var auth = mcAuth_(body.device); if (!auth.ok) return mcOut_(auth);\n      return mcOut_(body.action === 'sync' ? mcSync_(body) : mcInit_(body));\n    }\n    return mcOut_({ ok: false, error: 'unknown action' });\n  } catch (err) { return mcOut_({ ok: false, error: String(err && err.message || err) }); }\n}\n\n/* ---------------- device access control ---------------- */\nfunction mcValidDevice_(id) { return /^[0-9a-fA-F-]{16,64}$/.test(String(id || '')); }\nfunction mcTrue_(v) { return v === true || /^(true|yes|y|1|نعم|✓|✔)$/i.test(String(v === null || v === undefined ? '' : v).trim()); }\n// Pure: look a device id up in the Devices sheet values (header row first). Returns {state, row (1-based sheet row) | 0}.\n//  approved = `approved` ticked/TRUE, OR a manually pasted row (no requested_at) whose `approved` cell is empty.\nfunction mcDeviceState_(vals, id) {\n  if (!mcValidDevice_(id)) return { state: 'unknown', row: 0 };\n  var want = String(id).trim().toLowerCase();\n  for (var i = 1; i < vals.length; i++) {\n    var r = vals[i];\n    if (String(r[0] === null || r[0] === undefined ? '' : r[0]).trim().toLowerCase() !== want) continue;\n    var ap = r[2]; var requested = String(r[3] === null || r[3] === undefined ? '' : r[3]).trim();\n    var empty = String(ap === null || ap === undefined ? '' : ap).trim() === '';\n    if (mcTrue_(ap) || (empty && !requested)) return { state: 'approved', row: i + 1 };\n    return { state: 'pending', row: i + 1 };\n  }\n  return { state: 'unknown', row: 0 };\n}\nfunction mcDevSheet_(ss, create) {\n  var sh = ss.getSheetByName(MC_DEVICES);\n  if (sh && sh.getLastRow() >= 1) { // an older sheet used the header `device_id`: rename it to UUID (the column is read by position, so nothing else changes)\n    try { var a1 = String(sh.getRange(1, 1).getValues()[0][0]).trim(); if (a1.toLowerCase() === 'device_id') sh.getRange(1, 1).setValue(MC_DEV_HEADER[0]); } catch (e) { /* cosmetic */ }\n  }\n  if (!sh && create) {\n    sh = ss.insertSheet(MC_DEVICES);\n    sh.getRange(1, 1, 1, MC_DEV_HEADER.length).setValues([MC_DEV_HEADER]);\n    sh.getRange(1, 1, 1, MC_DEV_HEADER.length).setFontWeight('bold'); sh.setFrozenRows(1);\n    var f = sh.getRange(2, 4, 1, 2); if (typeof f.setNumberFormat === 'function') f.setNumberFormat(MC_DEV_FMT);\n  }\n  return sh;\n}\nfunction mcDevValues_(sh) { return sh && sh.getLastRow() >= 1 ? sh.getDataRange().getValues() : [MC_DEV_HEADER]; }\nfunction mcStatus_(id) {\n  var ss = SpreadsheetApp.getActiveSpreadsheet();\n  if (!mcValidDevice_(id)) return { ok: false, error: 'invalid device' };\n  if (!MC_REQUIRE_DEVICE) return { ok: true, state: 'approved' };\n  var vals = mcDevValues_(mcDevSheet_(ss, false)); var st = mcDeviceState_(vals, id);\n  return { ok: true, state: st.state, name: st.row ? String(vals[st.row - 1][1] || '') : '' };   // name = the one this device submitted (own row only)\n}\n// Gate for every read/write. Throttled `last_seen` stamp for approved devices.\nfunction mcAuth_(id) {\n  if (!MC_REQUIRE_DEVICE) return { ok: true };\n  var ss = SpreadsheetApp.getActiveSpreadsheet(); var sh = mcDevSheet_(ss, false);\n  var st = mcDeviceState_(mcDevValues_(sh), id);\n  if (st.state !== 'approved') return { ok: false, error: 'unauthorized', state: st.state, message: 'هذا الجهاز غير مسموح له بالدخول' };\n  try {\n    var last = sh.getRange(st.row, 5).getValues()[0][0]; var t = last ? new Date(last).getTime() : 0;\n    if (!t || Date.now() - t > 10 * 60 * 1000) { var c = sh.getRange(st.row, 5); if (typeof c.setNumberFormat === 'function') c.setNumberFormat(MC_DEV_FMT); c.setValue(new Date()); }\n  } catch (e) { /* last_seen is best effort */ }\n  return { ok: true };\n}\n// Adds a PENDING row (approved = FALSE). Never grants access: the owner must tick `approved` in the sheet.\nfunction mcRegister_(id, name) {\n  if (!mcValidDevice_(id)) return { ok: false, error: 'invalid device' };\n  var nm = String(name || '').replace(/[\\r\\n\\t=+@]/g, ' ').replace(/\\s+/g, ' ').trim().slice(0, 40); // no =,+,@ → never a formula\n  if (nm.length < 2) return { ok: false, error: 'name required', message: 'اكتب اسم الجهاز أولًا' };\n  var ss = SpreadsheetApp.getActiveSpreadsheet();\n  var lock = LockService.getScriptLock(); lock.waitLock(20000);\n  try {\n    var sh = mcDevSheet_(ss, true); var vals = mcDevValues_(sh); var cur = mcDeviceState_(vals, id);\n    // ONE request per device: a second one never adds a row and never changes the name; the caller is told (already: true)\n    if (cur.state !== 'unknown') return { ok: true, state: cur.state, already: true, name: String(vals[cur.row - 1][1] || '') };\n    if (vals.length - 1 >= MC_DEV_MAX) return { ok: false, error: 'full', message: 'قائمة الطلبات ممتلئة؛ اطلب من المسؤول تنظيفها' };\n    var row = vals.length + 1;\n    sh.getRange(row, 1, 1, 5).setValues([[String(id).trim(), nm, false, new Date(), '']]);\n    var cb = sh.getRange(row, 3); if (cb && typeof cb.insertCheckboxes === 'function') cb.insertCheckboxes();\n    var tr = sh.getRange(2, 4, row - 1, 2); if (typeof tr.setNumberFormat === 'function') tr.setNumberFormat(MC_DEV_FMT);\n    return { ok: true, state: 'pending', already: false, name: nm };\n  } finally { lock.releaseLock(); }\n}\nfunction mcOut_(obj, callback) {\n  var json = JSON.stringify(obj);\n  if (callback && /^[A-Za-z_$][A-Za-z0-9_$.]*$/.test(callback)) {\n    return ContentService.createTextOutput(callback + '(' + json + ')').setMimeType(ContentService.MimeType.JAVASCRIPT);\n  }\n  return ContentService.createTextOutput(json).setMimeType(ContentService.MimeType.JSON);\n}\n\n/* ---------------- reading ---------------- */\nfunction mcCell_(v) {\n  if (v === null || v === undefined) return '';\n  if (Object.prototype.toString.call(v) === '[object Date]') return v.toISOString();\n  return v;\n}\n// allowMissing: for `load` — a spreadsheet without the 4 sheets (brand new) is reported as {empty:true} instead of an error.\nfunction mcLoadAll_(ss, allowMissing) {\n  var sheets = {}; var missing = [];\n  Object.keys(MC_SHEETS).forEach(function (name) {\n    var sh = ss.getSheetByName(name);\n    if (!sh) { if (allowMissing) { missing.push(name); return; } throw new Error('الورقة غير موجودة: ' + name); }\n    var vals = sh.getDataRange().getValues().map(function (r) { return r.map(mcCell_); });\n    sheets[name] = { rows: vals };\n  });\n  if (missing.length) return { ok: true, version: MC_VERSION, empty: true, missing: missing, rev: '', sheets: {} };\n  return { ok: true, version: MC_VERSION, rev: mcRev_(sheets), sheets: sheets };\n}\n// Revision = MD5 of all values (any change in the sheet, even manual, changes it).\nfunction mcRev_(sheets) {\n  var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify(sheets), Utilities.Charset.UTF_8);\n  return bytes.map(function (b) { b = (b < 0 ? b + 256 : b).toString(16); return b.length < 2 ? '0' + b : b; }).join('');\n}\n\n/* ---------------- pure logic (no Spreadsheet calls; unit-tested) ---------------- */\nfunction mcKey_(v) { return String(v === null || v === undefined ? '' : (typeof v === 'number' ? v : String(v).trim())); }\nfunction mcEmptyRow_(r) { return r.every(function (c) { return c === '' || c === null || c === undefined; }); }\n/**\n * vals: 2D array incl. header row. ops: {upsert:[objects], remove:[keys]}.\n * Returns {rows (no header), added, updated, removed}. Only columns named in spec.data are touched.\n */\nfunction mcApply_(vals, spec, ops) {\n  var header = vals[0].map(function (h) { return String(h).trim(); });\n  var ki = header.indexOf(spec.key);\n  if (ki < 0) throw new Error('العمود ' + spec.key + ' غير موجود');\n  spec.data.forEach(function (h) { if (header.indexOf(h) < 0) throw new Error('العمود ' + h + ' غير موجود'); });\n  var rows = vals.slice(1).filter(function (r) { return !mcEmptyRow_(r); }).map(function (r) { return r.slice(); });\n  var index = {}; rows.forEach(function (r, i) { index[mcKey_(r[ki])] = i; });\n  var res = { added: 0, updated: 0, removed: 0 };\n  var rm = {}; ((ops && ops.remove) || []).forEach(function (k) { rm[mcKey_(k)] = 1; });\n  ((ops && ops.upsert) || []).forEach(function (o) {\n    var k = mcKey_(o[spec.key]); if (!k) throw new Error('صف بلا مفتاح');\n    var i = index[k];\n    if (i === undefined) {\n      var row = header.map(function () { return ''; });\n      spec.data.forEach(function (h) { row[header.indexOf(h)] = o[h] === undefined || o[h] === null ? '' : o[h]; });\n      rows.push(row); index[k] = rows.length - 1; res.added++;\n    } else {\n      spec.data.forEach(function (h) { if (o[h] !== undefined) rows[i][header.indexOf(h)] = o[h] === null ? '' : o[h]; });\n      res.updated++;\n    }\n  });\n  if (Object.keys(rm).length) {\n    var before = rows.length; rows = rows.filter(function (r) { return !rm[mcKey_(r[ki])]; }); res.removed = before - rows.length;\n  }\n  res.rows = rows; return res;\n}\n\n/* ---------------- one-time initialisation of an EMPTY spreadsheet ---------------- */\n// Builds the four sheets with the Mychinese_Master_v3 layout (data columns + query formulas) from data posted by the app:\n// body = {action:'init', force?:bool, data:{groups:[{sn,label}], class1:[main groups, group = SN], class2:[sub-groups], items:[..]}}  (MC.toSheetData in src/core.js)\nfunction mcFormulas_(name, n) { // formulas for the query columns of rows 2..n+1\n  var f = []; var i, r;\n  for (i = 0; i < n; i++) {\n    r = i + 2;\n    if (name === 'Items') {\n      var q = function (col) { return '=INDEX(Class3!$' + col + ':$' + col + ',MATCH($B' + r + ',Class3!$A:$A,0))'; };\n      f.push([q('E'), q('B'), q('F'), q('G'), q('H'), q('C'), q('D'), '=INDEX(Class1!$B:$B,MATCH($H' + r + ',Class1!$A:$A,0))']);\n    } else { // Class3\n      var p = function (col) { return '=INDEX(Class2!$' + col + ':$' + col + ',MATCH($B' + r + ',Class2!$A:$A,0))'; };\n      f.push([p('B'), p('D'), p('C'), p('E')]);\n    }\n  }\n  return f;\n}\nvar MC_INIT_HEADERS = {\n  Items: ['id', 'c2', 'item_sort', 'ar', 'en', 'zh', 'pin', 'group', 'c1', 'level', 'c1_sort', 'c1_name', 'c2_sort', 'c2_name', 'group_ar'],\n  Class1: ['SN', 'label'],\n  Class2: ['c1', 'group', 'c1_sort', 'level', 'c1_name', 'link'],\n  Class3: ['c2', 'c1', 'c2_sort', 'c2_name', 'group', 'level', 'c1_sort', 'c1_name']\n};\nfunction mcInitRows_(d) { // pure: data rows (data columns only) for each sheet\n  return {\n    Class1: d.groups.map(function (x) { return [x.sn, x.label]; }),\n    Class2: d.class1.map(function (c) { return [c.c1, c.group, c.sort, c.level, c.name, c.link || '']; }),\n    Class3: d.class2.map(function (c) { return [c.c2, c.c1, c.sort, c.name]; }),\n    Items: d.items.map(function (i) { return [i.id, i.c2, i.sort, i.ar, i.en, i.zh, i.pin]; })\n  };\n}\nfunction mcInit_(body) {\n  var d = body.data; if (!d || !d.items || !d.class1 || !d.class2 || !d.groups) return { ok: false, error: 'بيانات التهيئة ناقصة' };\n  var ss = SpreadsheetApp.getActiveSpreadsheet();\n  var lock = LockService.getScriptLock(); lock.waitLock(25000);\n  try {\n    var existing = ss.getSheetByName('Items');\n    if (existing && existing.getLastRow() > 1 && !body.force) return { ok: false, error: 'not-empty', message: 'الشيت يحوي بيانات بالفعل (ورقة Items غير فارغة).' };\n    var rows = mcInitRows_(d); var made = {};\n    ['Class1', 'Class2', 'Class3', 'Items'].forEach(function (name) {\n      var sh = ss.getSheetByName(name) || ss.insertSheet(name); var hdr = MC_INIT_HEADERS[name]; var data = rows[name];\n      sh.clear();\n      sh.getRange(1, 1, 1, hdr.length).setValues([hdr]);\n      if (data.length) sh.getRange(2, 1, data.length, data[0].length).setValues(data);\n      if ((name === 'Items' || name === 'Class3') && data.length) { var fm = mcFormulas_(name, data.length); sh.getRange(2, data[0].length + 1, data.length, fm[0].length).setFormulas(fm); }\n      sh.setFrozenRows(1); sh.getRange(1, 1, 1, hdr.length).setFontWeight('bold'); sh.setRightToLeft(true);\n      made[name] = data.length;\n    });\n    // remove the default empty sheet(s) that came with a new spreadsheet\n    ss.getSheets().forEach(function (sh) { var n = sh.getName(); if (!MC_SHEETS[n] && sh.getLastRow() <= 1 && sh.getLastColumn() <= 1 && ss.getSheets().length > 4) ss.deleteSheet(sh); });\n    SpreadsheetApp.flush();\n    return { ok: true, rev: mcLoadAll_(ss).rev, created: made };\n  } finally { lock.releaseLock(); }\n}\n\n/* ---------------- writing ---------------- */\nfunction mcWriteTable_(sh, spec, ops) {\n  var vals = sh.getDataRange().getValues();\n  var header = vals[0].map(function (h) { return String(h).trim(); });\n  var oldN = vals.length - 1;\n  var res = mcApply_(vals, spec, ops);\n  var newN = res.rows.length;\n  if (newN > 0) {\n    spec.data.forEach(function (h) {\n      var j = header.indexOf(h);\n      sh.getRange(2, j + 1, newN, 1).setValues(res.rows.map(function (r) { return [r[j]]; }));\n    });\n  }\n  if (newN > oldN) { // new rows: copy the formulas of the non-data (query) columns from row 2\n    header.forEach(function (h, j) {\n      if (h === '' || spec.data.indexOf(h) >= 0) return;\n      sh.getRange(2, j + 1).copyTo(sh.getRange(oldN + 2, j + 1, newN - oldN, 1), SpreadsheetApp.CopyPasteType.PASTE_FORMULA, false);\n    });\n  } else if (newN < oldN) {\n    sh.deleteRows(newN + 2, oldN - newN);\n  }\n  return { added: res.added, updated: res.updated, removed: res.removed, rows: newN };\n}\nfunction mcSync_(body) {\n  var ss = SpreadsheetApp.getActiveSpreadsheet();\n  var lock = LockService.getScriptLock(); lock.waitLock(25000);\n  try {\n    var cur = mcLoadAll_(ss);\n    if (body.baseRev && body.baseRev !== cur.rev) {\n      return { ok: false, error: 'conflict', message: 'تغيّرت البيانات في الشيت منذ آخر تحميل. حدّث من الشيت أولًا.', rev: cur.rev };\n    }\n    var summary = {};\n    // Order matters for readers of the sheet: classes first, then items.\n    ['Class2', 'Class3', 'Items'].forEach(function (name) {\n      var ops = body.ops && body.ops[name]; var spec = MC_SHEETS[name];\n      if (!ops || ((!ops.upsert || !ops.upsert.length) && (!ops.remove || !ops.remove.length))) return;\n      summary[name] = mcWriteTable_(ss.getSheetByName(name), spec, ops);\n    });\n    SpreadsheetApp.flush();\n    return { ok: true, rev: mcLoadAll_(ss).rev, summary: summary };\n  } finally { lock.releaseLock(); }\n}\n"; /* apps_script/Code.gs, for the "copy script" button */
+window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the data spreadsheet.\n *\n * Setup (once):\n *  1. Open the Google Sheet ▸ Extensions ▸ Apps Script ▸ paste this file as Code.gs ▸ Save.\n *  2. Deploy ▸ New deployment ▸ type \"Web app\" ▸ Execute as: Me ▸ Who has access: Anyone ▸ Deploy.\n *  3. Authorize when asked, copy the Web app URL (ends with /exec) into the app: ☰ البيانات ▸ Google Sheets.\n *  After editing this file later: Deploy ▸ Manage deployments ▸ ✎ ▸ Version: New version ▸ Deploy.\n *\n * The sheet keeps the Mychinese_Master_v3 structure: Items, Class1, Class2, Groups.\n * Only the DATA columns are written by the app; \"query\" columns (green headers: formulas) are never overwritten —\n * for new rows their formulas are copied from row 2.\n *\n * ACCESS CONTROL (enforced HERE, on the server — not just in the page)\n *   Every read/write needs a `device` code that is listed AND approved in the sheet «Devices»\n *   (columns: UUID | name | approved | requested_at | last_seen). The app creates a random code per browser and shows it on a\n *   lock screen; \"request access\" adds a row with approved = FALSE. The owner opens the sheet «Devices» and ticks `approved`\n *   (or pastes a UUID manually with the `approved` cell left empty = allowed). Remove the row / untick to revoke.\n *   Keep the spreadsheet itself PRIVATE (General access: Restricted) — the app only reaches it through this script.\n *\n * Endpoints\n *   GET  ?action=ping                                  (open: version only)\n *   GET  ?action=status&device=ID                      -> {ok, state:'approved'|'pending'|'unknown'}\n *   GET  ?action=register&device=ID&name=NAME          -> {ok, state}   (adds a pending row; never grants access by itself)\n *   GET  ?action=load&device=ID[&callback=fn]          -> {ok, rev, sheets:{Items:{rows:[[header...],[...]]}, Class1.., Class2.., Groups..}}\n *   POST (text/plain JSON body) {action:'sync', device, baseRev, ops:{Items:{upsert:[{id,..}], remove:[id..]}, Class1:{..}, Class2:{..}, Groups:{..}}}\n *   Not approved -> {ok:false, error:'unauthorized', state}\n */\nvar MC_VERSION = 4;\nvar MC_REQUIRE_DEVICE = true;          // set to false ONLY to go back to the old open behaviour\nvar MC_DEVICES = 'Devices';\nvar MC_DEV_HEADER = ['UUID', 'name', 'approved', 'requested_at', 'last_seen'];\nvar MC_DEV_FMT = 'yyyy-mm-dd hh:mm:ss'; // requested_at / last_seen show date AND time (without it Sheets shows the date only)\nvar MC_DEV_MAX = 300;                  // cap on the number of rows (stops request spam)\nvar MC_SHEETS = {\n  Items:  { key: 'id',    data: ['id', 'c2', 'item_sort', 'ar', 'en', 'zh', 'pin'] },\n  Class1: { key: 'c1',    data: ['c1', 'group', 'c1_sort', 'level', 'c1_name', 'link'] },\n  Class2: { key: 'c2',    data: ['c2', 'c1', 'c2_sort', 'c2_name'] },\n  Groups: { key: 'group', data: ['group', 'kind', 'scope', 'label_ar', 'label_en', 'group_sort'], optional: ['label_en', 'group_sort'] } // data sources (optional columns are skipped when the sheet lacks them)\n};\n\n/* ---------------- HTTP entry points ---------------- */\nfunction doGet(e) {\n  var p = (e && e.parameter) || {};\n  try {\n    var action = p.action || 'load';\n    if (action === 'ping') return mcOut_({ ok: true, version: MC_VERSION, secure: MC_REQUIRE_DEVICE }, p.callback);\n    if (action === 'status') return mcOut_(mcStatus_(p.device), p.callback);\n    if (action === 'register') return mcOut_(mcRegister_(p.device, p.name), p.callback);\n    if (action === 'load') {\n      var auth = mcAuth_(p.device); if (!auth.ok) return mcOut_(auth, p.callback);\n      return mcOut_(mcLoadAll_(SpreadsheetApp.getActiveSpreadsheet(), true), p.callback);\n    }\n    return mcOut_({ ok: false, error: 'unknown action' }, p.callback);\n  } catch (err) { return mcOut_({ ok: false, error: String(err && err.message || err) }, p.callback); }\n}\nfunction doPost(e) {\n  try {\n    var body = JSON.parse((e && e.postData && e.postData.contents) || '{}');\n    if (body.action === 'sync' || body.action === 'init') {\n      var auth = mcAuth_(body.device); if (!auth.ok) return mcOut_(auth);\n      return mcOut_(body.action === 'sync' ? mcSync_(body) : mcInit_(body));\n    }\n    return mcOut_({ ok: false, error: 'unknown action' });\n  } catch (err) { return mcOut_({ ok: false, error: String(err && err.message || err) }); }\n}\n\n/* ---------------- device access control ---------------- */\nfunction mcValidDevice_(id) { return /^[0-9a-fA-F-]{16,64}$/.test(String(id || '')); }\nfunction mcTrue_(v) { return v === true || /^(true|yes|y|1|نعم|✓|✔)$/i.test(String(v === null || v === undefined ? '' : v).trim()); }\n// Pure: look a device id up in the Devices sheet values (header row first). Returns {state, row (1-based sheet row) | 0}.\n//  approved = `approved` ticked/TRUE, OR a manually pasted row (no requested_at) whose `approved` cell is empty.\nfunction mcDeviceState_(vals, id) {\n  if (!mcValidDevice_(id)) return { state: 'unknown', row: 0 };\n  var want = String(id).trim().toLowerCase();\n  for (var i = 1; i < vals.length; i++) {\n    var r = vals[i];\n    if (String(r[0] === null || r[0] === undefined ? '' : r[0]).trim().toLowerCase() !== want) continue;\n    var ap = r[2]; var requested = String(r[3] === null || r[3] === undefined ? '' : r[3]).trim();\n    var empty = String(ap === null || ap === undefined ? '' : ap).trim() === '';\n    if (mcTrue_(ap) || (empty && !requested)) return { state: 'approved', row: i + 1 };\n    return { state: 'pending', row: i + 1 };\n  }\n  return { state: 'unknown', row: 0 };\n}\nfunction mcDevSheet_(ss, create) {\n  var sh = ss.getSheetByName(MC_DEVICES);\n  if (sh && sh.getLastRow() >= 1) { // an older sheet used the header `device_id`: rename it to UUID (the column is read by position, so nothing else changes)\n    try { var a1 = String(sh.getRange(1, 1).getValues()[0][0]).trim(); if (a1.toLowerCase() === 'device_id') sh.getRange(1, 1).setValue(MC_DEV_HEADER[0]); } catch (e) { /* cosmetic */ }\n  }\n  if (!sh && create) {\n    sh = ss.insertSheet(MC_DEVICES);\n    sh.getRange(1, 1, 1, MC_DEV_HEADER.length).setValues([MC_DEV_HEADER]);\n    sh.getRange(1, 1, 1, MC_DEV_HEADER.length).setFontWeight('bold'); sh.setFrozenRows(1);\n    var f = sh.getRange(2, 4, 1, 2); if (typeof f.setNumberFormat === 'function') f.setNumberFormat(MC_DEV_FMT);\n  }\n  return sh;\n}\nfunction mcDevValues_(sh) { return sh && sh.getLastRow() >= 1 ? sh.getDataRange().getValues() : [MC_DEV_HEADER]; }\nfunction mcStatus_(id) {\n  var ss = SpreadsheetApp.getActiveSpreadsheet();\n  if (!mcValidDevice_(id)) return { ok: false, error: 'invalid device' };\n  if (!MC_REQUIRE_DEVICE) return { ok: true, state: 'approved' };\n  var vals = mcDevValues_(mcDevSheet_(ss, false)); var st = mcDeviceState_(vals, id);\n  return { ok: true, state: st.state, name: st.row ? String(vals[st.row - 1][1] || '') : '' };   // name = the one this device submitted (own row only)\n}\n// Gate for every read/write. Throttled `last_seen` stamp for approved devices.\nfunction mcAuth_(id) {\n  if (!MC_REQUIRE_DEVICE) return { ok: true };\n  var ss = SpreadsheetApp.getActiveSpreadsheet(); var sh = mcDevSheet_(ss, false);\n  var st = mcDeviceState_(mcDevValues_(sh), id);\n  if (st.state !== 'approved') return { ok: false, error: 'unauthorized', state: st.state, message: 'هذا الجهاز غير مسموح له بالدخول' };\n  try {\n    var last = sh.getRange(st.row, 5).getValues()[0][0]; var t = last ? new Date(last).getTime() : 0;\n    if (!t || Date.now() - t > 10 * 60 * 1000) { var c = sh.getRange(st.row, 5); if (typeof c.setNumberFormat === 'function') c.setNumberFormat(MC_DEV_FMT); c.setValue(new Date()); }\n  } catch (e) { /* last_seen is best effort */ }\n  return { ok: true };\n}\n// Adds a PENDING row (approved = FALSE). Never grants access: the owner must tick `approved` in the sheet.\nfunction mcRegister_(id, name) {\n  if (!mcValidDevice_(id)) return { ok: false, error: 'invalid device' };\n  var nm = String(name || '').replace(/[\\r\\n\\t=+@]/g, ' ').replace(/\\s+/g, ' ').trim().slice(0, 40); // no =,+,@ → never a formula\n  if (nm.length < 2) return { ok: false, error: 'name required', message: 'اكتب اسم الجهاز أولًا' };\n  var ss = SpreadsheetApp.getActiveSpreadsheet();\n  var lock = LockService.getScriptLock(); lock.waitLock(20000);\n  try {\n    var sh = mcDevSheet_(ss, true); var vals = mcDevValues_(sh); var cur = mcDeviceState_(vals, id);\n    // ONE request per device: a second one never adds a row and never changes the name; the caller is told (already: true)\n    if (cur.state !== 'unknown') return { ok: true, state: cur.state, already: true, name: String(vals[cur.row - 1][1] || '') };\n    if (vals.length - 1 >= MC_DEV_MAX) return { ok: false, error: 'full', message: 'قائمة الطلبات ممتلئة؛ اطلب من المسؤول تنظيفها' };\n    var row = vals.length + 1;\n    sh.getRange(row, 1, 1, 5).setValues([[String(id).trim(), nm, false, new Date(), '']]);\n    var cb = sh.getRange(row, 3); if (cb && typeof cb.insertCheckboxes === 'function') cb.insertCheckboxes();\n    var tr = sh.getRange(2, 4, row - 1, 2); if (typeof tr.setNumberFormat === 'function') tr.setNumberFormat(MC_DEV_FMT);\n    return { ok: true, state: 'pending', already: false, name: nm };\n  } finally { lock.releaseLock(); }\n}\nfunction mcOut_(obj, callback) {\n  var json = JSON.stringify(obj);\n  if (callback && /^[A-Za-z_$][A-Za-z0-9_$.]*$/.test(callback)) {\n    return ContentService.createTextOutput(callback + '(' + json + ')').setMimeType(ContentService.MimeType.JAVASCRIPT);\n  }\n  return ContentService.createTextOutput(json).setMimeType(ContentService.MimeType.JSON);\n}\n\n/* ---------------- reading ---------------- */\nfunction mcCell_(v) {\n  if (v === null || v === undefined) return '';\n  if (Object.prototype.toString.call(v) === '[object Date]') return v.toISOString();\n  return v;\n}\n// allowMissing: for `load` — a spreadsheet without the 4 sheets (brand new) is reported as {empty:true} instead of an error.\nfunction mcLoadAll_(ss, allowMissing) {\n  var sheets = {}; var missing = [];\n  Object.keys(MC_SHEETS).forEach(function (name) {\n    var sh = ss.getSheetByName(name);\n    if (!sh) { if (allowMissing) { missing.push(name); return; } throw new Error('الورقة غير موجودة: ' + name); }\n    var vals = sh.getDataRange().getValues().map(function (r) { return r.map(mcCell_); });\n    sheets[name] = { rows: vals };\n  });\n  if (missing.length) return { ok: true, version: MC_VERSION, empty: true, missing: missing, rev: '', sheets: {} };\n  return { ok: true, version: MC_VERSION, rev: mcRev_(sheets), sheets: sheets };\n}\n// Revision = MD5 of all values (any change in the sheet, even manual, changes it).\nfunction mcRev_(sheets) {\n  var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify(sheets), Utilities.Charset.UTF_8);\n  return bytes.map(function (b) { b = (b < 0 ? b + 256 : b).toString(16); return b.length < 2 ? '0' + b : b; }).join('');\n}\n\n/* ---------------- pure logic (no Spreadsheet calls; unit-tested) ---------------- */\nfunction mcKey_(v) { return String(v === null || v === undefined ? '' : (typeof v === 'number' ? v : String(v).trim())); }\nfunction mcEmptyRow_(r) { return r.every(function (c) { return c === '' || c === null || c === undefined; }); }\n/**\n * vals: 2D array incl. header row. ops: {upsert:[objects], remove:[keys]}.\n * Returns {rows (no header), added, updated, removed}. Only columns named in spec.data are touched.\n */\nfunction mcApply_(vals, spec, ops) {\n  var header = vals[0].map(function (h) { return String(h).trim(); });\n  var ki = header.indexOf(spec.key);\n  if (ki < 0) throw new Error('العمود ' + spec.key + ' غير موجود');\n  spec.data.forEach(function (h) { if (header.indexOf(h) < 0) throw new Error('العمود ' + h + ' غير موجود'); });\n  var rows = vals.slice(1).filter(function (r) { return !mcEmptyRow_(r); }).map(function (r) { return r.slice(); });\n  var index = {}; rows.forEach(function (r, i) { index[mcKey_(r[ki])] = i; });\n  var res = { added: 0, updated: 0, removed: 0 };\n  var rm = {}; ((ops && ops.remove) || []).forEach(function (k) { rm[mcKey_(k)] = 1; });\n  ((ops && ops.upsert) || []).forEach(function (o) {\n    var k = mcKey_(o[spec.key]); if (!k) throw new Error('صف بلا مفتاح');\n    var i = index[k];\n    if (i === undefined) {\n      var row = header.map(function () { return ''; });\n      spec.data.forEach(function (h) { row[header.indexOf(h)] = o[h] === undefined || o[h] === null ? '' : o[h]; });\n      rows.push(row); index[k] = rows.length - 1; res.added++;\n    } else {\n      spec.data.forEach(function (h) { if (o[h] !== undefined) rows[i][header.indexOf(h)] = o[h] === null ? '' : o[h]; });\n      res.updated++;\n    }\n  });\n  if (Object.keys(rm).length) {\n    var before = rows.length; rows = rows.filter(function (r) { return !rm[mcKey_(r[ki])]; }); res.removed = before - rows.length;\n  }\n  res.rows = rows; return res;\n}\n\n/* ---------------- one-time initialisation of an EMPTY spreadsheet ---------------- */\n// Builds the four sheets with the Mychinese_Master_v3 layout (data columns + query formulas) from data posted by the app:\n// body = {action:'init', force?:bool, data:{groups:[..], class1:[..], class2:[..], items:[..]}}  (shapes as in the app: see src/core.js)\nfunction mcFormulas_(name, n) { // formulas for the query columns of rows 2..n+1\n  var f = []; var i, r;\n  for (i = 0; i < n; i++) {\n    r = i + 2;\n    if (name === 'Items') {\n      var q = function (col) { return '=INDEX(Class2!$' + col + ':$' + col + ',MATCH($B' + r + ',Class2!$A:$A,0))'; };\n      f.push([q('E'), q('B'), q('F'), q('G'), q('H'), q('C'), q('D'), '=INDEX(Groups!$D:$D,MATCH($H' + r + ',Groups!$A:$A,0))']);\n    } else { // Class2\n      var p = function (col) { return '=INDEX(Class1!$' + col + ':$' + col + ',MATCH($B' + r + ',Class1!$A:$A,0))'; };\n      f.push([p('B'), p('D'), p('C'), p('E')]);\n    }\n  }\n  return f;\n}\nvar MC_INIT_HEADERS = {\n  Items: ['id', 'c2', 'item_sort', 'ar', 'en', 'zh', 'pin', 'group', 'c1', 'level', 'c1_sort', 'c1_name', 'c2_sort', 'c2_name', 'group_ar'],\n  Class1: ['c1', 'group', 'c1_sort', 'level', 'c1_name', 'link'],\n  Class2: ['c2', 'c1', 'c2_sort', 'c2_name', 'group', 'level', 'c1_sort', 'c1_name'],\n  Groups: ['group', 'kind', 'scope', 'label_ar', 'label_en', 'group_sort']\n};\nfunction mcInitRows_(d) { // pure: data rows (data columns only) for each sheet\n  return {\n    Groups: d.groups.map(function (x) { return [x.group, x.kind, x.scope, x.label_ar, x.label_en, x.sort]; }),\n    Class1: d.class1.map(function (c) { return [c.c1, c.group, c.sort, c.level, c.name, c.link || '']; }),\n    Class2: d.class2.map(function (c) { return [c.c2, c.c1, c.sort, c.name]; }),\n    Items: d.items.map(function (i) { return [i.id, i.c2, i.sort, i.ar, i.en, i.zh, i.pin]; })\n  };\n}\nfunction mcInit_(body) {\n  var d = body.data; if (!d || !d.items || !d.class1 || !d.class2 || !d.groups) return { ok: false, error: 'بيانات التهيئة ناقصة' };\n  var ss = SpreadsheetApp.getActiveSpreadsheet();\n  var lock = LockService.getScriptLock(); lock.waitLock(25000);\n  try {\n    var existing = ss.getSheetByName('Items');\n    if (existing && existing.getLastRow() > 1 && !body.force) return { ok: false, error: 'not-empty', message: 'الشيت يحوي بيانات بالفعل (ورقة Items غير فارغة).' };\n    var rows = mcInitRows_(d); var made = {};\n    ['Groups', 'Class1', 'Class2', 'Items'].forEach(function (name) {\n      var sh = ss.getSheetByName(name) || ss.insertSheet(name); var hdr = MC_INIT_HEADERS[name]; var data = rows[name];\n      sh.clear();\n      sh.getRange(1, 1, 1, hdr.length).setValues([hdr]);\n      if (data.length) sh.getRange(2, 1, data.length, data[0].length).setValues(data);\n      if ((name === 'Items' || name === 'Class2') && data.length) { var fm = mcFormulas_(name, data.length); sh.getRange(2, data[0].length + 1, data.length, fm[0].length).setFormulas(fm); }\n      sh.setFrozenRows(1); sh.getRange(1, 1, 1, hdr.length).setFontWeight('bold'); sh.setRightToLeft(true);\n      made[name] = data.length;\n    });\n    // remove the default empty sheet(s) that came with a new spreadsheet\n    ss.getSheets().forEach(function (sh) { var n = sh.getName(); if (!MC_SHEETS[n] && sh.getLastRow() <= 1 && sh.getLastColumn() <= 1 && ss.getSheets().length > 4) ss.deleteSheet(sh); });\n    SpreadsheetApp.flush();\n    return { ok: true, rev: mcLoadAll_(ss).rev, created: made };\n  } finally { lock.releaseLock(); }\n}\n\n/* ---------------- writing ---------------- */\nfunction mcWriteTable_(sh, spec, ops) {\n  var vals = sh.getDataRange().getValues();\n  var header = vals[0].map(function (h) { return String(h).trim(); });\n  var oldN = vals.length - 1;\n  // optional data columns that the sheet does not have are skipped (e.g. an older Groups sheet without label_en / group_sort)\n  spec = { key: spec.key, data: spec.data.filter(function (h) { return !(spec.optional && spec.optional.indexOf(h) >= 0 && header.indexOf(h) < 0); }) };\n  var res = mcApply_(vals, spec, ops);\n  var newN = res.rows.length;\n  if (newN > 0) {\n    spec.data.forEach(function (h) {\n      var j = header.indexOf(h);\n      sh.getRange(2, j + 1, newN, 1).setValues(res.rows.map(function (r) { return [r[j]]; }));\n    });\n  }\n  if (newN > oldN) { // new rows: copy the formulas of the non-data (query) columns from row 2\n    header.forEach(function (h, j) {\n      if (h === '' || spec.data.indexOf(h) >= 0) return;\n      sh.getRange(2, j + 1).copyTo(sh.getRange(oldN + 2, j + 1, newN - oldN, 1), SpreadsheetApp.CopyPasteType.PASTE_FORMULA, false);\n    });\n  } else if (newN < oldN) {\n    sh.deleteRows(newN + 2, oldN - newN);\n  }\n  return { added: res.added, updated: res.updated, removed: res.removed, rows: newN };\n}\nfunction mcSync_(body) {\n  var ss = SpreadsheetApp.getActiveSpreadsheet();\n  var lock = LockService.getScriptLock(); lock.waitLock(25000);\n  try {\n    var cur = mcLoadAll_(ss);\n    if (body.baseRev && body.baseRev !== cur.rev) {\n      return { ok: false, error: 'conflict', message: 'تغيّرت البيانات في الشيت منذ آخر تحميل. حدّث من الشيت أولًا.', rev: cur.rev };\n    }\n    var summary = {};\n    // Order matters for readers of the sheet: sources first, then classes, then items.\n    ['Groups', 'Class1', 'Class2', 'Items'].forEach(function (name) {\n      var ops = body.ops && body.ops[name]; var spec = MC_SHEETS[name];\n      if (!ops || ((!ops.upsert || !ops.upsert.length) && (!ops.remove || !ops.remove.length))) return;\n      summary[name] = mcWriteTable_(ss.getSheetByName(name), spec, ops);\n    });\n    SpreadsheetApp.flush();\n    return { ok: true, rev: mcLoadAll_(ss).rev, summary: summary };\n  } finally { lock.releaseLock(); }\n}\n"; /* apps_script/Code.gs, for the "copy script" button */
 </script>
 <script>
 /* ===== core.js ===== */
@@ -853,11 +853,13 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     sentences_general: { color: '#e08a1e', soft: '#fdf1df' },
     sentences_specialized: { color: '#1f9d57', soft: '#e3f5ea' },
   };
-  const PALETTE = [{ color: '#2d6cdf', soft: '#e8f0fe' }, { color: '#6d4ad8', soft: '#efeafd' }, { color: '#e08a1e', soft: '#fdf1df' }, { color: '#1f9d57', soft: '#e3f5ea' }, { color: '#d6336c', soft: '#fde8ef' }, { color: '#0e9aa7', soft: '#e0f6f8' }, { color: '#8a6d1f', soft: '#f6efd9' }, { color: '#5c6b7a', soft: '#eceff2' }];
+  const SRC_PAL = ['#0891b2', '#db2777', '#0d9488', '#ca8a04', '#4f46e5', '#e11d48', '#65a30d', '#9333ea'];
   MC.groupStyle = (code) => {
-    if (MC.GROUP_STYLE[code]) return MC.GROUP_STYLE[code];
-    const i = ix().groupsSorted.findIndex((x) => String(x.group) === String(code));   // stable: by the sheet order, not by the user's own ordering
-    return i < 0 ? { color: '#6b7280', soft: '#f1f2f6' } : PALETTE[i % PALETTE.length];
+    const st = MC.GROUP_STYLE[code]; if (st) return st;
+    const str = String(code || ''); if (!str) return { color: '#6b7280', soft: '#f1f2f6' };
+    const m = /^src_(\d+)$/.exec(str); let i = 0;
+    if (m) i = (+m[1] - 1) % SRC_PAL.length; else { let hh = 0; for (let k = 0; k < str.length; k++) hh = (hh * 31 + str.charCodeAt(k)) >>> 0; i = hh % SRC_PAL.length; }
+    return { color: SRC_PAL[i], soft: SRC_PAL[i] + '1f' };
   };
 
   /* ---------- text helpers ---------- */
@@ -911,17 +913,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   MC.getClass1 = (c1) => ix().c1.get(+c1) || null;
   MC.getClass2 = (c2) => ix().c2.get(+c2) || null;
   MC.getGroup = (code) => ix().grp.get(code) || null;
-  const SPKEY = 'mc.src.v1';
-  const spLoad = () => { const v = MC.store.get(SPKEY, null) || {}; return { order: Array.isArray(v.order) ? v.order.map(String) : [], hidden: Array.isArray(v.hidden) ? v.hidden.map(String) : [] }; };
-  let SP = null; const sp = () => SP || (SP = spLoad());
-  const rankOf = (code) => { const i = sp().order.indexOf(String(code)); return i < 0 ? 1e6 : i; };
-  // all data sources in the user's own order (browser setting; the sheet order is the default)
-  MC.groupsSorted = () => { const o = sp().order; const gs = ix().groupsSorted.slice(); return o.length ? gs.map((x, i) => [x, i]).sort((a, b) => rankOf(a[0].group) - rankOf(b[0].group) || a[1] - b[1]).map((x) => x[0]) : gs; };
-  MC.isSourceHidden = (code) => sp().hidden.indexOf(String(code)) >= 0;
-  MC.groupsVisible = () => MC.groupsSorted().filter((x) => !MC.isSourceHidden(x.group));   // the sources shown as tabs / in the «all» view
-  MC.sourcePrefs = () => ({ order: MC.groupsSorted().map((x) => String(x.group)), hidden: sp().hidden.slice() });
-  MC.setSourcePrefs = (prefs) => { SP = { order: (prefs.order || []).map(String), hidden: (prefs.hidden || []).map(String) }; MC.store.set(SPKEY, SP); MC.emit('sources'); };
-  MC.resetSourcePrefs = () => { SP = { order: [], hidden: [] }; MC.store.del(SPKEY); MC.emit('sources'); };
+  MC.groupsSorted = () => ix().groupsSorted.slice();
   MC.class1Of = (group) => (ix().grpC1.get(group) || []).slice();   // sorted
   MC.class2Of = (c1) => (ix().c1C2.get(+c1) || []).slice();         // sorted
   MC.itemsOf = (c2) => (ix().c2Items.get(+c2) || []).slice();       // sorted
@@ -937,14 +929,12 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   MC.dupGroups = () => ix().dupGroups.slice();
 
   // Denormalised, read-only "view" of an item. This is what UI/print/quiz modules should consume.
-  // word or sentence, from the Chinese text (the sheet has no kind column any more)
-  const kindOf = (zh) => { const z = String(zh || ''); return /[。！？!?，,；;：:]/.test(z) || z.replace(/\s/g, '').length > 6 ? 'sentence' : 'word'; };
   MC.view = (it) => {
     const c2 = ix().c2.get(it.c2) || {}; const c1 = ix().c1.get(c2.c1) || {}; const gr = ix().grp.get(c1.group) || {};
     return {
       id: it.id, c2: it.c2, sort: it.sort, ar: it.ar || '', en: it.en || '', zh: it.zh || '', pin: it.pin || '',
       c2name: c2.name || '', c1: c1.c1 == null ? null : c1.c1, c1name: c1.name || '', level: c1.level == null ? null : c1.level, link: c1.link || '',
-      group: c1.group || '', groupLabel: gr.label_ar || c1.group || '', kind: gr.kind || kindOf(it.zh), scope: gr.scope || '',
+      group: c1.group || '', groupLabel: gr.label_ar || c1.group || '', kind: gr.kind || '', scope: gr.scope || '',
     };
   };
 
@@ -1048,6 +1038,11 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   MC.hiddenCount = () => MC.hiddenIds().length;
   MC.setHidden = (ids, flag) => { ids.forEach((id) => { if (flag) hidden.add(+id); else hidden.delete(+id); }); saveHidden(); };
   MC.clearHidden = () => { hidden.clear(); saveHidden(); };
+  // Data sources hidden on THIS device only: kept in the browser, never written to the database / sheet.
+  const SRCHKEY = 'mc.hiddenSrc.v1';
+  const hiddenSrc = new Set((MC.store.get(SRCHKEY, []) || []).map(String));
+  MC.isSourceHidden = (code) => hiddenSrc.has(String(code));
+  MC.setSourceHidden = (code, flag) => { if (flag) hiddenSrc.add(String(code)); else hiddenSrc.delete(String(code)); MC.store.set(SRCHKEY, Array.from(hiddenSrc)); MC.emit('hidden'); };
 
   /* Query items (returns views in display order).
      f = { group:'code'|[codes], kind:'word'|'sentence', scope:'general'|'specialized', c1:n, level:n, c2:n|[n,…] (several sub-groups), q:'text', ids:[...], dupOnly:bool,
@@ -1059,7 +1054,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     const grp = f.group && f.group !== 'all' ? (Array.isArray(f.group) ? f.group : [f.group]) : null;
     const idSet = f.ids ? new Set(f.ids.map(Number)) : null;
     const c2Set = Array.isArray(f.c2) ? (f.c2.length ? new Set(f.c2.map(Number)) : null) : null;
-    const match = f.q ? MC.matcher(f.q) : null; const allSrc = f.hiddenSources === 'include';
+    const match = f.q ? MC.matcher(f.q) : null;
     const out = [];
     for (const it of list) {
       if (idSet && !idSet.has(it.id)) continue;
@@ -1068,15 +1063,14 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       if (f.dupOnly && !ix().dup.has(it.id)) continue;
       if (match && !match(it)) continue;
       const v = MC.view(it);
+      if (hm !== 'all' && hiddenSrc.has(v.group)) continue;   // words of a source hidden on this device
       if (grp && grp.indexOf(v.group) < 0) continue;
-      if (!grp && !idSet && !allSrc && sp().hidden.length && sp().hidden.indexOf(String(v.group)) >= 0) continue;
       if (f.kind && v.kind !== f.kind) continue;
       if (f.scope && v.scope !== f.scope) continue;
       if (f.c1 != null && f.c1 !== '' && v.c1 !== +f.c1) continue;
       if (f.level != null && f.level !== '' && v.level !== +f.level) continue;
       out.push(v);
     }
-    if (sp().order.length > 1 && !idSet) { const rk = new Map(); ix().groupsSorted.forEach((x) => rk.set(x.group, rankOf(x.group))); return out.map((v, i) => [v, i]).sort((a, b) => (rk.get(a[0].group) || 0) - (rk.get(b[0].group) || 0) || a[1] - b[1]).map((x) => x[0]); }
     return out;
   };
   MC.count = (f) => MC.query(f).length;
@@ -1211,6 +1205,44 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     renumberC2(c.c1); changed(); return { ok: true, deletedItems: itemCount };
   };
 
+  // Data sources (the «Groups» sheet): like main / sub groups they can be added, edited, ordered and deleted.
+  // A source that still holds words can never be deleted.
+  function renumberGroups() { MC.data.groups.slice().sort((a, b) => a.sort - b.sort).forEach((x, k) => { x.sort = k + 1; }); }
+  const KINDS = ['word', 'sentence']; const SCOPES = ['general', 'specialized'];
+  MC.addGroup = (f) => {
+    const name = cleanText(f.label_ar); if (!name) throw new Error('الاسم مطلوب');
+    const sq = MC.data.seq = MC.data.seq || {}; let n = sq.grp || 0;
+    MC.data.groups.forEach((x) => { const m = /^src_(\d+)$/.exec(x.group); if (m) n = Math.max(n, +m[1]); });
+    n++; sq.grp = n;
+    const gr = { group: 'src_' + n, kind: KINDS.indexOf(f.kind) >= 0 ? f.kind : 'word', scope: SCOPES.indexOf(f.scope) >= 0 ? f.scope : 'general', label_ar: name, label_en: cleanText(f.label_en), sort: MC.data.groups.length + 1 };
+    MC.data.groups.push(gr); changed(); return gr;
+  };
+  MC.updateGroup = (code, patch) => {
+    const gr = MC.getGroup(code); if (!gr) return null;
+    if ('label_ar' in patch) { const v = cleanText(patch.label_ar); if (!v) throw new Error('الاسم مطلوب'); gr.label_ar = v; }
+    if ('label_en' in patch) gr.label_en = cleanText(patch.label_en);
+    if ('kind' in patch && patch.kind) gr.kind = patch.kind;
+    if ('scope' in patch && patch.scope) gr.scope = patch.scope;
+    changed(); return gr;
+  };
+  MC.moveGroup = (code, delta) => {
+    const list = MC.groupsSorted(); const i = list.findIndex((x) => x.group === code); const j = i + delta;
+    if (i < 0 || j < 0 || j >= list.length) return; list.splice(j, 0, list.splice(i, 1)[0]); list.forEach((x, k) => { x.sort = k + 1; }); changed();
+  };
+  // {ok:true} | {ok:false, reason:'has-items', itemCount} (never deleted) | {ok:false, reason:'has-classes', c1count, c2count} (only empty groups inside: needs force)
+  MC.deleteGroup = (code, opts) => {
+    const gr = MC.getGroup(code); if (!gr) return { ok: false, reason: 'missing' };
+    const c1s = MC.class1Of(code); let itemCount = 0; let c2count = 0;
+    c1s.forEach((c) => MC.class2Of(c.c1).forEach((k) => { c2count++; itemCount += MC.itemsOf(k.c2).length; }));
+    if (itemCount) return { ok: false, reason: 'has-items', itemCount };
+    if (c1s.length && !(opts && opts.force)) return { ok: false, reason: 'has-classes', c1count: c1s.length, c2count };
+    const s1 = new Set(c1s.map((c) => c.c1));
+    MC.data.class2 = MC.data.class2.filter((k) => !s1.has(k.c1)); MC.data.class1 = MC.data.class1.filter((c) => c.group !== code);
+    MC.data.groups = MC.data.groups.filter((x) => x.group !== code);
+    if (hiddenSrc.delete(String(code))) MC.store.set(SRCHKEY, Array.from(hiddenSrc));
+    renumberGroups(); changed(); return { ok: true };
+  };
+
   // Find a class2 by (c1, name) or create it. Same for class1 by (group, name). Used by bulk import.
   MC.findOrAddClass1 = (group, name, extra) => { const n = MC.norm(name); const f = MC.class1Of(group).find((c) => MC.norm(c.name) === n); return f || MC.addClass1(Object.assign({ group, name }, extra || {})); };
   MC.findOrAddClass2 = (c1, name) => { const n = MC.norm(name); const f = MC.class2Of(c1).find((c) => MC.norm(c.name) === n); return f || MC.addClass2({ c1, name }); };
@@ -1266,34 +1298,21 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
 
   /* ---------- Master workbook <-> data (structure of Mychinese_Master_v3.xlsx) ---------- */
   const ITEM_H = ['id', 'c2', 'item_sort', 'ar', 'en', 'zh', 'pin', 'group', 'c1', 'level', 'c1_sort', 'c1_name', 'c2_sort', 'c2_name', 'group_ar'];
-  const C1_H = ['SN', 'label'];                                                   // sheet Class1 = the data sources (was «Groups»): serial number + name
-  const C2_H = ['c1', 'group', 'c1_sort', 'level', 'c1_name', 'link'];           // sheet Class2 = the main groups (was «Class1»); `group` = SN of Class1
-  const C3_H = ['c2', 'c1', 'c2_sort', 'c2_name', 'group', 'level', 'c1_sort', 'c1_name'];   // sheet Class3 = the sub-groups (was «Class2»)
-  // Sheet-facing form of the data: every data source gets a numeric SN (its own id when all ids are numbers, otherwise its position).
-  MC.toSheetData = () => {
-    const gs = MC.data.groups.slice().sort((a, b) => a.sort - b.sort); const allNum = gs.every((x) => /^\d+$/.test(String(x.group)));
-    const sn = new Map(); gs.forEach((x, i) => sn.set(String(x.group), allNum ? +x.group : i + 1));
-    const snOf = (code) => (sn.has(String(code)) ? sn.get(String(code)) : String(code));
-    return {
-      groups: gs.map((x) => ({ sn: sn.get(String(x.group)), label: x.label_ar })),
-      class1: MC.data.class1.slice().sort((a, b) => a.c1 - b.c1).map((c) => ({ c1: c.c1, group: snOf(c.group), sort: c.sort, level: c.level, name: c.name, link: c.link || '' })),
-      class2: MC.data.class2.slice().sort((a, b) => a.c2 - b.c2), items: MC.data.items.slice().sort((a, b) => a.id - b.id), snOf,
-    };
-  };
-  // -> [{name, rows:[[header...],[...]]}]: Items, Class1 (SN, label), Class2 (main groups), Class3 (sub-groups). Query columns are written as plain values.
+  const C1_H = ['c1', 'group', 'c1_sort', 'level', 'c1_name', 'link'];
+  const C2_H = ['c2', 'c1', 'c2_sort', 'c2_name', 'group', 'level', 'c1_sort', 'c1_name'];
+  const G_H = ['group', 'kind', 'scope', 'label_ar', 'label_en', 'group_sort'];
+  // -> [{name, rows:[[header...],[...]]}] in the same layout as the master file (query columns are written as plain values).
   MC.toMasterSheets = () => {
-    const d = MC.toSheetData();
-    const items = d.items.map((it) => {
+    const items = MC.data.items.slice().sort((a, b) => a.id - b.id).map((it) => {
       const v = MC.view(it); const c2 = MC.getClass2(it.c2) || {}; const c1 = MC.getClass1(c2.c1) || {};
-      return [it.id, it.c2, it.sort, it.ar, it.en, it.zh, it.pin, d.snOf(v.group), v.c1, v.level, c1.sort, v.c1name, c2.sort, v.c2name, v.groupLabel];
+      return [it.id, it.c2, it.sort, it.ar, it.en, it.zh, it.pin, v.group, v.c1, v.level, c1.sort, v.c1name, c2.sort, v.c2name, v.groupLabel];
     });
-    const c1 = d.class1.map((c) => [c.c1, c.group, c.sort, c.level, c.name, c.link]);
-    const c2 = d.class2.map((c) => { const p = MC.getClass1(c.c1) || {}; return [c.c2, c.c1, c.sort, c.name, p.group == null ? '' : d.snOf(p.group), p.level == null ? '' : p.level, p.sort == null ? '' : p.sort, p.name || '']; });
-    const gr = d.groups.map((x) => [x.sn, x.label]);
-    return [{ name: 'Items', rows: [ITEM_H].concat(items) }, { name: 'Class1', rows: [C1_H].concat(gr) }, { name: 'Class2', rows: [C2_H].concat(c1) }, { name: 'Class3', rows: [C3_H].concat(c2) }];
+    const c1 = MC.data.class1.slice().sort((a, b) => a.c1 - b.c1).map((c) => [c.c1, c.group, c.sort, c.level, c.name, c.link || '']);
+    const c2 = MC.data.class2.slice().sort((a, b) => a.c2 - b.c2).map((c) => { const p = MC.getClass1(c.c1) || {}; return [c.c2, c.c1, c.sort, c.name, p.group || '', p.level == null ? '' : p.level, p.sort == null ? '' : p.sort, p.name || '']; });
+    const gr = MC.data.groups.slice().sort((a, b) => a.sort - b.sort).map((x) => [x.group, x.kind, x.scope, x.label_ar, x.label_en, x.sort]);
+    return [{ name: 'Items', rows: [ITEM_H].concat(items) }, { name: 'Class1', rows: [C1_H].concat(c1) }, { name: 'Class2', rows: [C2_H].concat(c2) }, { name: 'Groups', rows: [G_H].concat(gr) }];
   };
-  // sheets: [{name, rows}] (as returned by MC.Xlsx.read). Understands the current layout (Items, Class1 = sources, Class2 = main groups, Class3 = sub-groups)
-  // and the previous one (Items, Class1 = main groups, Class2 = sub-groups, Groups = sources). Returns {ok, data, errors[], warnings[]}. Does NOT change MC.data.
+  // sheets: [{name, rows}] (as returned by MC.Xlsx.read). Returns {ok, data, errors[], warnings[]}. Does NOT change MC.data.
   MC.fromMasterSheets = (sheets) => {
     const errors = []; const warnings = [];
     const find = (n) => sheets.find((s) => String(s.name).trim().toLowerCase() === n.toLowerCase());
@@ -1306,26 +1325,17 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     };
     const num = (v) => { if (v === '' || v == null) return NaN; const n = Number(v); return Number.isFinite(n) ? n : NaN; };
     const str = (v) => (v == null ? '' : String(v));
-    const gid = (v) => { const n = num(v); return Number.isFinite(n) ? String(n) : str(v).trim(); };   // a source is identified by its SN, as text
-    const modern = !!find('Class3'); let groups; let class1; let class2;
-    if (modern) {
-      groups = table('Class1', ['sn', 'label']).map((r, i) => { const sn = Number.isFinite(num(r.sn)) ? num(r.sn) : i + 1; return { group: String(sn), kind: '', scope: '', label_ar: str(r.label), label_en: '', sort: sn }; });
-      class1 = table('Class2', ['c1', 'group', 'c1_name']).map((r, i) => ({ c1: num(r.c1), group: gid(r.group), sort: Number.isFinite(num(r.c1_sort)) ? num(r.c1_sort) : i + 1, level: Number.isFinite(num(r.level)) ? num(r.level) : 1, name: str(r.c1_name), link: str(r.link) }));
-      class2 = table('Class3', ['c2', 'c1', 'c2_name']).map((r, i) => ({ c2: num(r.c2), c1: num(r.c1), sort: Number.isFinite(num(r.c2_sort)) ? num(r.c2_sort) : i + 1, name: str(r.c2_name) }));
-    } else {
-      groups = table('Groups', ['group', 'kind', 'scope', 'label_ar']).map((r, i) => ({ group: str(r.group).trim(), kind: str(r.kind).trim(), scope: str(r.scope).trim(), label_ar: str(r.label_ar), label_en: str(r.label_en), sort: Number.isFinite(num(r.group_sort)) ? num(r.group_sort) : i + 1 }));
-      class1 = table('Class1', ['c1', 'group', 'c1_name']).map((r, i) => ({ c1: num(r.c1), group: str(r.group).trim(), sort: Number.isFinite(num(r.c1_sort)) ? num(r.c1_sort) : i + 1, level: Number.isFinite(num(r.level)) ? num(r.level) : 1, name: str(r.c1_name), link: str(r.link) }));
-      class2 = table('Class2', ['c2', 'c1', 'c2_name']).map((r, i) => ({ c2: num(r.c2), c1: num(r.c1), sort: Number.isFinite(num(r.c2_sort)) ? num(r.c2_sort) : i + 1, name: str(r.c2_name) }));
-    }
+    const groups = table('Groups', ['group', 'kind', 'scope', 'label_ar']).map((r, i) => ({ group: str(r.group).trim(), kind: str(r.kind).trim(), scope: str(r.scope).trim(), label_ar: str(r.label_ar), label_en: str(r.label_en), sort: Number.isFinite(num(r.group_sort)) ? num(r.group_sort) : i + 1 }));
+    const class1 = table('Class1', ['c1', 'group', 'c1_name']).map((r, i) => ({ c1: num(r.c1), group: str(r.group).trim(), sort: Number.isFinite(num(r.c1_sort)) ? num(r.c1_sort) : i + 1, level: Number.isFinite(num(r.level)) ? num(r.level) : 1, name: str(r.c1_name), link: str(r.link) }));
+    const class2 = table('Class2', ['c2', 'c1', 'c2_name']).map((r, i) => ({ c2: num(r.c2), c1: num(r.c1), sort: Number.isFinite(num(r.c2_sort)) ? num(r.c2_sort) : i + 1, name: str(r.c2_name) }));
     const items = table('Items', ['id', 'c2', 'zh']).map((r, i) => ({ id: num(r.id), c2: num(r.c2), sort: Number.isFinite(num(r.item_sort)) ? num(r.item_sort) : i + 1, ar: str(r.ar), en: str(r.en), zh: str(r.zh), pin: str(r.pin) }));
     if (!errors.length) {
       const bad = (arr, k, n) => arr.forEach((x, i) => { if (!Number.isFinite(x[k])) errors.push(n + ' صف ' + (i + 2) + ': ' + k + ' ليس رقمًا'); });
-      const N1 = modern ? 'Class2' : 'Class1'; const N2 = modern ? 'Class3' : 'Class2';
-      bad(class1, 'c1', N1); bad(class2, 'c2', N2); bad(class2, 'c1', N2); bad(items, 'id', 'Items'); bad(items, 'c2', 'Items');
+      bad(class1, 'c1', 'Class1'); bad(class2, 'c2', 'Class2'); bad(class2, 'c1', 'Class2'); bad(items, 'id', 'Items'); bad(items, 'c2', 'Items');
       const ids = new Set(); items.forEach((x) => { if (ids.has(x.id)) errors.push('Items: id مكرر ' + x.id); ids.add(x.id); });
       const c1s = new Set(class1.map((x) => x.c1)); const c2s = new Set(class2.map((x) => x.c2)); const gs = new Set(groups.map((x) => x.group));
-      class1.forEach((x) => { if (!gs.has(x.group)) errors.push(N1 + ': group غير معروف ' + x.group); });
-      class2.forEach((x) => { if (!c1s.has(x.c1)) errors.push(N2 + ': c1 غير موجود ' + x.c1); });
+      class1.forEach((x) => { if (!gs.has(x.group)) errors.push('Class1: group غير معروف ' + x.group); });
+      class2.forEach((x) => { if (!c1s.has(x.c1)) errors.push('Class2: c1 غير موجود ' + x.c1); });
       items.forEach((x) => { if (!c2s.has(x.c2)) errors.push('Items: c2 غير موجود في id ' + x.id); });
     }
     return { ok: !errors.length, data: { groups, class1, class2, items }, errors: errors.slice(0, 30), warnings };
@@ -1394,6 +1404,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     sparkle: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>',
     settings: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
     data: '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>',
+    keyboard: '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>',
     edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>',
     dup: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>',
     del: '<path d="M3 6h18"/><path d="M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/>',
@@ -1418,7 +1429,6 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     check: '<path d="M20 6L9 17l-5-5"/>',
     lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/>',
     warn: '<path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><path d="M12 9v4M12 17h.01"/>',
-    keyboard: '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>',
     gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/>',
     clean: '<path d="M3 21h18M5 21V10l7-7 7 7v11"/><path d="M10 21v-6h4v6"/>',
   };
@@ -2349,8 +2359,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   const S = (MC.Source = {});
   const CFG = 'mc.source.v1'; const BASE = 'mc.remote.base.v1';
   const DEFAULT = { sheetId: '11wVQc7HakgibL-ufNPQxf2re_Cqbi1_t1HSiDCO3UOY', scriptUrl: '', enabled: true, autoPush: true };
-  // sheets: Items · Class1 = data sources (SN, label; read-only) · Class2 = main groups · Class3 = sub-groups
-  const SHEETS = ['Items', 'Class1', 'Class2', 'Class3'];
+  const SHEETS = ['Items', 'Class1', 'Class2', 'Groups'];
   const clone = (o) => JSON.parse(JSON.stringify(o));
 
   /* ---------- config / state ---------- */
@@ -2470,8 +2479,13 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   }
 
   /* ---------- base snapshot + diff ---------- */
-  const snap = (d) => ({ class1: clone(d.class1), class2: clone(d.class2), items: clone(d.items) });
-  S.base = () => MC.store.get(BASE, null);
+  const snap = (d) => ({ groups: clone(d.groups || []), class1: clone(d.class1), class2: clone(d.class2), items: clone(d.items) });
+  S.base = () => {
+    const b = MC.store.get(BASE, null);
+    // a snapshot saved by an older version has no sources: take them from the data now (nothing could have changed them before this version)
+    if (b && b.data && !b.data.groups && MC.data && MC.data.groups) { b.data.groups = clone(MC.data.groups); MC.store.set(BASE, b); }
+    return b;
+  };
   const saveBase = (d, rev) => MC.store.set(BASE, { rev: rev || '', savedAt: Date.now(), data: snap(d) });
   const norm = (v) => (typeof v === 'number' ? v : String(v == null ? '' : v).trim());
   function diffTable(base, cur, key, fields, toOp) {
@@ -2485,9 +2499,9 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   S._diff = (base, cur) => {
     const ops = {}; let count = 0;
     const add = (name, d) => { if (d.upsert.length || d.remove.length) { ops[name] = d; count += d.upsert.length + d.remove.length; } };
-    const gv = (x) => (/^\d+$/.test(String(x)) ? +x : x);   // the source is its SN (a number) in the sheet
-    add('Class2', diffTable(base.class1, cur.class1, 'c1', ['group', 'sort', 'level', 'name', 'link'], (c) => ({ c1: c.c1, group: gv(c.group), c1_sort: c.sort, level: c.level, c1_name: c.name, link: c.link || '' })));
-    add('Class3', diffTable(base.class2, cur.class2, 'c2', ['c1', 'sort', 'name'], (c) => ({ c2: c.c2, c1: c.c1, c2_sort: c.sort, c2_name: c.name })));
+    add('Groups', diffTable(base.groups || cur.groups || [], cur.groups || [], 'group', ['kind', 'scope', 'label_ar', 'label_en', 'sort'], (x) => ({ group: x.group, kind: x.kind, scope: x.scope, label_ar: x.label_ar, label_en: x.label_en || '', group_sort: x.sort })));
+    add('Class1', diffTable(base.class1, cur.class1, 'c1', ['group', 'sort', 'level', 'name', 'link'], (c) => ({ c1: c.c1, group: c.group, c1_sort: c.sort, level: c.level, c1_name: c.name, link: c.link || '' })));
+    add('Class2', diffTable(base.class2, cur.class2, 'c2', ['c1', 'sort', 'name'], (c) => ({ c2: c.c2, c1: c.c1, c2_sort: c.sort, c2_name: c.name })));
     add('Items', diffTable(base.items, cur.items, 'id', ['c2', 'sort', 'ar', 'en', 'zh', 'pin'], (i) => ({ id: i.id, c2: i.c2, item_sort: i.sort, ar: i.ar, en: i.en, zh: i.zh, pin: i.pin })));
     return { ops, count };
   };
@@ -2546,6 +2560,11 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
         const remote = await S.fetchRemote(); const r = MC.fromMasterSheets(remote.sheets);
         if (r.ok && S._diff(snap(r.data), MC.data).count === 0) resp = { ok: true, rev: remote.rev }; else throw new Error('لم يتأكد وصول التعديلات إلى الشيت (تحقق من نشر Apps Script: Anyone)');
       }
+      if (resp.ok && p.ops.Groups && resp.summary && !resp.summary.Groups) {   // an old Apps Script ignores the Groups sheet: the rest arrived, the sources did not
+        const bb = S.base(); saveBase(Object.assign({}, MC.data, { groups: bb && bb.data && bb.data.groups ? bb.data.groups : MC.data.groups }), resp.rev); remoteHold = null;
+        setState({ status: 'error', rev: resp.rev, pending: S.pending().count, message: 'وصلت بقية التعديلات، لكن تعديلات «المصادر» لم تصل للشيت: حدّث كود Apps Script (زر «نسخ كود Apps Script» في نافذة الربط) وانشر إصدارًا جديدًا ثم أعد الإرسال.' });
+        return { ok: false, error: 'حدّث كود Apps Script ليدعم المصادر' };
+      }
       if (resp.ok) { saveBase(MC.data, resp.rev); remoteHold = null; MC.meta.source = 'Google Sheets — Apps Script'; setState({ status: 'synced', lastSync: Date.now(), rev: resp.rev, pending: 0, via: 'Apps Script', message: '' }); return { ok: true, sent: p.count }; }
       if (resp.error === 'unauthorized') { lock(resp.state); return { ok: false, locked: true }; }
       if (resp.error === 'conflict') { setState({ status: 'conflict', message: resp.message || 'تغيّر الشيت منذ آخر تحميل', pending: p.count }); return { ok: false, conflict: true }; }
@@ -2567,7 +2586,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     if (!S.hasScript()) return { ok: false, error: 'اربط رابط Apps Script أولًا' };
     setState({ status: 'syncing', message: '' });
     try {
-      const d = MC.data; const sd = MC.toSheetData(); const resp = await post({ action: 'init', force: !!force, data: { groups: sd.groups, class1: sd.class1, class2: sd.class2, items: sd.items } });
+      const d = MC.data; const resp = await post({ action: 'init', force: !!force, data: { groups: d.groups, class1: d.class1, class2: d.class2, items: d.items } });
       if (resp.error === 'unauthorized') { lock(resp.state); return resp; }
       if (resp.ok) { saveBase(d, resp.rev); MC.meta.source = 'Google Sheets — Apps Script'; setState({ status: 'synced', lastSync: Date.now(), rev: resp.rev, pending: 0, via: 'Apps Script', message: '' }); return resp; }
       setState({ status: resp.error === 'not-empty' ? 'idle' : 'error', message: resp.message || resp.error || '' }); return resp;
@@ -5339,29 +5358,72 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     off = MC.on('data', () => { if (!mute && !done) render(); }); render(); return m;
   };
 
-  /* ---------- settings ---------- */
-  // Data sources: order and visibility. Stored in THIS browser only (every user arranges them differently); the sheet is not touched.
-  UI.openSources = () => {
-    const body = h('div', { class: 'ui-srcs' });
-    const draw = () => {
-      body.innerHTML = ''; const pr = MC.sourcePrefs(); const hid = new Set(pr.hidden); const all = MC.groupsSorted();
-      body.appendChild(h('div', { class: 'ui-dim ui-srcs-note', text: 'رتّب المصادر وأخفِ ما لا تحتاجه. يُحفظ ذلك في هذا المتصفح فقط ولا يؤثر على البيانات الأساسية أو على المستخدمين الآخرين.' }));
-      all.forEach((gr, i) => {
-        const code = String(gr.group); const off = hid.has(code);
-        const save = (order, hidden) => { MC.setSourcePrefs({ order, hidden }); draw(); };
-        const move = (d) => { const o = all.map((x) => String(x.group)); const j = i + d; if (j < 0 || j >= o.length) return; const t = o[i]; o[i] = o[j]; o[j] = t; save(o, pr.hidden); };
-        const eye = h('button', { class: 'btn sm', type: 'button', title: off ? 'إظهار المصدر' : 'إخفاء المصدر', onclick: () => {
-          const hs = new Set(pr.hidden); if (off) hs.delete(code); else { if (all.length - hs.size <= 1) return MC.toast('يجب إبقاء مصدر واحد ظاهر على الأقل', 'err'); hs.add(code); }
-          save(pr.order, Array.from(hs)); } }, MC.ico(off ? 'hide' : 'show'));
-        const dot = h('i', { class: 'dot' }); dot.style.background = MC.groupStyle(gr.group).color;
-        body.appendChild(h('div', { class: 'ui-src-row' + (off ? ' off' : '') }, eye, dot, h('b', { text: gr.label_ar }), h('span', { class: 'ui-sp' }),
-          h('button', { class: 'btn sm', type: 'button', title: 'أعلى', disabled: i === 0, onclick: () => move(-1) }, MC.ico('up')),
-          h('button', { class: 'btn sm', type: 'button', title: 'أسفل', disabled: i === all.length - 1, onclick: () => move(1) }, MC.ico('down'))));
+  /* ---------- sources manager ----------
+     Sources behave like main / sub groups: add, edit, order, delete (a source that holds words cannot be deleted). Edits run in a core transaction
+     («حفظ» commits and syncs, «إلغاء» rolls back). Hide / show is NOT part of the data: it is kept in this browser only and applies at once. */
+  function askSource(o) {
+    return new Promise((resolve) => {
+      let done = false; const fin = (v) => { if (!done) { done = true; resolve(v); } };
+      const name = h('input', { class: 'inp', value: o.label_ar || '', placeholder: 'اسم المصدر', maxlength: 80 });
+      const nameEn = h('input', { class: 'inp en', dir: 'ltr', value: o.label_en || '', placeholder: 'English name (اختياري)', maxlength: 80 });
+      const mkSel = (opts, cur) => { const l = opts.slice(); if (cur && !l.some((x) => x[0] === cur)) l.push([cur, cur]); const sl = h('select', { class: 'sel' }, l.map(([v, t]) => h('option', { value: v, text: t }))); sl.value = cur || l[0][0]; return sl; };
+      const kind = mkSel([['word', 'كلمات'], ['sentence', 'جمل']], o.kind); const scope = mkSel([['general', 'عام'], ['specialized', 'متخصص']], o.scope);
+      MC.modal.open({
+        title: o.title, width: '480px', className: 'md-sm', onClose: () => fin(null),
+        body: h('div', null, fld('اسم المصدر', name), fld('الاسم بالإنجليزية', nameEn), fld('نوع المحتوى', kind), fld('التصنيف', scope)),
+        footer: [{ label: 'حفظ', cls: 'pri', onClick: (close) => {
+          const v = name.value.trim(); if (!v) return MC.toast('اسم المصدر مطلوب', 'err');
+          if (MC.groupsSorted().some((x) => x.group !== o.code && MC.norm(x.label_ar) === MC.norm(v))) return MC.toast('يوجد مصدر بهذا الاسم', 'err');
+          fin({ label_ar: v, label_en: nameEn.value.trim(), kind: kind.value, scope: scope.value }); close();
+        } }, { label: 'إلغاء', onClick: (c) => c() }],
       });
+      setTimeout(() => name.focus(), 50);
+    });
+  }
+  UI.openSourceManager = () => {
+    const body = h('div'); let off = null; let done = false;
+    MC.txnBegin();
+    const sm = (icon, title, fn, cls, dis) => h('button', { class: 'btn sm ico ' + (cls || ''), type: 'button', title, 'aria-label': title, disabled: !!dis, html: MC.icon(icon), onclick: fn });
+    const addBtn = () => h('button', { class: 'btn pri ui-cls-add', type: 'button', text: '＋ إضافة مصدر', onclick: async () => { const r = await askSource({ title: 'مصدر جديد', kind: 'word', scope: 'general' }); if (r) MC.addGroup(r); } });
+    const render = () => {
+      body.innerHTML = '';
+      body.appendChild(h('div', { class: 'hint', style: { marginBottom: '8px' }, text: 'ترتيب المصادر وأسماؤها تُحفظ في قاعدة البيانات عند «حفظ». أمّا الإخفاء/الإظهار (زر العين) فيُحفظ في هذا المتصفح فقط وفورًا. لا يمكن حذف مصدر فيه كلمات.' }));
+      body.appendChild(h('div', { class: 'ui-cls-top' }, addBtn()));
+      const list = MC.groupsSorted();
+      list.forEach((gr, i) => {
+        const hid = MC.isSourceHidden(gr.group); const n = MC.query({ group: gr.group, hidden: 'all' }).length;
+        const c1n = MC.class1Of(gr.group).length;
+        const dot = h('i', { class: 'ui-src-dot' }); dot.style.background = MC.groupStyle(gr.group).color;
+        const hd = h('div', { class: 'hd' }, h('span', { class: 'ord', title: 'ترتيب المصدر', text: pad2(gr.sort) }), dot, h('span', { class: 'nm', text: gr.label_ar || gr.group }),
+          h('span', { class: 'tag', text: gr.kind === 'sentence' ? 'جمل' : gr.kind === 'word' ? 'كلمات' : gr.kind }), hid ? h('span', { class: 'tag', text: 'مخفي على هذا الجهاز' }) : null,
+          h('span', { class: 'n', text: c1n + ' رئيسية · ' + n + ' عنصر' }),
+          sm('up', 'أعلى', () => MC.moveGroup(gr.group, -1), '', i === 0), sm('down', 'أسفل', () => MC.moveGroup(gr.group, 1), '', i === list.length - 1),
+          sm(hid ? 'show' : 'hide', hid ? 'إظهار المصدر (على هذا الجهاز)' : 'إخفاء المصدر (على هذا الجهاز)', () => { MC.setSourceHidden(gr.group, !hid); render(); }),
+          sm('edit', 'تعديل', async () => { const r = await askSource({ title: 'تعديل المصدر', code: gr.group, label_ar: gr.label_ar, label_en: gr.label_en, kind: gr.kind, scope: gr.scope }); if (r) MC.updateGroup(gr.group, r); }),
+          sm('del', 'حذف', async () => {
+            const r = MC.deleteGroup(gr.group);
+            if (r.ok) return MC.toast('تم الحذف (لن يثبت قبل الضغط على حفظ)', 'ok');
+            if (r.reason === 'has-items') return MC.toast('لا يمكن حذف «' + (gr.label_ar || gr.group) + '» لأنه يحوي ' + r.itemCount + ' عنصرًا. انقل العناصر أو احذفها أولًا.', 'err');
+            if (r.reason === 'has-classes' && await MC.confirm('المصدر «' + (gr.label_ar || gr.group) + '» بلا عناصر لكنه يحوي ' + r.c1count + ' مجموعة رئيسية (' + r.c2count + ' فرعية) فارغة.\nستُحذف كلها معه عند الحفظ. متابعة؟', { danger: true, okLabel: 'حذف المصدر' })) { MC.deleteGroup(gr.group, { force: true }); MC.toast('تم الحذف (لن يثبت قبل الضغط على حفظ)', 'ok'); }
+          }, 'dng'));
+        body.appendChild(h('div', { class: 'ui-cls-c1 ui-src-row' + (hid ? ' is-hid' : '') }, hd));
+      });
+      if (!list.length) body.appendChild(h('div', { class: 'hint', text: 'لا توجد مصادر — اضغط ＋ لإضافة مصدر' }));
+      body.appendChild(addBtn());
     };
-    draw();
-    MC.modal.open({ title: 'ترتيب المصادر وإخفاؤها', body, width: '460px', footer: [{ label: 'الترتيب الافتراضي', onClick: () => { MC.resetSourcePrefs(); draw(); } }, { label: 'تم', cls: 'pri', onClick: (close) => close() }] });
+    const finish = (commit) => { if (done) return; done = true; if (off) off(); if (commit) MC.txnCommit(); else MC.txnRollback(); };
+    const m = MC.modal.open({
+      title: '📚 إدارة المصادر', body, className: 'md-cm', persistent: true,
+      footer: [
+        { label: '💾 حفظ', cls: 'pri', onClick: (c) => { finish(true); MC.toast('تم حفظ المصادر', 'ok'); c(); } },
+        { label: 'إلغاء', onClick: (c) => { finish(false); c(); } },
+      ],
+      onClose: () => finish(false),
+    });
+    off = MC.on('data', () => { if (!done) render(); }); render(); return m;
   };
+
+  /* ---------- settings ---------- */
   UI.openSettings = (focus) => {
     const body = h('div');
     const sec = (title, ...kids) => h('div', { class: 'panel' }, h('div', { class: 'md-title', style: { fontSize: '14px', marginBottom: '8px' }, text: title }), ...kids);
@@ -5413,7 +5475,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     sendBtn.onclick = run(sendBtn, async () => { if (!save()) return; const r = await S.push(); MC.toast(r.ok ? (r.noop ? 'لا توجد تعديلات للإرسال' : 'أُرسل ' + r.sent + ' تعديل إلى الشيت') : (r.error || 'تعذّر الإرسال'), r.ok ? 'ok' : 'err'); });
     initBtn.onclick = run(initBtn, async () => {
       if (!save()) return;
-      if (!(await MC.confirm('سيُكتب في الشيت ' + MC.data.items.length + ' عنصرًا بأوراقه الأربع (Items وClass1 «المصادر» وClass2 «المجموعات الرئيسية» وClass3 «المجموعات الفرعية») من بيانات التطبيق الحالية.\nيُنصح بهذا فقط مع شيت فارغ.', { okLabel: 'تهيئة الشيت' }))) return;
+      if (!(await MC.confirm('سيُكتب في الشيت ' + MC.data.items.length + ' عنصرًا بأوراقه الأربع (Items وClass1 وClass2 وGroups) من بيانات التطبيق الحالية.\nيُنصح بهذا فقط مع شيت فارغ.', { okLabel: 'تهيئة الشيت' }))) return;
       let r = await S.initSheet(false);
       if (!r.ok && r.error === 'not-empty') { if (await MC.confirm('الشيت يحوي بيانات. استبدالها كليًا ببيانات التطبيق؟ (لا رجعة إلا من سجل إصدارات Google)', { danger: true, okLabel: 'استبدال الشيت' })) r = await S.initSheet(true); else return; }
       MC.toast(r.ok ? 'تمت تهيئة الشيت ✔' : (r.message || r.error || 'تعذّرت التهيئة'), r.ok ? 'ok' : 'err');
@@ -5449,7 +5511,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     const file = await MC.pickFile('.xlsx'); if (!file) return;
     let sheets; try { sheets = await MC.Xlsx.readFile(file); } catch (e) { return MC.toast(e.message || 'تعذّرت قراءة الملف', 'err'); }
     const r = MC.fromMasterSheets(sheets);
-    if (!r.ok) { MC.modal.open({ title: 'الملف غير صالح', width: '560px', body: h('div', null, h('div', { class: 'md-msg', text: 'الملف لا يطابق بنية Mychinese_Master (أوراق Items وClass1 وClass2 وClass3):' }), h('ul', null, r.errors.map((x) => h('li', { text: x })))), footer: [{ label: 'إغلاق', onClick: (c) => c() }] }); return; }
+    if (!r.ok) { MC.modal.open({ title: 'الملف غير صالح', width: '560px', body: h('div', null, h('div', { class: 'md-msg', text: 'الملف لا يطابق بنية Mychinese_Master (أوراق Items وClass1 وClass2 وGroups):' }), h('ul', null, r.errors.map((x) => h('li', { text: x })))), footer: [{ label: 'إغلاق', onClick: (c) => c() }] }); return; }
     const d = r.data;
     if (await MC.confirm('استيراد «' + file.name + '»:\n• ' + d.items.length + ' عنصر · ' + d.class1.length + ' مجموعة رئيسية · ' + d.class2.length + ' مجموعة فرعية\n\nسيحلّ محلّ البيانات الحالية (' + MC.data.items.length + ' عنصر) بما فيها تعديلاتك. الدرجات المحفوظة تبقى مرتبطة بأرقام id.', { danger: true, okLabel: 'استبدال واستيراد' })) {
       const problems = MC.replaceData(d); MC.UI.state.sel.clear(); MC.toast('تم الاستيراد' + (problems.length ? ' مع ' + problems.length + ' ملاحظة' : ''), 'ok');
@@ -5612,8 +5674,8 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     const statsBtn = btn('stats', 'الدرجات', () => need('Quiz', 'openStats') && MC.Quiz.openStats());
     const setBtn = btn('settings', 'الإعدادات', () => UI.openSettings());
     const clsBtn = btn('layers', 'إدارة المجموعات', () => UI.openClassManager(S.group), '', 'إدارة المجموعات: إضافة وترتيب وتعديل وحذف المجموعات الرئيسية والفرعية');
+    const srcMgrBtn = btn('folder', 'إدارة المصادر', () => UI.openSourceManager(), '', 'إدارة المصادر: إضافة وترتيب وتعديل وحذف وإخفاء/إظهار المصادر');
     const dataBtn = btn('data', 'البيانات', () => UI.openData());
-    el.chips = h('nav', { class: 'ui-groups', 'aria-label': 'مصادر البيانات' });
     el.tbar = h('div', { class: 'ui-row ui-rtype', hidden: true });   // direct typing test bar
     el.nav = h('div', { class: 'ui-nav' });   // lesson navigator: level / main group / sub-group buttons (see renderNav)
     el.dup = h('button', { class: 'chip', type: 'button', title: 'إظهار العناصر المكررة فقط', onclick: () => { S.dupOnly = !S.dupOnly; S.limit = STEP; render(); } }, MC.ico('repeat'), 'مكررات');
@@ -5634,9 +5696,9 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     // Three rows, each split into clusters separated by a divider:
     //  1) logo + title | source tabs   (lesson navigator right under it)   2) add | print | quiz | settings + data   3) search | view buttons
     const top = h('header', { class: 'ui-top' },
-      h('div', { class: 'ui-row ui-r1' }, cluster('ui-c-brand', h('div', { class: 'ui-brand' }, h('div', { class: 'logo', text: '字' }), h('span', { class: 't', text: 'قاموس الصينية' }))), sepEl(), (el.tabsCl = cluster('ui-c-tabs', el.chips))),
+      h('div', { class: 'ui-row ui-r1' }, cluster('ui-c-brand', h('div', { class: 'ui-brand' }, h('div', { class: 'logo', text: '字' }), h('span', { class: 't', text: 'قاموس الصينية' })))),
       (el.pin = h('div', { class: 'ui-pin' }, (el.srcRow = h('div', { class: 'ui-row ui-rsrc' })), h('div', { class: 'ui-row ui-rnav' }, el.nav), h('div', { class: 'ui-row ui-rsearch' }, cluster('ui-c-search', h('div', { class: 'ui-search' }, el.search, el.clear), el.scope)))),
-      h('div', { class: 'ui-row ui-r2' }, cluster('', addBtn, bulkBtn), sepEl(), cluster('', printBtn), sepEl(), cluster('', quizBtn, aiBtn, el.typeBtn, statsBtn), sepEl(), cluster('', setBtn, clsBtn, dataBtn)),
+      h('div', { class: 'ui-row ui-r2' }, cluster('', addBtn, bulkBtn), sepEl(), cluster('', printBtn), sepEl(), cluster('', quizBtn, aiBtn, el.typeBtn, statsBtn), sepEl(), cluster('', setBtn, clsBtn, srcMgrBtn, dataBtn)),
       h('div', { class: 'ui-row ui-r3' }, cluster('ui-c-view', el.dup, el.hid, el.langs, el.fnt, el.view, el.grp), sepEl(), cluster('ui-c-info', el.info)));
     el.top = top;
     el.list = h('main', { class: 'ui-list', id: 'list' });
@@ -5647,11 +5709,6 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     el.tshort = h('button', { class: 'ui-tshort', type: 'button', title: 'اختبار الكتابة المباشرة', 'aria-label': 'اختبار الكتابة المباشرة', html: MC.icon('keyboard'), onclick: () => (T ? cancelTyping() : startTyping()) });
     root.append(top, el.banner, el.list, el.more, el.selbar, el.totop, el.tshort, el.mute, el.tbar); renderMute();
     g.addEventListener('resize', syncTypeBarHeight);
-    // phones: the data-source tabs live in the pinned block too (so the source can be switched from anywhere in the list)
-    const mq = g.matchMedia ? g.matchMedia('(max-width: 720px)') : null;
-    const placeChips = () => { (mq && mq.matches ? el.srcRow : el.tabsCl).appendChild(el.chips); };
-    placeChips(); if (mq) { if (mq.addEventListener) mq.addEventListener('change', placeChips); else if (mq.addListener) mq.addListener(placeChips); }
-
     // delegated events for the list
     el.list.addEventListener('click', onListClick);
     lpSetup();
@@ -5747,24 +5804,18 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
 
   /* ---------- rendering ---------- */
   function compute() {
+    if (S.group !== 'all' && (!MC.getGroup(S.group) || MC.isSourceHidden(S.group))) { S.group = 'all'; S.c1 = ''; S.c2 = []; MC.setSetting('group', 'all'); }   // the chosen source was deleted / hidden on this device
     const all = S.searchAll && S.q.trim();   // search everything: no data-source / sub-group filter, hidden words included
-    S.views = MC.query(all ? { level: '', c1: '', c2: [], q: S.q, dupOnly: S.dupOnly, hidden: 'all', hiddenSources: 'include' } : { group: S.group, level: '', c1: '', c2: S.c2, q: S.q, dupOnly: S.dupOnly, hidden: S.hiddenMode });
+    S.views = MC.query(all ? { level: '', c1: '', c2: [], q: S.q, dupOnly: S.dupOnly, hidden: 'all' } : { group: S.group, level: '', c1: '', c2: S.c2, q: S.q, dupOnly: S.dupOnly, hidden: S.hiddenMode });
     if (T && T.ids) S.views = S.views.filter((v) => T.ids.has(v.id));   // typing test: only the words taken into the test
   }
 
   function renderChips() {
-    // counts follow the hidden filter: normal mode counts the visible items, "hidden" mode counts the hidden ones
+    // counts for the source box in the navigator; they follow the hidden filter: normal mode counts the visible items, "hidden" mode counts the hidden ones
     const st = { total: 0, byGroup: {} }; MC.query({ hidden: S.hiddenMode }).forEach((v) => { st.total++; st.byGroup[v.group] = (st.byGroup[v.group] || 0) + 1; });
-    el.chips.innerHTML = '';
-    const mk = (code, label, n) => {
-      const on = S.group === code;
-      el.chips.appendChild(h('button', { class: 'ui-gchip' + (on ? ' on' : ''), type: 'button', style: code === 'all' ? { '--gc': 'var(--tx)' } : null, onclick: () => { S.group = code; S.c1 = ''; S.c2 = []; NV.cur = { c1: null, c2: null }; NV.tab = ''; NV.pop = false; S.limit = STEP; MC.setSetting('group', code); render(); g.scrollTo(0, 0); } }, h('i'), label, ' ', h('span', { class: 'n', text: n })));
-      if (code !== 'all') { const b = el.chips.lastChild; b.style.setProperty('--gc', MC.groupStyle(code).color); }
-    };
-    mk('all', 'الكل', st.total);
-    MC.groupsVisible().forEach((gr) => mk(gr.group, gr.label_ar, st.byGroup[gr.group] || 0));
-    el.chips.appendChild(h('button', { class: 'ui-gchip ui-srcbtn', type: 'button', title: 'ترتيب المصادر وإخفاؤها (يُحفظ في هذا المتصفح فقط)', 'aria-label': 'ترتيب المصادر وإخفاؤها', html: MC.icon('settings'), onclick: () => UI.openSources() }));
+    NV.src = st;
   }
+  const pickSrc = (code) => { S.group = code; S.c1 = ''; S.c2 = []; NV.cur = { c1: null, c2: null }; NV.tab = ''; NV.pop = false; S.limit = STEP; MC.setSetting('group', code); render(); g.scrollTo(0, 0); };
   /* ---------- lesson navigator ----------
      Three buttons (level / main group / sub-group) always visible. They show WHERE YOU ARE in the list (they follow the scroll) and clicking one
      opens its choices; choosing jumps to that lesson (no filtering) and folds the choices. Filtering happens only through «multi-select»
@@ -5772,8 +5823,9 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   const clsLevel = (c1) => { const k = MC.getClass1(c1); return k && k.level != null && k.level !== '' ? +k.level : null; };
   function calcOpts() {
     const lv = new Set(); const c1s = [];
-    (S.group === 'all' ? MC.groupsVisible() : MC.groupsSorted()).forEach((gr) => {
+    MC.groupsSorted().forEach((gr) => {
       if (S.group !== 'all' && gr.group !== S.group) return;
+      if (S.group === 'all' && MC.isSourceHidden(gr.group)) return;   // sources hidden on this device
       MC.class1Of(gr.group).forEach((c) => {
         if (c.level != null && c.level !== '' && Number.isFinite(+c.level)) lv.add(+c.level);
         c1s.push({ v: c.c1, n: pad2(c.sort), g: gr.label_ar, s: pad2(c.sort) + '_' + c.name, t: (S.group === 'all' ? gr.label_ar + ' › ' : '') + pad2(c.sort) + '_' + c.name, color: MC.groupStyle(gr.group).color, level: clsLevel(c.c1) });
@@ -5789,9 +5841,10 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   // texts of the three buttons = the lesson currently on screen
   function curTexts() {
     const k1 = NV.cur.c1 != null ? MC.getClass1(NV.cur.c1) : null; const k2 = NV.cur.c2 != null ? MC.getClass2(NV.cur.c2) : null;
-    return { lvl: k1 && clsLevel(k1.c1) != null ? 'مستوى ' + clsLevel(k1.c1) : '—', c1: k1 ? pad2(k1.sort) + '_' + k1.name : '—', c2: k2 ? pad2(k2.sort) + '_' + k2.name : '—' };
+    const gr = S.group !== 'all' ? MC.getGroup(S.group) : null;
+    return { src: gr ? (gr.label_ar || gr.group) : 'الكل', lvl: k1 && clsLevel(k1.c1) != null ? 'مستوى ' + clsLevel(k1.c1) : '—', c1: k1 ? pad2(k1.sort) + '_' + k1.name : '—', c2: k2 ? pad2(k2.sort) + '_' + k2.name : '—' };
   }
-  function updateNavLabels() { const t = curTexts(); ['lvl', 'c1', 'c2'].forEach((k) => { if (NV.v[k]) NV.v[k].textContent = t[k]; }); }
+  function updateNavLabels() { const t = curTexts(); ['src', 'lvl', 'c1', 'c2'].forEach((k) => { if (NV.v[k]) NV.v[k].textContent = t[k]; }); }
   const navOpt = (label, on, color, fn, title) => {
     const b = h('button', { class: 'ui-gchip ui-num' + (on ? ' on' : ''), type: 'button', 'aria-pressed': on ? 'true' : 'false', title: title || '', onclick: fn }, h('i'), label);
     b.style.setProperty('--gc', color || 'var(--bl)'); return b;
@@ -5898,7 +5951,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       return h('button', { class: 'ui-navtab has' + (NV.tab === key ? ' on' : ''), type: 'button', disabled: !!disabled, 'aria-expanded': NV.tab === key ? 'true' : 'false', title: disabled ? 'لا يوجد درس ظاهر بعد' : label,
         onclick: () => { NV.tab = NV.tab === key ? '' : key; NV.pop = false; renderNav(); } }, h('span', { class: 'k', text: label }), v);
     };
-    const row = h('div', { class: 'ui-cl ui-navtabs' }, tab('lvl', 'المستوى'), tab('c1', 'المجموعة الرئيسية'), tab('c2', 'المجموعة الفرعية', !o.ctx));
+    const row = h('div', { class: 'ui-cl ui-navtabs' }, tab('src', 'المصدر'), tab('lvl', 'المستوى'), tab('c1', 'المجموعة الرئيسية'), tab('c2', 'المجموعة الفرعية', !o.ctx));
     // beside the sub-group button: «multi-select» opens a normal list with a check box beside every lesson
     if (NV.tab === 'c2' && o.ctx) {
       const btn = h('button', { class: 'ui-gchip ui-multi' + (NV.pop || S.c2.length ? ' on' : ''), type: 'button', 'aria-expanded': NV.pop ? 'true' : 'false', title: 'اختيار أكثر من درس من قائمة (يُفلتر العرض)',
@@ -5912,7 +5965,12 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     // the choices of the opened button: choosing jumps to that lesson and folds them
     const opts = h('div', { class: 'ui-navopts' });
     const cL = clsLevel(NV.cur.c1);
-    if (NV.tab === 'lvl') o.lvls.forEach((x) => opts.appendChild(navOpt(String(x.v), cL === x.v, 'var(--bl)', () => pick('lvl', x.v), x.t)));
+    if (NV.tab === 'src') {
+      const st = NV.src || { total: 0, byGroup: {} };
+      const mk = (code, label, n, color) => { const b = h('button', { class: 'ui-gchip' + (S.group === code ? ' on' : ''), type: 'button', 'aria-pressed': S.group === code ? 'true' : 'false', title: label, onclick: () => pickSrc(code) }, h('i'), label, ' ', h('span', { class: 'n', text: n })); b.style.setProperty('--gc', color); return b; };
+      opts.appendChild(mk('all', 'الكل', st.total, 'var(--tx)'));
+      MC.groupsSorted().forEach((gr) => { if (!MC.isSourceHidden(gr.group)) opts.appendChild(mk(gr.group, gr.label_ar || gr.group, st.byGroup[gr.group] || 0, MC.groupStyle(gr.group).color)); });
+    } else if (NV.tab === 'lvl') o.lvls.forEach((x) => opts.appendChild(navOpt(String(x.v), cL === x.v, 'var(--bl)', () => pick('lvl', x.v), x.t)));
     else if (NV.tab === 'c1') o.c1s.forEach((x) => opts.appendChild(navOpt(x.t, String(NV.cur.c1) === String(x.v), x.color, () => pick('c1', x.v), x.t)));
     else {
       const color = (o.c1s.find((q) => String(q.v) === String(o.ctx)) || {}).color;
@@ -6002,7 +6060,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     const chk = '<label class="ui-sel"><input type="checkbox" data-act="sel"' + (sel ? ' checked' : '') + ' aria-label="تحديد"></label>';
     const no = MC.settings.showSort ? '<span class="ui-no">' + Math.round(v.sort) + '</span>' : '';
     const open = (S.openId === v.id ? ' open' : '') + (S.focusId === v.id ? ' focus' : '') + (S.gear.has(v.id) ? ' gear-on' : '');
-    const gear = '<button class="ui-gear" data-act="gear" title="أزرار الكلمة" aria-label="أزرار الكلمة">' + MC.icon('gear') + '</button>';
+    const gear = (MC.canSpeak() ? '<button class="ui-spk" data-act="speak" title="استماع" aria-label="استماع">' + MC.icon('speak') + '</button>' : '') + '<button class="ui-gear" data-act="gear" title="أزرار الكلمة" aria-label="أزرار الكلمة">' + MC.icon('gear') + '</button>';
     if (cards) return '<div class="ui-cd' + (sel ? ' sel' : '') + open + '" data-id="' + v.id + '" data-c1="' + v.c1 + '" data-c2="' + v.c2 + '" style="' + groupColors(v.group) + '"><div class="ui-cd-top">' + chk + no + '<span class="ui-sp"></span>' + tagsHTML(v) + gear + '</div>' + cells + actsHTML(v, reorder) + '</div>';
     return '<div class="ui-it' + (sel ? ' sel' : '') + open + '" data-id="' + v.id + '" data-c1="' + v.c1 + '" data-c2="' + v.c2 + '" style="' + groupColors(v.group) + '">' + chk + no + '<div class="ui-cells">' + cells + '</div><div class="ui-meta">' + tagsHTML(v) + '</div>' + actsHTML(v, reorder) + gear + '</div>';
   }
@@ -6015,7 +6073,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     const lang = T.lang; const review = T.phase === 'review'; const r = T.res[v.id]; const ans = T.answers[v.id] || '';
     const label = (MC.LANGS.find((l) => l.key === lang) || {}).label || '';
     let fb = '';
-    if (review) fb = r ? '<div class="tp-fb ' + (r.ok ? 'ok' : 'bad') + '">' + (r.ok ? '✓ ' : '✗ الصحيح: ') + '<b>' + esc(v[lang]) + '</b>' + (r.ok ? ' (+' + T.pts + ')' : '') + '</div>' : '<div class="tp-fb skip">لم تُجب — الصحيح: <b>' + esc(v[lang]) + '</b></div>';
+    if (review) fb = r ? '<div class="tp-fb ' + (r.ok ? 'ok' : 'bad') + '">' + (r.ok ? '✓ ' : '✗ الصحيح: ') + '<b>' + esc(v[lang]) + '</b>' + (r.ok && T.pts ? ' (' + (T.pts > 0 ? '+' : '') + fmtPts(T.pts) + ')' : '') + '</div>' : '<div class="tp-fb skip">لم تُجب — الصحيح: <b>' + esc(v[lang]) + '</b></div>';
     const box = '<div class="t-ans"><input class="inp tp-in' + (r ? (r.ok ? ' ok' : ' bad') : '') + '" type="text" data-id="' + v.id + '" autocomplete="off" autocapitalize="off" spellcheck="false" dir="' + (lang === 'ar' ? 'rtl' : 'ltr') + '"' + (lang === 'zh' ? ' lang="zh-CN"' : '') + ' placeholder="اكتب ' + esc(label) + '" value="' + esc(ans) + '"' + (review ? ' readonly' : '') + '>' + fb + '</div>';
     const cells = MC.LANGS.map((l) => (l.key === lang ? box : T.show.indexOf(l.key) >= 0 ? '<div class="t-' + l.key + '"' + (l.key === 'zh' ? ' lang="zh-CN"' : '') + '>' + esc(v[l.key]) + '</div>' : '')).join('');
     const attrs = ' data-id="' + v.id + '" data-c1="' + v.c1 + '" data-c2="' + v.c2 + '" style="' + groupColors(v.group) + '"';
@@ -6025,37 +6083,54 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   }
   const typedCount = () => { let n = 0; if (T && T.ids) T.ids.forEach((id) => { if (String(T.answers[id] || '').trim()) n++; }); return n; };
   function updateTypeCount() { if (el.tcount && T) el.tcount.textContent = typedCount() + ' من ' + T.ids.size + ' مكتوبة'; }
-  // the last setup (hidden language, shown languages, points per correct answer) is remembered in this browser; first use: Arabic hidden, 中文 + بينيين shown, +2
+  // last choice of the test setup is remembered (hidden language, shown languages, points per correct answer); first use: Arabic hidden, 中文 + بينيين shown, +2
   const TPKEY = 'mc.typing.v1';
-  function loadTypeSetup() {
-    const sv = MC.store.get(TPKEY, null) || {}; const keys = MC.LANGS.map((l) => l.key);
-    const lang = keys.indexOf(sv.lang) >= 0 ? sv.lang : 'ar';
-    let show = Array.isArray(sv.show) ? sv.show.filter((k) => keys.indexOf(k) >= 0 && k !== lang) : ['zh', 'pin'].filter((k) => k !== lang);
-    if (!show.length) show = keys.filter((k) => k !== lang).slice(0, 2);
-    const pts = Number.isFinite(+sv.pts) && +sv.pts > 0 ? +sv.pts : 2;
+  function typePrefs() {
+    const v = MC.store.get(TPKEY, null) || {}; const keys = MC.LANGS.map((l) => l.key);
+    const lang = keys.indexOf(v.lang) >= 0 ? v.lang : 'ar';
+    let show = Array.isArray(v.show) ? v.show.filter((k, i, a) => keys.indexOf(k) >= 0 && k !== lang && a.indexOf(k) === i) : null;
+    if (!show || (!show.length && !Array.isArray(v.show))) show = ['zh', 'pin'].filter((k) => k !== lang);
+    const pts = Number.isFinite(+v.pts) && v.pts !== '' && v.pts != null ? +v.pts : 2;
     return { lang, show, pts };
   }
-  function startTyping() { if (T) return; const sv = loadTypeSetup(); T = { phase: 'setup', lang: sv.lang, show: sv.show, pts: sv.pts, ids: null, answers: {}, res: {} }; renderTypeBar(); }
+  const saveTypePrefs = () => { if (T) MC.store.set(TPKEY, { lang: T.lang, show: T.show.slice(), pts: T.pts }); };
+  const fmtPts = (n) => String(Math.round(n * 100) / 100);
+  // remembers which word the user is looking at, runs fn (which rebuilds the list), then puts the same word (or the next one still in the list) at the same place on screen
+  function keepPos(fn) {
+    let id = null; let top = 0;
+    const rows = el.list.querySelectorAll('.ui-it[data-id], .ui-cd[data-id]');
+    for (let i = 0; i < rows.length; i++) { const r = rows[i].getBoundingClientRect(); if (r.bottom > 110) { id = +rows[i].dataset.id; top = r.top; break; } }
+    const order = S.views.map((v) => v.id);
+    fn();
+    if (id == null) return;
+    const from = order.indexOf(id); let target = null;
+    if (T && T.ids && from >= 0) { for (let i = from; i < order.length; i++) if (T.ids.has(order[i])) { target = order[i]; break; } if (target == null) for (let i = from - 1; i >= 0; i--) if (T.ids.has(order[i])) { target = order[i]; break; } }
+    else target = id;
+    if (target == null) return;
+    const find = () => el.list.querySelector('[data-id="' + target + '"]');
+    let node = find();
+    if (!node) { const bi = blocks.findIndex((b) => b.h.indexOf('data-id="' + target + '"') >= 0); if (bi >= 0 && bi >= shown) { S.limit = bi + STEP; appendBlocks(S.limit); node = find(); } }
+    if (node) g.scrollBy(0, node.getBoundingClientRect().top - top);
+  }
+  function startTyping() { if (T) return; const pr = typePrefs(); T = { phase: 'setup', lang: pr.lang, show: pr.show, pts: pr.pts, ids: null, answers: {}, res: {} }; renderTypeBar(); }
   function beginTyping() {
     if (!T.show.length) return MC.toast('اختر لغة واحدة على الأقل للعرض', 'err');
-    const pts = Math.round(parseFloat(T.pts) * 100) / 100; if (!(pts > 0 && pts <= 100)) return MC.toast('أدخل درجة صحيحة أكبر من صفر لكل إجابة', 'err');
-    T.pts = pts; MC.store.set(TPKEY, { lang: T.lang, show: T.show.slice(), pts });
     const rows = UI.scopeRows().filter((v) => String(v[T.lang] || '').trim());
     if (!rows.length) return MC.toast('لا توجد عناصر للاختبار', 'err');
-    T.ids = new Set(rows.map((v) => v.id)); T.phase = 'answer'; T.answers = {}; T.res = {}; S.sel.clear();
-    const keep = NV.cur.c2; render(); renderTypeBar(); if (keep != null) navTo('c2', keep, true);   // stay where you were (no jump to the top)
+    saveTypePrefs();
+    keepPos(() => { T.ids = new Set(rows.map((v) => v.id)); T.phase = 'answer'; T.answers = {}; T.res = {}; S.sel.clear(); render(); renderTypeBar(); });
   }
   function finishTyping() {
     const pairs = []; T.res = {};
     T.ids.forEach((id) => {
       const it = MC.getItem(id); const ok = it ? MC.Typing.check(T.lang, T.answers[id], it[T.lang]) : null; if (ok == null) return;   // empty answers are ignored
-      T.res[id] = { ok }; if (ok) pairs.push([id, T.pts, 1]);                                                                         // wrong answers: corrected, no deduction
+      T.res[id] = { ok }; if (ok && T.pts) pairs.push([id, T.pts, 1]); else if (ok) pairs.push([id, 0, 1]);                                                                       // wrong answers: corrected, no deduction
     });
     T.phase = 'review'; renderTypeBar(); renderList();
     if (pairs.length && MC.Scores && MC.Scores.applyDeltas) MC.Scores.applyDeltas(pairs);
-    MC.toast('صحيح ' + pairs.length + ' من ' + Object.keys(T.res).length + (pairs.length ? ' — أُضيفت +' + T.pts + ' لكل إجابة صحيحة' : ''), pairs.length ? 'ok' : '');
+    MC.toast('صحيح ' + pairs.length + ' من ' + Object.keys(T.res).length + (pairs.length && T.pts ? ' — أُضيفت ' + (T.pts > 0 ? '+' : '') + fmtPts(T.pts) + ' لكل إجابة صحيحة' : ''), pairs.length ? 'ok' : '');
   }
-  function restartTyping() { T.phase = 'answer'; T.answers = {}; T.res = {}; const keep = NV.cur.c2; render(); renderTypeBar(); if (keep != null) navTo('c2', keep, true); }
+  function restartTyping() { keepPos(() => { T.phase = 'answer'; T.answers = {}; T.res = {}; render(); renderTypeBar(); }); }
   function endTyping() { T = null; render(); renderTypeBar(); }
   async function cancelTyping() {
     if (T && T.phase === 'answer' && typedCount() && !(await MC.confirm('إلغاء الاختبار؟ ستضيع الإجابات المكتوبة.', { danger: true, okLabel: 'إلغاء الاختبار' }))) return;
@@ -6069,20 +6144,20 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     const dim = (t) => h('span', { class: 'ui-dim', text: t });
     b.appendChild(h('b', { class: 'tp-t', text: 'اختبار الكتابة المباشرة' }));
     if (T.phase === 'setup') {
-      const ptsIn = h('input', { class: 'inp tp-pts', type: 'number', min: '0.5', max: '100', step: '0.5', value: String(T.pts), 'aria-label': 'الدرجة لكل إجابة صحيحة', oninput: (e) => { T.pts = e.target.value; } });
       b.append(dim('اللغة المخفية (التي ستكتبها):'),
-        h('div', { class: 'ui-cl' }, MC.LANGS.map((l) => chip(l.label, T.lang === l.key, () => { T.lang = l.key; T.show = T.show.filter((k) => k !== l.key); renderTypeBar(); }))),
+        h('div', { class: 'ui-cl' }, MC.LANGS.map((l) => chip(l.label, T.lang === l.key, () => { T.lang = l.key; T.show = T.show.filter((k) => k !== l.key); saveTypePrefs(); renderTypeBar(); }))),
         dim('اللغات المعروضة:'),
-        h('div', { class: 'ui-cl' }, MC.LANGS.map((l) => chip(l.label, T.show.indexOf(l.key) >= 0, () => { const i = T.show.indexOf(l.key); if (i >= 0) T.show.splice(i, 1); else T.show.push(l.key); renderTypeBar(); }, l.key === T.lang))),
-        dim('الدرجة لكل إجابة صحيحة:'), ptsIn,
+        h('div', { class: 'ui-cl' }, MC.LANGS.map((l) => chip(l.label, T.show.indexOf(l.key) >= 0, () => { const i = T.show.indexOf(l.key); if (i >= 0) T.show.splice(i, 1); else T.show.push(l.key); saveTypePrefs(); renderTypeBar(); }, l.key === T.lang))),
+        dim('الدرجات لكل إجابة صحيحة:'),
+        h('input', { class: 'inp tp-pts', type: 'number', step: '0.5', min: '-20', max: '20', inputmode: 'decimal', value: fmtPts(T.pts), title: 'عدد الدرجات المضافة للإجابة الصحيحة', 'aria-label': 'الدرجات لكل إجابة صحيحة', oninput: (e) => { const n = parseFloat(e.target.value); T.pts = Number.isFinite(n) ? n : 0; saveTypePrefs(); } }),
         h('button', { class: 'btn sm pri', type: 'button', onclick: beginTyping }, 'ابدأ'), cancel);
     } else if (T.phase === 'answer') {
       el.tcount = h('span', { class: 'tp-n' });
       b.append(dim('اكتب ما تتذكره (' + (MC.LANGS.find((l) => l.key === T.lang) || {}).label + ') لكل كلمة، ثم اضغط إتمام.' + (T.lang === 'pin' ? ' (بينيين: ni3 hao3 · nǐ hǎo · v = ü)' : '')), el.tcount, h('button', { class: 'btn sm pri', type: 'button', onclick: finishTyping }, 'إتمام'), cancel);
       updateTypeCount();
     } else {
-      const ok = Object.keys(T.res).filter((k) => T.res[k].ok).length; const n = Object.keys(T.res).length;
-      b.append(h('span', { class: 'tp-n', text: 'صحيح ' + ok + ' من ' + n + ' (+' + Math.round(ok * T.pts * 100) / 100 + ' درجة) — عدّل الدرجات بـ +1 / −1 أمام كل كلمة' }), h('button', { class: 'btn sm pri', type: 'button', onclick: endTyping }, 'إنهاء'), h('button', { class: 'btn sm', type: 'button', title: 'إعادة الاختبار نفسه من جديد', onclick: restartTyping }, 'إعادة'), cancel);
+      const ok = Object.keys(T.res).filter((k) => T.res[k].ok).length; const n = Object.keys(T.res).length; const tot = fmtPts(ok * (T.pts || 0));
+      b.append(h('span', { class: 'tp-n', text: 'صحيح ' + ok + ' من ' + n + ' (' + (ok * (T.pts || 0) > 0 ? '+' : '') + tot + ' درجة) — عدّل الدرجات بـ +1 / −1 أمام كل كلمة' }), h('button', { class: 'btn sm pri', type: 'button', onclick: endTyping }, 'إنهاء'), h('button', { class: 'btn sm', type: 'button', title: 'إعادة الاختبار نفسه من جديد', onclick: restartTyping }, 'إعادة'), cancel);
     }
     syncTypeBarHeight();
   }
@@ -6197,7 +6272,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   };
   UI.start = () => {
     MC.load(); MC.applyFontVars();
-    S.group = MC.settings.group || 'all'; if (S.group !== 'all' && (!MC.getGroup(S.group) || MC.isSourceHidden(S.group))) S.group = 'all';
+    S.group = MC.settings.group || 'all'; if (S.group !== 'all' && !MC.getGroup(S.group)) S.group = 'all';
     const nav = MC.store.get('mc.nav.v2', {}) || {};
     S.level = ''; S.c2 = Array.isArray(nav.c2) ? nav.c2.map(Number).filter(Number.isFinite) : []; S.c1 = S.c2.length && nav.c1 ? String(nav.c1) : '';   // only the multi-select filter is restored as a filter
     const cu = nav.cur || {}; NV.cur = { c1: cu.c1 != null && Number.isFinite(+cu.c1) ? +cu.c1 : null, c2: cu.c2 != null && Number.isFinite(+cu.c2) ? +cu.c2 : null };   // the lesson that was on screen
@@ -6209,7 +6284,6 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     MC.on('settings', (p) => { if (/^(hidden|view|grouped|showSort)/.test(p)) render(); });
     MC.on('scores', () => { renderList(); });
     MC.on('hidden', () => { render(); });
-    MC.on('sources', () => { if (S.group !== 'all' && MC.isSourceHidden(S.group)) { S.group = 'all'; MC.setSetting('group', 'all'); } render(); });   // order / hiding of the sources changed (kept in this browser only)
     MC.on('source', () => {
       renderSrc(); renderBanner();
       // access revoked while the app is open (secure build): go back to the lock screen

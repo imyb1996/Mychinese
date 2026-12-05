@@ -2392,6 +2392,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   const DEFAULT = { sheetId: '11wVQc7HakgibL-ufNPQxf2re_Cqbi1_t1HSiDCO3UOY', scriptUrl: '', enabled: true, autoPush: true };
   // sheets: Items · Class1 = data sources (SN, label; read-only) · Class2 = main groups · Class3 = sub-groups
   const SHEETS = ['Items', 'Class1', 'Class2', 'Class3'];
+  S.SCRIPT_VERSION = 4;   // the Code.gs version this build expects (MC_VERSION in apps_script/Code.gs)
   const clone = (o) => JSON.parse(JSON.stringify(o));
 
   /* ---------- config / state ---------- */
@@ -2557,7 +2558,11 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     catch (e) { if (e.code === 'unauthorized') { lock(e.access); return { ok: false, locked: true, error: e.message }; } setState({ status: 'offline', message: e.message }); return { ok: false, error: e.message }; }
     if (remote.sheets.every((s) => s.rows.length <= 1 && !(s.rows[0] || []).some((c) => c !== null && c !== ''))) {
       const oldScript = remote.missing && remote.missing.indexOf('Groups') >= 0;   // only the previous Code.gs asks for a «Groups» sheet
-      if (oldScript) { setState({ status: 'empty', message: 'كود Apps Script المنشور قديم (يطلب ورقة Groups): افتح Apps Script ▸ الصق Code.gs الجديد ▸ Deploy ▸ Manage deployments ▸ ✎ ▸ New version ▸ Deploy. الشيت نفسه سليم، لا تضغط «تهيئة الشيت».', via: remote.via }); return { ok: false, empty: true }; }
+      if (oldScript) {   // the deployed script is the previous version: ask it which one, so the message can be exact
+        let ver = ''; try { const d = await S.api('ping'); ver = d && d.version ? String(d.version) : ''; } catch (e) { /* offline: no version */ }
+        const tail = String(S.config().scriptUrl || '').replace(/\/exec.*$/, '').slice(-8);
+        setState({ status: 'empty', via: remote.via, message: 'كود Apps Script المنشور على هذا الرابط (…' + tail + '/exec) هو الإصدار ' + (ver || 'القديم') + ' والمطلوب ' + S.SCRIPT_VERSION + '. التطبيق لا يستطيع قراءة أوراق Class1/Class2/Class3 قبل نشر الكود الجديد على هذا الرابط نفسه: الصق Code.gs الجديد ▸ Deploy ▸ Manage deployments ▸ اختر النشر الذي ينتهي رابطه بـ …' + tail + ' ▸ ✎ ▸ New version ▸ Deploy. أو أنشئ New deployment والصق رابطه الجديد في ☰ البيانات ▸ Google Sheets. الشيت نفسه سليم، لا تضغط «تهيئة الشيت».' }); return { ok: false, empty: true, scriptVersion: ver };
+      }
       const miss = remote.missing && remote.missing.length ? 'الأوراق غير الموجودة في الشيت: ' + remote.missing.join('، ') + ' — الأسماء المطلوبة بالضبط: Items وClass1 (المصادر: SN وlabel) وClass2 (الرئيسية) وClass3 (الفرعية). ' : '';
       setState({ status: 'empty', message: miss + 'الشيت فارغ بعد: استورد ملف v3 إليه (ملف ▸ استيراد ▸ استبدال الجدول) أو اضغط «تهيئة الشيت» بعد ربط Apps Script.', via: remote.via }); return { ok: false, empty: true };
     }

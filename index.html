@@ -834,6 +834,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     get(k, d) { try { const v = L ? L.getItem(k) : mem[k]; return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
     set(k, v) { try { const s = JSON.stringify(v); if (L) L.setItem(k, s); else mem[k] = s; return true; } catch (e) { return false; } },
     del(k) { try { if (L) L.removeItem(k); else delete mem[k]; } catch (e) { /* ignore */ } },
+    keys() { try { if (!L) return Object.keys(mem); const o = []; for (let i = 0; i < L.length; i++) o.push(L.key(i)); return o; } catch (e) { return []; } },
   };
 
   /* ---------- tiny event bus ---------- */
@@ -1279,7 +1280,16 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   /* ---------- persistence of the working copy ---------- */
   const DKEY = 'mc.data.v1';
   let saveTimer = null;
+  // Wipes everything this app keeps in the browser (all localStorage keys that start with «mc.»). After it nothing may be written back:
+  // the page also saves its working copy when it is closed / reloaded, which would otherwise bring the old data straight back.
+  MC.wipeBrowserData = (opts) => {
+    opts = opts || {}; MC.wiped = true; clearTimeout(saveTimer); saveTimer = null;
+    const keep = new Set([].concat(opts.keepDevice ? ['mc.device.v1', 'mc.access.v1'] : [], opts.keepScores ? ['mc.scores.v1', 'mc.quiz.v1'] : []));
+    const keys = MC.store.keys();
+    const gone = keys.filter((k) => k && k.indexOf('mc.') === 0 && !keep.has(k)); gone.forEach((k) => MC.store.del(k)); return gone;
+  };
   MC.persistNow = () => {
+    if (MC.wiped) return false;
     clearTimeout(saveTimer); saveTimer = null;
     const ok = MC.store.set(DKEY, { baseHash: MC.meta.hash, savedAt: Date.now(), data: MC.data });
     if (!ok) MC.emit('storage-error');
@@ -5582,8 +5592,23 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       bt('stats', 'الدرجات: إحصائيات وتصدير واستيراد', () => { MC.modal.closeAll(); MC.Quiz && MC.Quiz.openStats ? MC.Quiz.openStats() : MC.toast('وحدة الاختبارات غير متاحة', 'err'); }),
       hc ? bt('show', 'إظهار كل العناصر المخفية (' + hc + ')', async () => { if (await MC.confirm('إعادة عرض ' + hc + ' عنصرًا مخفيًا؟')) { MC.clearHidden(); MC.UI.state.hiddenMode = 'exclude'; MC.modal.closeAll(); MC.toast('أُعيد عرض العناصر المخفية', 'ok'); } }) : null,
       bt('clean', 'فحص وإصلاح الترقيم', () => { const p = MC.normalize(); MC.persistNow(); MC.emit('data'); MC.toast(p.length ? 'وُجدت ' + p.length + ' ملاحظة: ' + p[0] : 'الترقيم سليم ✔', p.length ? 'err' : 'ok'); }),
+      bt('del', 'مسح كل بيانات التطبيق من هذا المتصفح…', () => UI.openWipe(), 'dng'),
       bt('refresh', 'إعادة تحميل البيانات المضمّنة (تمسح تعديلاتك)', async () => { if (await MC.confirm('مسح كل تعديلاتك والعودة للبيانات المضمّنة في التطبيق؟\nصدّر ملفك أولًا إن أردت الاحتفاظ بها.', { danger: true, okLabel: 'مسح وإعادة تحميل' })) { MC.resetToEmbedded(); MC.UI.state.sel.clear(); MC.modal.closeAll(); MC.toast('تمت إعادة التحميل', 'ok'); } }, 'dng'));
     MC.modal.open({ title: 'البيانات', body: h('div', null, kv, menu, h('p', { class: 'hint', style: { marginTop: '12px' }, text: 'التعديلات تُحفظ تلقائيًا في هذا المتصفح، وتُرسل إلى الشيت تلقائيًا إن ربطت Apps Script. إخفاء العناصر يخص هذا المتصفح فقط ولا يُرسل إلى الشيت.' })), footer: [{ label: 'إغلاق', onClick: (c) => c() }] });
+  };
+
+  // Clears everything the app stored in THIS browser (data copy, unsent edits, last sync, settings, hidden words, scores, device identity ...).
+  UI.openWipe = () => {
+    const keepDev = h('input', { type: 'checkbox', checked: true }); const keepSc = h('input', { type: 'checkbox', checked: true });
+    const pend = MC.Source ? MC.Source.pending().count : 0;
+    MC.modal.open({
+      title: 'مسح بيانات التطبيق من هذا المتصفح', width: '520px', className: 'md-sm',
+      body: h('div', null,
+        h('p', { class: 'hint', text: 'يمسح نسخة البيانات المحفوظة هنا، والتعديلات غير المرسلة' + (pend ? ' (' + pend + ' الآن)' : '') + '، وآخر مزامنة، والإعدادات، والكلمات المخفية، وترتيب المصادر ورابط Apps Script المخزّن. ثم يُعيد تحميل الصفحة ويقرأ الشيت من جديد. الشيت نفسه لا يتأثر.' }),
+        h('label', { class: 'chk' }, keepDev, ' الاحتفاظ بهوية هذا الجهاز (تجنّب طلب موافقة جديدة في ورقة Devices)'),
+        h('label', { class: 'chk' }, keepSc, ' الاحتفاظ بالدرجات (توجد في هذا المتصفح فقط)')),
+      footer: [{ label: 'مسح وإعادة التحميل', cls: 'dng', onClick: () => { MC.wipeBrowserData({ keepDevice: keepDev.checked, keepScores: keepSc.checked }); g.location.reload(); } }, { label: 'إلغاء', onClick: (c) => c() }],
+    });
   };
 
   /* ---------- device access: lock screen + device code helpers ---------- */

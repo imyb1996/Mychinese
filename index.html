@@ -4519,7 +4519,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     { id: 'tf', label: '⚖️ صح أم خطأ', line: 'صح أم خطأ: يُعرض نص ومعه إجابة مقترحة وأحكم أنا على صحتها (اجعل نصف الأسئلة خاطئة).' },
     { id: 'fill', label: '🧩 إكمال الفراغ', line: 'إكمال الفراغ: جملة أو عبارة بلغة السؤال حُذفت منها كلمة واحدة، وأكتب أنا الكلمة الناقصة بلغة الإجابة.' },
   ];
-  const DEFAULTS = { q: ['zhp'], a: ['ar'], types: ['mc'], count: 10, answers: 'end', review: true, format: 'interactive', focus: 'full', maxItems: 300 };
+  const DEFAULTS = { q: ['zhp'], a: ['ar'], types: ['mc'], count: 10, answers: 'end', review: true, format: 'interactive', focus: 'all', maxItems: 300 };
   AIQ.TYPES = TYPES; AIQ.DEFAULTS = DEFAULTS;
   AIQ.COUNTS = [2, 3, 5, 10, 15, 20, 30, 50];
   AIQ.countLabel = (n) => (n === 2 ? 'سؤالان' : n <= 10 ? n + ' أسئلة' : n + ' سؤالًا');
@@ -4534,7 +4534,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     x.count = Math.max(1, Math.min(100, parseInt(x.count, 10) || DEFAULTS.count));
     x.answers = ['end', 'each', 'none'].indexOf(x.answers) >= 0 ? x.answers : 'end';
     x.format = x.format === 'text' ? 'text' : 'interactive';   // interactive chat (one question at a time) or a full written exam
-    x.focus = x.focus === 'keywords' ? 'keywords' : 'full';          // ask about the whole sentences, or only about the important words found in them
+    x.focus = (x.focus === 'words' || x.focus === 'keywords') ? 'words' : 'all';          // ask about the whole sentences, or only about the important words found in them
     x.review = x.review !== false && x.review !== 'false' && x.review !== 0;   // «list the words I may get wrong and review them with me» (on by default)
     return x;
   };
@@ -4570,11 +4570,12 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       '- اتجاهات الأسئلة المسموحة (لكل سؤال اتجاه واحد فقط منها، وزّعها بالتساوي قدر الإمكان):',
       ...(pairs.length ? pairs.map((p, i) => '  ' + (i + 1) + '. سؤال بـ' + L.longLabel(p[0]) + ' ← إجابة بـ' + L.longLabel(p[1])) : ['  (لا يوجد اتجاه صالح: غيّر اختيار اللغات)']),
       '- «رمز» = الحروف الصينية، «بينيين» = النطق، و«رمز + بينيين» = الاثنان معًا في السؤال.',
-      o.focus === 'keywords' ? '- موضوع الأسئلة: الكلمات المهمة فقط. البيانات جمل: استخرج أنت منها الكلمات المهمة (حتى لو لم تُذكر كعناصر مستقلة) واسأل عن الكلمة نفسها لا عن الجملة كاملة، ويمكنك عرض الجملة كسياق دون إجابتها.' : '- موضوع الأسئلة: الجمل كاملة.',
+      o.focus === 'words' ? '- موضوع الأسئلة: الكلمات فقط. إذا كان العنصر جملة فاستخرج أنت منها الكلمات المهمة واسأل عن الكلمة وحدها (ويمكنك عرض الجملة كسياق دون إجابتها)، وإذا كان العنصر كلمة أو تعبيرًا قصيرًا فاسأل عنه مباشرة كما كُتب. لا تسأل عن جملة كاملة.' : '- موضوع الأسئلة: الجمل والكلمات معًا. اسأل عن كل عنصر كما ورد في البيانات، جملة كان أو كلمة أو تعبيرًا، حتى لو كانت كلها كلمات أو كلها جملًا.',
+      '- البيانات قد تضم كلمات وجملًا وتعبيرات معًا، وأنت الذي تحدد الكلمة من الجملة (لا يوجد تصنيف). كل عنصر فيها صالح للسؤال عنه كما هو؛ لا تعتذر ولا تطلب توضيحًا، وابدأ مباشرة.',
       inter ? '- شكل الاختبار: تفاعلي — أنشئ لي اختبارًا تفاعليًا كاملًا جاهزًا للاستخدام (نموذج أو صفحة تفاعلية تعمل داخل المحادثة)، أجيب فيه بالنقر أو الكتابة داخل النموذج نفسه وليس في رسائل المحادثة.' : '- شكل الاختبار: نص مكتوب كامل في رسالة واحدة.',
       '- لا يظهر في نص السؤال أي جزء من الإجابة. وإذا كان حقل الاتجاه ناقصًا (—) لعنصر فلا تستخدم هذا الاتجاه لهذا العنصر.',
       ...(hasHomophone ? ['- إذا كان السؤال «بينيين فقط» وكانت عدة عناصر لها النطق نفسه فاقبل أي إجابة صحيحة منها.'] : []),
-      '- عدد الأسئلة: ' + o.count + (o.count > 3 ? '، موزّعة بالتساوي على الدروس المذكورة.' : '.'),
+      '- عدد الأسئلة: ' + o.count + (o.count > 3 && blk.text.indexOf('## ') >= 0 ? '، موزّعة بالتساوي على الدروس المذكورة.' : '.'),
       '- أنواع الأسئلة (وزّعها على هذه الأنواع):',
       ...o.types.map((id) => '  - ' + TYPES.find((t) => t.id === id).line),
       '- اكتب التعليمات بالعربية، ولا تغيّر نص البيانات.',
@@ -4615,7 +4616,8 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       opts.append(
         ...(ui && ui.noSelection ? [h('div', { class: 'qz-note warn', text: '⚠ لم يتم اختيار أي كلمة: سيتم الاختبار في جميع الكلمات المعروضة (' + rows.length + ')' + (rows.length > DEFAULTS.maxItems ? ' حتى الحد الأقصى للمحادثة وهو ' + DEFAULTS.maxItems + ' عنصر' : '') + '. لاختبار كلمات معينة حدّدها أولًا بمربع التحديد.' })] : []),
         h('div', { class: 'row nogrow', style: { justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' } }, h('b', { text: 'عدد العناصر المختارة: ' + rows.length + (rows.length > DEFAULTS.maxItems ? ' (سيُستخدم أول ' + DEFAULTS.maxItems + ')' : '') }), h('button', { class: 'btn sm', type: 'button', title: 'إرجاع كل الاختيارات للقيم الافتراضية', onclick: reset }, '↺ العودة للاختيارات الافتراضية')),
-        sec('🎯 موضوع الأسئلة', h('div', { class: 'qz-chips' }, ...[['full', 'الجمل كاملة'], ['keywords', 'الكلمات المهمة فقط (من داخل الجمل، وليس الجمل نفسها)']].map((p) => chip(p[1], o.focus === p[0], () => set({ focus: p[0] }))))),
+        sec('🎯 موضوع الأسئلة', h('div', { class: 'qz-chips' }, ...[['all', 'الجمل والكلمات'], ['words', 'الكلمات فقط']].map((p) => chip(p[1], o.focus === p[0], () => set({ focus: p[0] })))),
+          h('div', { class: 'qz-note' }, o.focus === 'words' ? 'يستخرج الذكاء الاصطناعي الكلمات المهمة من الجمل ويسأل عنها وحدها، وإذا كان السجل كلمة أصلًا يسأل عنه مباشرة كما هو.' : 'يسأل عن الجمل والكلمات معًا كما وردت، حتى لو كانت اختياراتك كلها كلمات أو كلها جملًا.')),
         sec('❓ لغة السؤال (يمكن اختيار أكثر من لغة)', lw.q),
         sec('✍️ لغة الإجابة (يمكن اختيار أكثر من لغة)', lw.a),
         ...(lw.help ? [lw.help] : []),

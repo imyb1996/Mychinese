@@ -3710,7 +3710,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       const mChips = MODES.map((k) => chip(MODE_LABEL[k] + (k === 'untested' ? ' (' + untested + ')' : ''), cfg.mode === k, () => { cfg.mode = k; renderSetup(); }));
 
       if (opts.scope && MC.ScopePick) body.appendChild(MC.ScopePick.widget(opts.scope, () => { rows = MC.ScopePick.rows(opts.scope); ui.rows = rows; opts.scopeTouched = true; renderSetup(); }));
-      if (opts.noSelection && !opts.scopeTouched) body.appendChild(h('div', { class: 'qz-note warn', text: '⚠ لم يتم اختيار أي كلمة: سيتم الاختبار في جميع الكلمات المعروضة (' + rows.length + ') ويُختار منها عدد الأسئلة المحدد أدناه. لاختبار كلمات معينة حدّدها أولًا بمربع التحديد.' }));
+      if (opts.noSelection && !opts.scopeTouched) body.appendChild(h('div', { class: 'qz-note warn', text: '⚠ لم يتم اختيار أي كلمة: سيتم الاختبار في كل كلمات الاختيار الحالي أدناه (' + rows.length + ') ويُختار منها عدد الأسئلة المحدد أدناه. لاختبار كلمات معينة حدّدها أولًا بمربع التحديد.' }));
       body.appendChild(h('div', { class: 'qz-sum' }, h('b', { text: String(rows.length) }), ' عنصرًا مُحددًا',
         nSent ? h('span', { class: 'qz-dim', text: ' (' + (rows.length - nSent) + ' كلمة، ' + nSent + ' جملة)' }) : null));
       body.appendChild(sec('❓ لغة السؤال', lw.q, h('span', { class: 'qz-dim', text: 'يمكن اختيار أكثر من لغة' })));
@@ -4699,7 +4699,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       const notes = LS().notes(o.q, o.a); const valid = LS().valid(o.q, o.a);
       opts.append(
         ...(ui && ui.scope && MC.ScopePick ? [MC.ScopePick.widget(ui.scope, () => { rows = MC.ScopePick.rows(ui.scope); touched = true; render(); })] : []),
-        ...(ui && ui.noSelection && !touched ? [h('div', { class: 'qz-note warn', text: '⚠ لم يتم اختيار أي كلمة: سيتم الاختبار في جميع الكلمات المعروضة (' + rows.length + ')' + (rows.length > DEFAULTS.maxItems ? ' حتى الحد الأقصى للمحادثة وهو ' + DEFAULTS.maxItems + ' عنصر' : '') + '. لاختبار كلمات معينة حدّدها أولًا بمربع التحديد.' })] : []),
+        ...(ui && ui.noSelection && !touched ? [h('div', { class: 'qz-note warn', text: '⚠ لم يتم اختيار أي كلمة: سيتم الاختبار في كل كلمات الاختيار الحالي أدناه (' + rows.length + ')' + (rows.length > DEFAULTS.maxItems ? ' حتى الحد الأقصى للمحادثة وهو ' + DEFAULTS.maxItems + ' عنصر' : '') + '. لاختبار كلمات معينة حدّدها أولًا بمربع التحديد.' })] : []),
         h('div', { class: 'row nogrow', style: { justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' } }, h('b', { text: 'عدد العناصر المختارة: ' + rows.length + (rows.length > DEFAULTS.maxItems ? ' (سيُستخدم أول ' + DEFAULTS.maxItems + ')' : '') }), h('button', { class: 'btn sm', type: 'button', title: 'إرجاع كل الاختيارات للقيم الافتراضية', onclick: reset }, '↺ العودة للاختيارات الافتراضية')),
         sec('🎯 موضوع الأسئلة', h('div', { class: 'qz-chips' }, ...[['all', 'الجمل والكلمات'], ['words', 'الكلمات فقط']].map((p) => chip(p[1], o.focus === p[0], () => set({ focus: p[0] })))),
           h('div', { class: 'qz-note' }, o.focus === 'words' ? 'يستخرج الذكاء الاصطناعي الكلمات المهمة من الجمل ويسأل عنها وحدها، وإذا كان السجل كلمة أصلًا يسأل عنه مباشرة كما هو.' : 'يسأل عن الجمل والكلمات معًا كما وردت، حتى لو كانت اختياراتك كلها كلمات أو كلها جملًا.')),
@@ -6038,6 +6038,15 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   };
   // Rows used by print / quiz: the selection if any, otherwise everything currently shown.
   UI.scopeRows = () => (S.sel.size ? MC.query({ ids: Array.from(S.sel) }) : S.views);
+  // starting point of the quiz pickers = what the main screen shows: the source, and the filtered lessons, or else the lesson on screen (level / main group / sub-group)
+  UI.scopeState = () => {
+    const st = MC.ScopePick.fromUI(S);
+    if (!S.c2.length && NV.cur.c1 != null && MC.getClass1(NV.cur.c1)) {
+      st.c1 = +NV.cur.c1; const lv = clsLevel(st.c1); st.level = lv == null ? '' : lv;
+      if (NV.cur.c2 != null && MC.getClass2(NV.cur.c2)) st.c2 = [+NV.cur.c2];
+    }
+    return st;
+  };
   UI.scopeTitle = () => (S.sel.size ? 'العناصر المحددة (' + S.sel.size + ')' : UI.title());
   const need = (mod, fn) => { if (!MC[mod] || !MC[mod][fn]) { MC.toast('الوحدة غير متاحة: ' + mod, 'err'); return false; } return true; };
 
@@ -6597,8 +6606,8 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     return MC.modal.hub({
       title: '🧪 الاختبارات والدرجات', active: tab || 'ai', className: 'qz-hub',
       tabs: [
-        { key: 'ai', label: 'اختبار AI', icon: 'sparkle', open: (api) => (mod('AIQ', 'open') ? rowsOr(api, (r) => MC.AIQ.open(r, { title: UI.scopeTitle(), noSelection: !S.sel.size, scope: !S.sel.size && MC.ScopePick ? MC.ScopePick.fromUI(S) : null })) : msg(api, 'وحدة اختبار AI غير متاحة')) },
-        { key: 'quiz', label: 'اختبار من التطبيق', icon: 'quiz', open: (api) => (mod('Quiz', 'open') ? rowsOr(api, (r) => MC.Quiz.open(r, { title: UI.scopeTitle(), noSelection: !S.sel.size, scope: !S.sel.size && MC.ScopePick ? MC.ScopePick.fromUI(S) : null })) : msg(api, 'وحدة الاختبارات غير متاحة')) },
+        { key: 'ai', label: 'اختبار AI', icon: 'sparkle', open: (api) => (mod('AIQ', 'open') ? rowsOr(api, (r0) => { const sc = !S.sel.size && MC.ScopePick ? UI.scopeState() : null; const r = sc ? MC.ScopePick.rows(sc) : r0; MC.AIQ.open(r, { title: UI.scopeTitle(), noSelection: !S.sel.size, scope: sc }); }) : msg(api, 'وحدة اختبار AI غير متاحة')) },
+        { key: 'quiz', label: 'اختبار من التطبيق', icon: 'quiz', open: (api) => (mod('Quiz', 'open') ? rowsOr(api, (r0) => { const sc = !S.sel.size && MC.ScopePick ? UI.scopeState() : null; const r = sc ? MC.ScopePick.rows(sc) : r0; MC.Quiz.open(r, { title: UI.scopeTitle(), noSelection: !S.sel.size, scope: sc }); }) : msg(api, 'وحدة الاختبارات غير متاحة')) },
         { key: 'type', label: 'اختبار كتابة', icon: 'keyboard', open: buildTypingPane },
         { key: 'stats', label: 'الدرجات', icon: 'stats', open: (api) => (mod('Quiz', 'openStats') ? MC.Quiz.openStats() : msg(api, 'وحدة الدرجات غير متاحة')) },
       ],

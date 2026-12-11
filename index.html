@@ -4612,6 +4612,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       const lw = LS().widget(o, () => { o = AIQ.normOpts(o); AIQ.saveOpts(o); render(); });
       const notes = LS().notes(o.q, o.a); const valid = LS().valid(o.q, o.a);
       opts.append(
+        ...(ui && ui.noSelection ? [h('div', { class: 'qz-note warn', text: '⚠ لم يتم اختيار أي كلمة: سيتم الاختبار في جميع الكلمات المعروضة (' + rows.length + ')' + (rows.length > DEFAULTS.maxItems ? ' حتى الحد الأقصى للمحادثة وهو ' + DEFAULTS.maxItems + ' عنصر' : '') + '. لاختبار كلمات معينة حدّدها أولًا بمربع التحديد.' })] : []),
         h('div', { class: 'row nogrow', style: { justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' } }, h('b', { text: 'عدد العناصر المختارة: ' + rows.length + (rows.length > DEFAULTS.maxItems ? ' (سيُستخدم أول ' + DEFAULTS.maxItems + ')' : '') }), h('button', { class: 'btn sm', type: 'button', title: 'إرجاع كل الاختيارات للقيم الافتراضية', onclick: reset }, '↺ العودة للاختيارات الافتراضية')),
         sec('🎯 موضوع الأسئلة', h('div', { class: 'qz-chips' }, ...[['full', 'الجمل كاملة'], ['keywords', 'الكلمات المهمة فقط (من داخل الجمل، وليس الجمل نفسها)']].map((p) => chip(p[1], o.focus === p[0], () => set({ focus: p[0] }))))),
         sec('❓ لغة السؤال (يمكن اختيار أكثر من لغة)', lw.q),
@@ -6508,7 +6509,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     return MC.modal.hub({
       title: '🧪 الاختبارات والدرجات', active: tab || 'ai', className: 'qz-hub',
       tabs: [
-        { key: 'ai', label: 'اختبار AI', icon: 'sparkle', open: (api) => (mod('AIQ', 'open') ? rowsOr(api, (r) => MC.AIQ.open(r, { title: UI.scopeTitle() })) : msg(api, 'وحدة اختبار AI غير متاحة')) },
+        { key: 'ai', label: 'اختبار AI', icon: 'sparkle', open: (api) => (mod('AIQ', 'open') ? rowsOr(api, (r) => MC.AIQ.open(r, { title: UI.scopeTitle(), noSelection: !S.sel.size })) : msg(api, 'وحدة اختبار AI غير متاحة')) },
         { key: 'quiz', label: 'اختبار من التطبيق', icon: 'quiz', open: (api) => (mod('Quiz', 'open') ? rowsOr(api, (r) => MC.Quiz.open(r, { title: UI.scopeTitle() })) : msg(api, 'وحدة الاختبارات غير متاحة')) },
         { key: 'type', label: 'اختبار كتابة', icon: 'keyboard', open: buildTypingPane },
         { key: 'stats', label: 'الدرجات', icon: 'stats', open: (api) => (mod('Quiz', 'openStats') ? MC.Quiz.openStats() : msg(api, 'وحدة الدرجات غير متاحة')) },

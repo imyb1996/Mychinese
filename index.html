@@ -3050,7 +3050,15 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
           if (room < 180 && r.top > room) { pop.style.maxHeight = Math.max(160, r.top - 12) + 'px'; top = Math.max(6, r.top - 4 - Math.min(pop.offsetHeight, r.top - 12)); } else pop.style.maxHeight = Math.max(160, room) + 'px';
           pop.style.left = left + 'px'; pop.style.top = top + 'px'; pop.style.insetInlineStart = 'auto';
         };
-        g.requestAnimationFrame(place);
+        if (g.innerWidth <= 700) {
+          // phone: a real pop-up over the window — dimmed backdrop, centred, with a close button
+          const bd = h('div', { class: 'sp-bd', onclick: (e) => { e.stopPropagation(); st.pop = false; done(); } });
+          bd.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.45)';
+          box.insertBefore(bd, pop);
+          pop.style.cssText += ';left:4vw;right:4vw;top:7vh;width:auto;max-width:none;min-width:0;max-height:84vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.35)';
+          pop.insertBefore(h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' } }, h('b', { text: 'المجموعة الفرعية' }),
+            h('button', { class: 'btn sm pri', type: 'button', onclick: () => { st.pop = false; done(); } }, 'تم')), pop.firstChild);
+        } else g.requestAnimationFrame(place);
       }
       wrap.appendChild(box); return wrap;
     };

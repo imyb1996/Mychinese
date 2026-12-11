@@ -453,6 +453,15 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .tp-pts { width: 70px; min-height: 30px; text-align: center; }
 
+/* locked fields (Google Sheets link dialog) */
+.inp.locked, .inp:disabled { background: var(--sf); color: var(--dm); cursor: not-allowed; opacity: .9; border-style: dashed; }
+
+/* the data window: two tabs */
+.ui-dtabs { display: flex; gap: 6px; margin-bottom: 12px; border-bottom: 1px solid var(--bd); }
+.ui-dtab { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border: 0; border-bottom: 3px solid transparent; background: transparent; cursor: pointer; font: inherit; font-weight: 700; color: var(--dm); }
+.ui-dtab.on { color: var(--bl); border-bottom-color: var(--bl); } .ui-dtab .ic { width: 1.1em; height: 1.1em; }
+.btn.busy .ic { animation: mc-spin 1s linear infinite; } @keyframes mc-spin { to { transform: rotate(360deg); } }
+
 /* ===== quiz.css ===== */
 /* ============================================================
    quiz.css — quiz wizard + scores statistics. All classes prefixed qz-.
@@ -2416,7 +2425,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   const PTR = 'mc.source.ptr';
   S.config = () => {
     const b = BAKED(); const st = MC.store.get(CFG, {}) || {}; const ptr = MC.store.get(PTR, '');
-    const c = Object.assign({}, DEFAULT, b.sheetId ? { sheetId: b.sheetId } : {}, st);
+    const c = Object.assign({}, DEFAULT, st); if (b.sheetId) c.sheetId = b.sheetId;      // the sheet is the one baked into the page: no stored value can replace it
     c.scriptUrl = S.isScriptUrl(ptr) ? ptr : (b.scriptUrl || '');
     if (S.secure()) c.enabled = true;                                 // secure builds cannot be switched off from the page
     return c;
@@ -5521,23 +5530,20 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   };
 
   /* ---------- Google Sheets link ---------- */
-  UI.openSource = () => {
-    const S = MC.Source; if (!S) return MC.toast('وحدة المزامنة غير متاحة', 'err');
+  const buildSyncPane = () => {   // tab «الربط والمزامنة» of the data window
+    const S = MC.Source; if (!S) return { body: h('p', { class: 'hint', text: 'وحدة المزامنة غير متاحة' }) };
     const cfg = S.config();
-    const sheet = h('input', { class: 'inp en', dir: 'ltr', value: cfg.sheetId, placeholder: 'رابط الشيت أو معرّفه' });
-    const script = h('input', { class: 'inp en', dir: 'ltr', value: cfg.scriptUrl, readOnly: true, title: 'يُقرأ من ورقة Config في الشيت ولا يمكن تعديله من التطبيق' });   // read-only
-    const enabled = h('input', { type: 'checkbox', checked: cfg.enabled }); const auto = h('input', { type: 'checkbox', checked: cfg.autoPush });
+    // LOCKED: the sheet and the Apps Script link are tied to the data sheet itself (the link is read from its «Config» sheet); nothing here can be edited
+    const sheet = h('input', { class: 'inp en locked', dir: 'ltr', value: 'https://docs.google.com/spreadsheets/d/' + cfg.sheetId + '/edit', disabled: true, title: 'مقفول: مرتبط بالشيت مباشرة' });
+    const script = h('input', { class: 'inp en locked', dir: 'ltr', value: cfg.scriptUrl, disabled: true, title: 'مقفول: يُقرأ من ورقة Config في الشيت' });
+    const enabled = h('input', { type: 'checkbox', checked: cfg.enabled, disabled: true }); const auto = h('input', { type: 'checkbox', checked: cfg.autoPush });
     const statusBox = h('div', { class: 'panel' });
     const drawStatus = () => {
       const s = UI.srcText(); statusBox.innerHTML = '';
       statusBox.append(h('div', { style: { fontWeight: '700' }, text: s.t }), S.state.message ? h('div', { class: 'hint err-t', text: S.state.message }) : null,
         h('div', { class: 'hint', text: 'مصدر البيانات الحالي: ' + (MC.meta.source || '—') + (S.state.lastSync ? ' · آخر مزامنة: ' + new Date(S.state.lastSync).toLocaleString('ar') : '') + ' · تعديلات غير مرسلة: ' + S.pending().count }));
     };
-    const save = () => {
-      const raw = sheet.value.trim(); const id = S.parseSheetId(raw);
-      if (raw && !id) { MC.toast('رابط/معرّف الشيت غير صالح', 'err'); return false; }
-      S.setConfig({ sheetId: id || raw, enabled: enabled.checked, autoPush: auto.checked }); sendBtn.disabled = !S.hasScript(); initBtn.disabled = !S.hasScript(); return true;
-    };
+    const save = () => { S.setConfig({ autoPush: auto.checked }); sendBtn.disabled = !S.hasScript(); return true; };   // only the auto-send preference is a setting
     const run = (btn, fn) => async () => { btn.disabled = true; try { await fn(); } finally { btn.disabled = false; drawStatus(); } };
     const sendBtn = h('button', { class: 'btn', type: 'button', html: MC.icon('upload') + ' إرسال التعديلات الآن' }); const initBtn = h('button', { class: 'btn', type: 'button', html: MC.icon('clean') + ' تهيئة الشيت من بيانات التطبيق' });
     sendBtn.onclick = run(sendBtn, async () => { if (!save()) return; const r = await S.push(); MC.toast(r.ok ? (r.noop ? 'لا توجد تعديلات للإرسال' : 'أُرسل ' + r.sent + ' تعديل إلى الشيت') : (r.error || 'تعذّر الإرسال'), r.ok ? 'ok' : 'err'); });
@@ -5548,23 +5554,35 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       if (!r.ok && r.error === 'not-empty') { if (await MC.confirm('الشيت يحوي بيانات. استبدالها كليًا ببيانات التطبيق؟ (لا رجعة إلا من سجل إصدارات Google)', { danger: true, okLabel: 'استبدال الشيت' })) r = await S.initSheet(true); else return; }
       MC.toast(r.ok ? 'تمت تهيئة الشيت ✔' : (r.message || r.error || 'تعذّرت التهيئة'), r.ok ? 'ok' : 'err');
     });
-    sendBtn.disabled = !S.hasScript(); initBtn.disabled = !S.hasScript();
+    sendBtn.disabled = !S.hasScript();
     const refreshBtn = h('button', { class: 'btn pri', type: 'button', html: MC.icon('refresh') + ' تحديث من الشيت الآن' });
-    refreshBtn.onclick = run(refreshBtn, async () => { if (!save()) return; const r = await S.refresh(); MC.toast(r.ok ? (r.held ? 'وصلت بيانات الشيت — يلزم قرارك (انظر أعلى الصفحة)' : 'تم التحديث: ' + r.items + ' عنصرًا') : (r.empty ? 'الشيت فارغ بعد' : (r.error || 'تعذّر التحديث')), r.ok ? 'ok' : 'err'); });
+    refreshBtn.onclick = run(refreshBtn, async () => { if (!save()) return; await UI.refreshData(); });
     const copyBtn = h('button', { class: 'btn', type: 'button', html: MC.icon('dup') + ' نسخ كود Apps Script', onclick: async () => { try { await navigator.clipboard.writeText(g.MC_GS || ''); MC.toast('تم نسخ الكود — الصقه في Code.gs', 'ok'); } catch (e) { MC.toast('تعذّر النسخ؛ الملف في مجلد apps_script/Code.gs', 'err'); } } });
-    const steps = h('details', { class: 'panel' }, h('summary', { style: { cursor: 'pointer', fontWeight: '700' }, text: 'كيف أربط الشيت؟ (مرة واحدة)' }),
+    const steps = h('details', { class: 'panel' }, h('summary', { style: { cursor: 'pointer', fontWeight: '700' }, text: 'كيف يرتبط التطبيق بالشيت؟' }),
       h('ol', { style: { lineHeight: '1.9', paddingInlineStart: '22px' } },
-        h('li', { text: 'افتح الشيت ثم: إضافات (Extensions) ◂ Apps Script، والصق الكود (زر «نسخ كود Apps Script») في Code.gs واحفظ.' }),
-        h('li', { text: 'نشر (Deploy) ◂ عملية نشر جديدة ◂ النوع: تطبيق ويب ◂ تنفيذ كـ: أنا ◂ من يمكنه الوصول: أي شخص ◂ نشر، ثم وافق على الصلاحيات.' }),
-        h('li', { text: 'انسخ رابط تطبيق الويب (ينتهي بـ /exec) والصقه في الحقل أعلاه ثم «حفظ». الشيت يبقى خاصًا.' }),
-        h('li', { text: 'إن كان الشيت فارغًا اضغط «تهيئة الشيت من بيانات التطبيق»، وإلا اضغط «تحديث من الشيت».' })),
-      h('p', { class: 'hint', text: 'بدون Apps Script: استورد ملف Mychinese_Master_v3.xlsx إلى الشيت (ملف ◂ استيراد ◂ رفع ◂ استبدال الجدول)، وشارِك الشيت «أي شخص لديه الرابط ◂ عارض»، فيقرأ التطبيق منه مباشرة (قراءة فقط؛ التعديلات تبقى في المتصفح).' }));
+        h('li', { text: 'الشيت ورابط Apps Script مقفولان: التطبيق مرتبط بهذا الشيت مباشرة.' }),
+        h('li', { text: 'رابط Apps Script يُقرأ من ورقة Config في الشيت (الصف scriptUrl). لتغييره: عدّله في الشيت فتتبعه كل الأجهزة تلقائيًا.' }),
+        h('li', { text: 'كل جهاز يلزمه أن يُعتمد في ورقة Devices (approved) ليقرأ ويكتب.' })),
+      h('p', { class: 'hint', text: 'كود Apps Script (للنسخ إن احتجته): زر «نسخ كود Apps Script» أعلاه. بعد تحديثه: Deploy ◂ Manage deployments ◂ ✎ ◂ New version ◂ Deploy.' }));
     const body = h('div', null, statusBox, devicePanel(),
-      h('div', { class: 'panel' }, fld('رابط الشيت أو معرّفه', sheet), fld('رابط Apps Script (يُقرأ من ورقة Config في الشيت — للعرض فقط، لا يُعدَّل من التطبيق)', script),
-        h('div', { class: 'row nogrow' }, h('label', { class: 'chk' }, enabled, 'تفعيل الربط عند فتح التطبيق'), h('label', { class: 'chk' }, auto, 'إرسال التعديلات تلقائيًا (بعد ثوانٍ من كل تعديل)'))),
-      h('div', { class: 'row nogrow', style: { margin: '10px 0' } }, h('button', { class: 'btn', type: 'button', html: MC.icon('check') + ' حفظ الإعدادات', onclick: () => { if (save()) MC.toast('تم حفظ الإعدادات', 'ok'); } }), refreshBtn, sendBtn, initBtn, copyBtn), steps);
+      h('div', { class: 'panel' }, h('div', { class: 'hint', text: '🔒 الحقول التالية مقفولة: مرتبطة بجوجل شيت مباشرة ولا تُعدَّل من التطبيق.' }), fld('الشيت', sheet), fld('رابط Apps Script (من ورقة Config في الشيت)', script),
+        h('div', { class: 'row nogrow' }, h('label', { class: 'chk' }, enabled, 'الربط مفعّل دائمًا'), h('label', { class: 'chk' }, auto, 'إرسال التعديلات تلقائيًا (بعد ثوانٍ من كل تعديل)'))),
+      h('div', { class: 'row nogrow', style: { margin: '10px 0' } }, h('button', { class: 'btn', type: 'button', html: MC.icon('check') + ' حفظ الإعدادات', onclick: () => { if (save()) MC.toast('تم حفظ الإعدادات', 'ok'); } }), refreshBtn, sendBtn, copyBtn), steps);
     drawStatus(); const off = MC.on('source', drawStatus);
-    MC.modal.open({ title: '☁ الربط مع Google Sheets', body, className: 'md-lg', footer: [{ label: 'إغلاق', cls: 'pri', onClick: (c) => c() }], onClose: () => off() });
+    return { body, off };
+  };
+  // «تحديث البيانات»: pull the latest data of the sheet (edits made on another device) without reloading the page. Unsent local edits are sent first.
+  let refreshing = false;
+  UI.refreshData = async () => {
+    const S = MC.Source; if (!S || !S.config().enabled) return MC.toast('الربط بالشيت غير متاح', 'err');
+    if (refreshing) return; refreshing = true; const btns = MC.$$('[data-refresh]'); btns.forEach((b) => { b.disabled = true; b.classList.add('busy'); });
+    try {
+      if (S.pending().count && S.hasScript() && !S.legacy) { const p = await S.push(); if (!p.ok && !p.noop) { MC.toast(p.conflict ? 'تعارض مع الشيت: اختر من الشريط أعلى الصفحة' : (p.error || 'تعذّر إرسال تعديلاتك قبل التحديث'), 'err'); return; } }
+      const r = await S.refresh();
+      if (r.ok && r.held) MC.toast('وصلت بيانات الشيت — يلزم قرارك (انظر أعلى الصفحة)', 'ok');
+      else if (r.ok) MC.toast('تم تحديث البيانات من الشيت: ' + r.items + ' عنصرًا', 'ok');
+      else MC.toast(r.locked ? 'هذا الجهاز غير معتمد بعد' : (r.empty ? 'الشيت فارغ أو الكود المنشور قديم (انظر حالة الشيت)' : (r.error || 'تعذّر التحديث من الشيت')), 'err');
+    } finally { refreshing = false; btns.forEach((b) => { b.disabled = false; b.classList.remove('busy'); }); }
   };
 
   /* ---------- data menu: export / import / reset / validate ---------- */
@@ -5585,7 +5603,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       const problems = MC.replaceData(d); MC.UI.state.sel.clear(); MC.toast('تم الاستيراد' + (problems.length ? ' مع ' + problems.length + ' ملاحظة' : ''), 'ok');
     }
   };
-  UI.openData = () => {
+  const buildDataPane = (goSync) => {   // tab «البيانات» of the data window
     const st = MC.stats(); const m = MC.meta;
     const kv = h('dl', { class: 'ui-kv' },
       h('dt', { text: 'مصدر البيانات' }), h('dd', { text: m.source || '—' }), h('dt', { text: 'تاريخ البناء' }), h('dd', { text: m.built || '—' }),
@@ -5603,7 +5621,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     const hc = MC.hiddenCount();
     const menu = h('div', { class: 'ui-menu' },
       bt('file', 'فتح ملف البيانات (Google Sheets) في تبويب جديد', openFile, 'pri'),
-      bt('cloud', 'Google Sheets: الربط والمزامنة', () => { MC.modal.closeAll(); UI.openSource(); }),
+      bt('cloud', 'الربط والمزامنة مع Google Sheets', goSync),
       bt('download', 'تصدير الملف المحدّث (Excel بصيغة Mychinese_Master)', () => UI.exportMaster()),
       bt('upload', 'استيراد ملف Excel (Mychinese_Master)', () => UI.importMaster()),
       bt('stats', 'الدرجات: إحصائيات وتصدير واستيراد', () => { MC.modal.closeAll(); MC.Quiz && MC.Quiz.openStats ? MC.Quiz.openStats() : MC.toast('وحدة الاختبارات غير متاحة', 'err'); }),
@@ -5611,8 +5629,22 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       bt('clean', 'فحص وإصلاح الترقيم', () => { const p = MC.normalize(); MC.persistNow(); MC.emit('data'); MC.toast(p.length ? 'وُجدت ' + p.length + ' ملاحظة: ' + p[0] : 'الترقيم سليم ✔', p.length ? 'err' : 'ok'); }),
       bt('del', 'مسح كل بيانات التطبيق من هذا المتصفح…', () => UI.openWipe(), 'dng'),
       bt('refresh', 'إعادة تحميل البيانات المضمّنة (تمسح تعديلاتك)', async () => { if (await MC.confirm('مسح كل تعديلاتك والعودة للبيانات المضمّنة في التطبيق؟\nصدّر ملفك أولًا إن أردت الاحتفاظ بها.', { danger: true, okLabel: 'مسح وإعادة تحميل' })) { MC.resetToEmbedded(); MC.UI.state.sel.clear(); MC.modal.closeAll(); MC.toast('تمت إعادة التحميل', 'ok'); } }, 'dng'));
-    MC.modal.open({ title: 'البيانات', body: h('div', null, kv, menu, h('p', { class: 'hint', style: { marginTop: '12px' }, text: 'التعديلات تُحفظ تلقائيًا في هذا المتصفح، وتُرسل إلى الشيت تلقائيًا إن ربطت Apps Script. إخفاء العناصر يخص هذا المتصفح فقط ولا يُرسل إلى الشيت.' })), footer: [{ label: 'إغلاق', onClick: (c) => c() }] });
+    return { body: h('div', null, kv, menu, h('p', { class: 'hint', style: { marginTop: '12px' }, text: 'التعديلات تُحفظ تلقائيًا في هذا المتصفح، وتُرسل إلى الشيت تلقائيًا إن ربطت Apps Script. إخفاء العناصر يخص هذا المتصفح فقط ولا يُرسل إلى الشيت.' })) };
   };
+  // ONE window for everything about the data, two tabs: «البيانات» (export / import / reset ...) and «الربط والمزامنة» (sheet status, refresh, send, devices)
+  UI.openData = (tab) => {
+    const bar = h('div', { class: 'ui-dtabs', role: 'tablist' }); const holder = h('div'); let off = null; let cur = '';
+    const TABS = [['data', 'البيانات', 'data'], ['sync', 'الربط والمزامنة', 'cloud']];
+    const show = (k) => {
+      if (off) { off(); off = null; } cur = k; holder.innerHTML = '';
+      const p = k === 'sync' ? buildSyncPane() : buildDataPane(() => show('sync')); holder.appendChild(p.body); off = p.off || null;
+      MC.$$('button', bar).forEach((b) => { const on = b.dataset.k === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+    };
+    TABS.forEach(([k, t, ic]) => bar.appendChild(h('button', { class: 'ui-dtab', type: 'button', role: 'tab', dataset: { k }, onclick: () => show(k) }, MC.ico(ic), t)));
+    show(tab === 'sync' ? 'sync' : 'data');
+    MC.modal.open({ title: 'البيانات', body: h('div', null, bar, holder), className: 'md-lg', footer: [{ label: 'إغلاق', cls: 'pri', onClick: (c) => c() }], onClose: () => { if (off) off(); } });
+  };
+  UI.openSource = () => UI.openData('sync');   // the old entry point (status chip, other screens)
 
   // Clears everything the app stored in THIS browser (data copy, unsent edits, last sync, settings, hidden words, scores, device identity ...).
   UI.openWipe = () => {
@@ -5759,6 +5791,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     const clsBtn = btn('layers', 'إدارة المجموعات', () => UI.openClassManager(S.group), '', 'إدارة المجموعات: إضافة وترتيب وتعديل وحذف المجموعات الرئيسية والفرعية');
     const srcMgrBtn = btn('folder', 'إدارة المصادر', () => UI.openSourceManager(), '', 'إدارة المصادر: إضافة وترتيب وتعديل وحذف وإخفاء/إظهار المصادر');
     const dataBtn = btn('data', 'البيانات', () => UI.openData());
+    const refreshBtn = btn('refresh', 'تحديث', () => UI.refreshData(), '', 'تحديث البيانات من الشيت (تعديلات الأجهزة الأخرى) دون إعادة تحميل الصفحة'); refreshBtn.dataset.refresh = '1';
     el.tbar = h('div', { class: 'ui-row ui-rtype', hidden: true });   // direct typing test bar
     el.nav = h('div', { class: 'ui-nav' });   // lesson navigator: level / main group / sub-group buttons (see renderNav)
     el.dup = h('button', { class: 'chip', type: 'button', title: 'إظهار العناصر المكررة فقط', onclick: () => { S.dupOnly = !S.dupOnly; S.limit = STEP; render(); } }, MC.ico('repeat'), 'مكررات');
@@ -5781,7 +5814,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     const top = h('header', { class: 'ui-top' },
       h('div', { class: 'ui-row ui-r1' }, cluster('ui-c-brand', h('div', { class: 'ui-brand' }, h('div', { class: 'logo', text: '字' }), h('span', { class: 't', text: 'قاموس الصينية' })))),
       (el.pin = h('div', { class: 'ui-pin' }, (el.srcRow = h('div', { class: 'ui-row ui-rsrc' })), h('div', { class: 'ui-row ui-rnav' }, el.nav), h('div', { class: 'ui-row ui-rsearch' }, cluster('ui-c-search', h('div', { class: 'ui-search' }, el.search, el.clear), el.scope)))),
-      h('div', { class: 'ui-row ui-r2' }, cluster('', addBtn, bulkBtn), sepEl(), cluster('', printBtn), sepEl(), cluster('', quizBtn, aiBtn, el.typeBtn, statsBtn), sepEl(), cluster('', setBtn, clsBtn, srcMgrBtn, dataBtn)),
+      h('div', { class: 'ui-row ui-r2' }, cluster('', addBtn, bulkBtn), sepEl(), cluster('', printBtn), sepEl(), cluster('', quizBtn, aiBtn, el.typeBtn, statsBtn), sepEl(), cluster('', setBtn, clsBtn, srcMgrBtn, dataBtn, refreshBtn)),
       h('div', { class: 'ui-row ui-r3' }, cluster('ui-c-view', el.dup, el.hid, el.langs, el.fnt, el.view, el.grp), sepEl(), cluster('ui-c-info', el.info)));
     el.top = top;
     el.list = h('main', { class: 'ui-list', id: 'list' });

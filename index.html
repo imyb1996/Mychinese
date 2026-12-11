@@ -472,8 +472,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .ui-colorinp { width: 54px; height: 38px; padding: 2px; border: 1px solid var(--bd); border-radius: 8px; background: var(--sf); cursor: pointer; }
 
-/* desktop: the word highlighted by a single click */
-@media (min-width: 721px) { .ui-it.focus { background: var(--bll); box-shadow: inset 0 0 0 2px var(--bl); } .ui-cd.focus { background: var(--bll); outline: 2px solid var(--bl); } }
+/* the word highlighted by a click (not ticked): amber with a bar on the side, clearly different from the blue of ticked words */
+.ui-it.focus:not(.sel), .ui-cd.focus:not(.sel) { background: rgba(245, 158, 11, .16); border-color: #f59e0b; outline: 0; box-shadow: inset 5px 0 0 #f59e0b; }
+.ui-cd.focus:not(.sel) { outline: 2px dashed #f59e0b; outline-offset: -2px; }
+.ui-it.focus.sel, .ui-cd.focus.sel { box-shadow: inset 5px 0 0 #f59e0b; }
 
 /* ===== quiz.css ===== */
 /* ============================================================

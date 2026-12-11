@@ -6402,7 +6402,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     const st = { total: 0, byGroup: {} }; MC.query({ hidden: S.hiddenMode }).forEach((v) => { st.total++; st.byGroup[v.group] = (st.byGroup[v.group] || 0) + 1; });
     NV.src = st;
   }
-  const pickSrc = (code) => { S.group = code; S.c1 = ''; S.c2 = []; NV.cur = { c1: null, c2: null }; NV.tab = ''; NV.pop = false; S.limit = STEP; MC.setSetting('group', code); render(); g.scrollTo(0, 0); };
+  const pickSrc = (code) => { S.group = code; S.c1 = ''; S.c2 = []; NV.cur = { c1: null, c2: null }; NV.pop = false; S.limit = STEP; MC.setSetting('group', code); render(); g.scrollTo(0, 0); };
   /* ---------- lesson navigator ----------
      Three buttons (level / main group / sub-group) always visible. They show WHERE YOU ARE in the list (they follow the scroll) and clicking one
      opens its choices; choosing jumps to that lesson (no filtering) and folds the choices. Filtering happens only through «multi-select»
@@ -6490,7 +6490,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   }
   let navTm = 0;
   const onScroll = () => { updTop(); if (navTm) return; navTm = g.setTimeout(() => { navTm = 0; updateCur(); }, 70); };
-  const pick = (kind, id) => { NV.tab = ''; NV.pop = false; renderNav(); navTo(kind, id); };
+  const pick = (kind, id) => { NV.pop = false; renderNav(); navTo(kind, id); };   // the choices stay open: they fold only by pressing the button again or clicking a word
   const closePop = () => { NV.pop = false; renderNav(); if (NV.popDirty) { NV.popDirty = false; scrollListTop(); } };
   const clearFilter = () => { const c = NV.cur.c2; S.c2 = []; S.c1 = ''; S.limit = STEP; NV.pop = false; render(); if (c != null) navTo('c2', c); };
   // keep the open multi-select list inside the window (it is as wide as its content, so on a narrow screen it could run off an edge)
@@ -6901,7 +6901,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     document.addEventListener('click', (e) => {
       const onWord = !!(e.target && e.target.closest && e.target.closest('.ui-it, .ui-cd'));
       if (NV.pop) closePop();
-      if (onWord && NV.tab === 'c2') { NV.tab = ''; renderNav(); }   // the lesson buttons stay until the sub-group button is pressed again or a word is clicked
+      if (onWord && NV.tab) { NV.tab = ''; renderNav(); }
     });
     buildShell(); renderBanner(); render();
     MC.on('data', () => { const ids = new Set(MC.data.items.map((i) => i.id)); S.sel.forEach((id) => { if (!ids.has(id)) S.sel.delete(id); }); renderBanner(); render(); });

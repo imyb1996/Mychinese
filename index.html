@@ -498,6 +498,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .tpb.fin { background: #16a34a; } .tpb.end { background: var(--bl); } .tpb.rst { background: #f59e0b; } .tpb.can { background: #dc2626; }
 .tpb-n { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 22px; background: var(--card); border: 1.5px solid var(--bd); box-shadow: 0 4px 14px rgba(0,0,0,.2); }
 
+/* tabs of hub windows wrap onto more lines instead of scrolling sideways */
+.md-hubwrap > .ui-dtabs { flex-wrap: wrap; overflow: visible; row-gap: 0; }
+.md-hubwrap > .ui-dtabs .ui-dtab { padding: 8px 12px; }
+
 /* ===== quiz.css ===== */
 /* ============================================================
    quiz.css — quiz wizard + scores statistics. All classes prefixed qz-.
@@ -6406,7 +6410,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     } else {
       const ok = Object.keys(T.res).filter((k) => T.res[k].ok).length; const n = Object.keys(T.res).length; const tot = fmtPts(ok * (T.pts || 0));
       b.append(h('span', { class: 'tp-n tpb-n', title: 'عدّل الدرجات بـ +1 / −1 أمام كل كلمة', text: 'صحيح ' + ok + ' من ' + n + ' (' + (ok * (T.pts || 0) > 0 ? '+' : '') + tot + ' درجة)' }),
-        pill('can', 'إلغاء', cancelTyping), pill('rst', 'إعادة', restartTyping, 'إعادة الاختبار نفسه من جديد'), pill('end', 'إنهاء', endTyping));
+        pill('rst', 'إعادة', restartTyping, 'إعادة الاختبار نفسه من جديد'), pill('end', 'إنهاء', endTyping, 'إنهاء الاختبار وإغلاقه'));
     }
     syncTypeBarHeight();
   }

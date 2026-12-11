@@ -2963,16 +2963,12 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       const wrap = h('div', null, row);
       if (zh) wrap.appendChild(h('div', { class: 'qz-chips qz-form' }, h('span', { class: 'qz-dim', text: 'شكل الصيني:' }),
         ...FORMS.map((f) => { const b = chip((zh === f[0] ? '◉ ' : '○ ') + f[1], zh === f[0], () => setForm(f[0]), 'sm'); b.title = f[2]; return b; })));
+      const cf = zh && FORMS.find((f) => f[0] === zh);   // explanation of the CHOSEN form, right under its buttons
+      if (cf) wrap.appendChild(h('div', { class: 'qz-note qz-formhelp' }, h('b', { text: cf[1] + ': ' }), cf[2]));
       return wrap;
     };
     // explanation of the four forms, shown once under both sides while Chinese is used on either side
-    const help = () => {
-      const chosen = [state.q, state.a].map((l) => l.filter(LS.isChinese)[0]).filter(Boolean);
-      if (!chosen.length) return null;
-      return h('div', { class: 'qz-note qz-formhelp' }, h('b', { text: 'أشكال اللغة الصينية:' }),
-        ...FORMS.map((f) => h('div', { class: chosen.indexOf(f[0]) >= 0 ? 'sel' : '' }, h('b', { text: f[1] + ': ' }), f[2])));
-    };
-    return { q: side('q'), a: side('a'), help: help() };
+    return { q: side('q'), a: side('a'), help: null };
   };
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -4521,7 +4517,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     { id: 'tf', label: '⚖️ صح أم خطأ', line: 'صح أم خطأ: يُعرض نص ومعه إجابة مقترحة وأحكم أنا على صحتها (اجعل نصف الأسئلة خاطئة).' },
     { id: 'fill', label: '🧩 إكمال الفراغ', line: 'إكمال الفراغ: جملة أو عبارة بلغة السؤال حُذفت منها كلمة واحدة، وأكتب أنا الكلمة الناقصة بلغة الإجابة.' },
   ];
-  const DEFAULTS = { q: ['zhp'], a: ['ar'], types: ['mc', 'write', 'fill'], count: 10, answers: 'end', review: true, format: 'text', focus: 'full', maxItems: 300 };
+  const DEFAULTS = { q: ['zhp'], a: ['ar'], types: ['mc'], count: 10, answers: 'end', review: true, format: 'interactive', focus: 'full', maxItems: 300 };
   AIQ.TYPES = TYPES; AIQ.DEFAULTS = DEFAULTS;
   AIQ.COUNTS = [2, 3, 5, 10, 15, 20, 30, 50];
   AIQ.countLabel = (n) => (n === 2 ? 'سؤالان' : n <= 10 ? n + ' أسئلة' : n + ' سؤالًا');
@@ -4535,7 +4531,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     if (!x.types.length) x.types = ['mc'];
     x.count = Math.max(1, Math.min(100, parseInt(x.count, 10) || DEFAULTS.count));
     x.answers = ['end', 'each', 'none'].indexOf(x.answers) >= 0 ? x.answers : 'end';
-    x.format = x.format === 'interactive' ? 'interactive' : 'text';   // interactive chat (one question at a time) or a full written exam
+    x.format = x.format === 'text' ? 'text' : 'interactive';   // interactive chat (one question at a time) or a full written exam
     x.focus = x.focus === 'keywords' ? 'keywords' : 'full';          // ask about the whole sentences, or only about the important words found in them
     x.review = x.review !== false && x.review !== 'false' && x.review !== 0;   // «list the words I may get wrong and review them with me» (on by default)
     return x;
@@ -4557,7 +4553,9 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     const pairs = L.pairs(o.q, o.a); const cols = L.usedFields(o.q, o.a);
     const blk = itemsBlock(rows, cols, o.maxItems);
     const inter = o.format === 'interactive';
-    const ans = inter ? 'بعد كل إجابة مني صحّحها واشرحها باختصار ثم انتقل للسؤال التالي، وفي النهاية اعرض نتيجتي.' : o.answers === 'each' ? 'اعرض الإجابة الصحيحة وشرحًا قصيرًا بعد كل سؤال مباشرة.'
+    const ans = inter ? (o.answers === 'each' ? 'بعد كل إجابة مني صحّحها واشرحها باختصار ثم انتقل للسؤال التالي، وفي النهاية اعرض نتيجتي.'
+      : o.answers === 'none' ? 'لا تعرض الإجابة الصحيحة ولا تصحّح بعد كل سؤال؛ اجمع إجاباتي وصحّحها كلها عندما أطلب منك ذلك.'
+        : 'لا تعرض الإجابة الصحيحة بعد كل سؤال؛ في النهاية اعرض كل الإجابات الصحيحة مع شرح قصير ونتيجتي.') : o.answers === 'each' ? 'اعرض الإجابة الصحيحة وشرحًا قصيرًا بعد كل سؤال مباشرة.'
       : o.answers === 'none' ? 'لا تعرض الإجابات الآن؛ سأرسل إجاباتي لتصحّحها لي بعد ذلك.'
         : 'ضع كل الأسئلة أولًا، ثم قسم «الإجابات والشرح» في النهاية.';
     const hasHomophone = o.q.indexOf('pin') >= 0;
@@ -4605,6 +4603,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     const opts = h('div'); const copyBtns = h('div', { class: 'row', style: { gap: '6px', flexWrap: 'wrap', marginTop: '8px' } });
     const chip = (label, on, onclick) => h('button', { class: 'chip qz-chip' + (on ? ' on' : ''), type: 'button', onclick }, label);
     const sec = (t, ...kids) => h('div', { class: 'fld' }, h('label', { text: t }), ...kids);
+    const reset = () => { o = AIQ.normOpts(JSON.parse(JSON.stringify(DEFAULTS))); AIQ.saveOpts(o); render(); MC.toast('عادت كل الاختيارات للوضع الافتراضي', 'ok'); };
     const set = (patch) => { o = AIQ.normOpts(Object.assign({}, o, patch)); AIQ.saveOpts(o); render(); };
     const copy = async () => { try { await navigator.clipboard.writeText(ta.value); MC.toast('تم نسخ نص الاختبار — الصقه في المساعد', 'ok'); return true; } catch (e) { ta.removeAttribute('readonly'); ta.select(); try { document.execCommand('copy'); MC.toast('تم النسخ', 'ok'); ta.setAttribute('readonly', 'readonly'); return true; } catch (e2) { MC.toast('انسخ النص يدويًا من المربع', 'err'); return false; } } };
     function render() {
@@ -4612,6 +4611,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       const lw = LS().widget(o, () => { o = AIQ.normOpts(o); AIQ.saveOpts(o); render(); });
       const notes = LS().notes(o.q, o.a); const valid = LS().valid(o.q, o.a);
       opts.append(
+        h('div', { class: 'row nogrow', style: { justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' } }, h('b', { text: 'عدد العناصر المختارة: ' + rows.length + (rows.length > DEFAULTS.maxItems ? ' (سيُستخدم أول ' + DEFAULTS.maxItems + ')' : '') }), h('button', { class: 'btn sm', type: 'button', title: 'إرجاع كل الاختيارات للقيم الافتراضية', onclick: reset }, '↺ العودة للاختيارات الافتراضية')),
         sec('🎯 موضوع الأسئلة', h('div', { class: 'qz-chips' }, ...[['full', 'الجمل كاملة'], ['keywords', 'الكلمات المهمة فقط (من داخل الجمل، وليس الجمل نفسها)']].map((p) => chip(p[1], o.focus === p[0], () => set({ focus: p[0] }))))),
         sec('❓ لغة السؤال (يمكن اختيار أكثر من لغة)', lw.q),
         sec('✍️ لغة الإجابة (يمكن اختيار أكثر من لغة)', lw.a),
@@ -4620,7 +4620,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
         sec('🧩 أنواع الأسئلة', h('div', { class: 'qz-chips' }, ...TYPES.map((t) => chip((o.types.indexOf(t.id) >= 0 ? '☑ ' : '☐ ') + t.label, o.types.indexOf(t.id) >= 0, () => set({ types: o.types.indexOf(t.id) >= 0 ? o.types.filter((x) => x !== t.id) : o.types.concat([t.id]) }))))),
         sec('💬 شكل الاختبار', h('div', { class: 'qz-chips' }, ...[['interactive', 'تفاعلي (سؤال بسؤال في المحادثة)'], ['text', 'نص مكتوب كامل']].map((p) => chip(p[1], o.format === p[0], () => set({ format: p[0] }))))),
         sec('🔢 عدد الأسئلة', h('div', { class: 'qz-chips' }, ...AIQ.COUNTS.map((n) => chip(String(n), o.count === n, () => set({ count: n }))))),
-        ...(o.format === 'interactive' ? [] : [sec('✅ الإجابات', h('div', { class: 'qz-chips' }, ...[['end', 'في النهاية'], ['each', 'بعد كل سؤال'], ['none', 'أرسل إجاباتي لتصحّحها']].map((p) => chip(p[1], o.answers === p[0], () => set({ answers: p[0] })))))]),
+        ...([sec('✅ الإجابات', h('div', { class: 'qz-chips' }, ...[['end', 'في النهاية'], ['each', 'بعد كل سؤال'], ['none', 'أرسل إجاباتي لتصحّحها']].map((p) => chip(p[1], o.answers === p[0], () => set({ answers: p[0] })))))]),
         sec('📝 مراجعة في النهاية', h('div', { class: 'qz-chips' }, chip((o.review ? '☑ ' : '☐ ') + 'ذكر الكلمات التي قد أخطئ فيها ومراجعتها معي', o.review, () => set({ review: !o.review })))));
       const txt = valid ? AIQ.buildPrompt(rows, o) : 'اختر اتجاهًا صالحًا للأسئلة أولًا (انظر التنبيه أعلاه).'; ta.value = txt;
       copyBtns.querySelectorAll('button').forEach((b) => { b.disabled = !valid; });

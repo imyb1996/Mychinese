@@ -502,6 +502,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .md-hubwrap > .ui-dtabs { flex-wrap: wrap; overflow: visible; row-gap: 0; }
 .md-hubwrap > .ui-dtabs .ui-dtab { padding: 8px 12px; }
 
+.ui-kd { font-size: 11px; border-radius: 999px; padding: 0 7px; border: 1px solid var(--bd); color: var(--dm); white-space: nowrap; }
+.ui-kd.k-sentence { color: #b45309; border-color: #f59e0b; } .ui-kd.k-word { color: #0f766e; border-color: #14b8a6; }
+.ui-rkind { padding: 3px 2px; } .ui-rkind .seg button { min-height: 30px; padding: 3px 14px; font-size: 12.5px; }
+
 /* ===== quiz.css ===== */
 /* ============================================================
    quiz.css — quiz wizard + scores statistics. All classes prefixed qz-.
@@ -5949,9 +5953,9 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     //  1) logo + title | source tabs   (lesson navigator right under it)   2) add | print | quiz | settings + data   3) search | view buttons
     const top = h('header', { class: 'ui-top' },
       h('div', { class: 'ui-row ui-r1' }, cluster('ui-c-brand', h('div', { class: 'ui-brand' }, h('div', { class: 'logo', text: '字' }), h('span', { class: 't', text: 'قاموس الصينية' })))),
-      (el.pin = h('div', { class: 'ui-pin' }, (el.srcRow = h('div', { class: 'ui-row ui-rsrc' })), h('div', { class: 'ui-row ui-rnav' }, el.nav), h('div', { class: 'ui-row ui-rsearch' }, cluster('ui-c-search', h('div', { class: 'ui-search' }, el.search, el.clear), el.scope)))),
+      (el.pin = h('div', { class: 'ui-pin' }, (el.srcRow = h('div', { class: 'ui-row ui-rsrc' })), h('div', { class: 'ui-row ui-rnav' }, el.nav), h('div', { class: 'ui-row ui-rkind' }, el.kindSeg), h('div', { class: 'ui-row ui-rsearch' }, cluster('ui-c-search', h('div', { class: 'ui-search' }, el.search, el.clear), el.scope)))),
       h('div', { class: 'ui-row ui-r2' }, cluster('', addBtn, bulkBtn, editBtn, delBtn), sepEl(), cluster('', printBtn, testsBtn, mgrBtn), sepEl(), cluster('', setBtn, refreshBtn)),
-      h('div', { class: 'ui-row ui-r3' }, cluster('ui-c-view', el.kindSeg, el.dup, el.hid, el.langs, el.fnt, el.view, el.grp), sepEl(), cluster('ui-c-info', el.info)));
+      h('div', { class: 'ui-row ui-r3' }, cluster('ui-c-view', el.dup, el.hid, el.langs, el.fnt, el.view, el.grp), sepEl(), cluster('ui-c-info', el.info)));
     el.top = top;
     el.list = h('main', { class: 'ui-list', id: 'list' });
     el.more = h('div', { class: 'ui-more' });
@@ -6324,7 +6328,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       (reorder ? ab('up', 'تحريك لأعلى') + ab('down', 'تحريك لأسفل') : '') + (hid ? ab('show', 'إظهار الكلمة (إلغاء الإخفاء)', 'hide') : ab('hide', 'إخفاء الكلمة')) + ab('del', 'حذف') + '</div>';
   }
   function tagsHTML(v) {
-    let t = ''; const dup = MC.dupIds(v.id);
+    let t = '<span class="ui-kd k-' + v.kind + '" title="نوع السجل">' + (MC.typeLabel[v.kind] || '') + '</span>'; const dup = MC.dupIds(v.id);
     const sc = MC.Scores && MC.Scores.info ? MC.Scores.info(v.id) : null;
     if (sc) t += '<span class="ui-sc ' + scoreClass(sc.s) + '" title="درجة الحفظ (' + sc.n + ' محاولة)">' + (sc.s > 0 ? '+' : '') + sc.s + '</span>';
     return t;

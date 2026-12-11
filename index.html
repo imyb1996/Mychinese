@@ -1348,7 +1348,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   // Sheet-facing form of the data: every data source gets a numeric SN (its own id when all ids are numbers, otherwise its position).
   MC.toSheetData = () => {
     const gs = MC.data.groups.slice().sort((a, b) => a.sort - b.sort); const allNum = gs.every((x) => /^\d+$/.test(String(x.group)));
-    const sn = new Map(); gs.forEach((x, i) => sn.set(String(x.group), allNum ? +x.group : i + 1));
+    const sn = new Map(); MC.data.groups.forEach((x, i) => sn.set(String(x.group), allNum ? +x.group : i + 1));   // c1 never depends on the display order (c1_sort)
     const snOf = (code) => (sn.has(String(code)) ? sn.get(String(code)) : String(code));
     return {
       groups: gs.map((x) => ({ sn: sn.get(String(x.group)), label: x.label_ar, sort: x.sort, color: HEX.test(x.color || '') ? x.color.toLowerCase() : '' })),

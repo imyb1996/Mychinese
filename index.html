@@ -462,6 +462,14 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .ui-dtab.on { color: var(--bl); border-bottom-color: var(--bl); } .ui-dtab .ic { width: 1.1em; height: 1.1em; }
 .btn.busy .ic { animation: mc-spin 1s linear infinite; } @keyframes mc-spin { to { transform: rotate(360deg); } }
 
+/* phones: the top action buttons are small cells (icon above the label), nothing may spill out of its button */
+@media (max-width: 720px) {
+  .ui-r2 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ui-r2 .btn { flex-direction: column; justify-content: center; gap: 2px; min-width: 0; min-height: 48px; padding: 4px 2px; font-size: 11px; line-height: 1.2; text-align: center; overflow: hidden; }
+  .ui-r2 .btn .ico { margin: 0; display: grid; place-items: center; } .ui-r2 .btn .ic { width: 18px; height: 18px; }
+  .ui-r2 .btn .lb { display: block; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+}
+
 /* ===== quiz.css ===== */
 /* ============================================================
    quiz.css — quiz wizard + scores statistics. All classes prefixed qz-.

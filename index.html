@@ -6410,7 +6410,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     } else {
       const ok = Object.keys(T.res).filter((k) => T.res[k].ok).length; const n = Object.keys(T.res).length; const tot = fmtPts(ok * (T.pts || 0));
       b.append(h('span', { class: 'tp-n tpb-n', title: 'عدّل الدرجات بـ +1 / −1 أمام كل كلمة', text: 'صحيح ' + ok + ' من ' + n + ' (' + (ok * (T.pts || 0) > 0 ? '+' : '') + tot + ' درجة)' }),
-        pill('rst', 'إعادة', restartTyping, 'إعادة الاختبار نفسه من جديد'), pill('end', 'إنهاء', endTyping, 'إنهاء الاختبار وإغلاقه'));
+        pill('can', 'إلغاء', cancelTyping, 'إنهاء الاختبار وإغلاقه'), pill('rst', 'إعادة', restartTyping, 'إعادة الاختبار نفسه من جديد'));
     }
     syncTypeBarHeight();
   }

@@ -464,7 +464,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 /* phones: the top action buttons are small cells (icon above the label), nothing may spill out of its button */
 @media (max-width: 720px) {
-  .ui-r2 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ui-r2 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .ui-r2 .btn { flex-direction: column; justify-content: center; gap: 2px; min-width: 0; min-height: 48px; padding: 4px 2px; font-size: 11px; line-height: 1.2; text-align: center; overflow: hidden; }
   .ui-r2 .btn .ico { margin: 0; display: grid; place-items: center; } .ui-r2 .btn .ic { width: 18px; height: 18px; }
   .ui-r2 .btn .lb { display: block; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
@@ -476,6 +476,27 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .ui-it.focus:not(.sel), .ui-cd.focus:not(.sel) { background: rgba(245, 158, 11, .16); border-color: #f59e0b; outline: 0; box-shadow: inset 5px 0 0 #f59e0b; }
 .ui-cd.focus:not(.sel) { outline: 2px dashed #f59e0b; outline-offset: -2px; }
 .ui-it.focus.sel, .ui-cd.focus.sel { box-shadow: inset 5px 0 0 #f59e0b; }
+
+/* hub windows (several dialogs as tabs of one window) */
+.md-hub { height: min(760px, calc(100vh - 32px)); }
+.md-hub > .md-body { padding: 0; overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
+.md-hubwrap { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.md-hubwrap > .ui-dtabs { margin: 0; padding: 0 12px; overflow-x: auto; flex: none; }
+.ui-dtab { white-space: nowrap; }
+.md-hubhold { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.md-pane { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.md-pane[hidden] { display: none; }
+.md-pane > .md-body { flex: 1 1 auto; min-height: 0; overflow: auto; }
+.md-pane > .md-foot:empty { display: none; }
+@media (max-width: 640px) { .md-hub { height: 94vh; } }
+
+/* typing test: no bottom bar any more; the actions are floating buttons next to the floating keyboard button */
+.ui-rtype { inset-inline-start: auto; inset-inline-end: 14px; bottom: calc(70px + env(safe-area-inset-bottom, 0px)); width: auto; max-width: calc(100vw - 28px); flex-wrap: wrap; justify-content: flex-end; background: transparent; box-shadow: none; border: 0; border-radius: 0; padding: 0; gap: 8px; }
+.typing-on #app { padding-bottom: 150px; }
+.typing-on .ui-mute, .typing-on .ui-totop, .typing-on .ui-tshort { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+.tpb { min-height: 44px; padding: 0 18px; border-radius: 22px; border: 0; font: inherit; font-weight: 700; cursor: pointer; color: #fff; box-shadow: 0 4px 14px rgba(0,0,0,.28); }
+.tpb.fin { background: #16a34a; } .tpb.end { background: var(--bl); } .tpb.rst { background: #f59e0b; } .tpb.can { background: #dc2626; }
+.tpb-n { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 22px; background: var(--card); border: 1.5px solid var(--bd); box-shadow: 0 4px 14px rgba(0,0,0,.2); }
 
 /* ===== quiz.css ===== */
 /* ============================================================
@@ -1536,9 +1557,16 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
      MC.modal.open({title, body:Node|string, footer:Node|string|[{label,cls,onClick(close,btn)}], width:'720px', className:'', persistent:false, onClose})
      returns {el, body, footer, close(), setTitle(t)} ; Esc / backdrop click close it unless persistent. */
   const stack = [];
+  let embedTarget = null;   // while set, the next MC.modal.open() is adopted by a tab of a hub window instead of opening a window of its own
+  const fillFooter = (footer, f, api) => {
+    footer.innerHTML = '';
+    if (Array.isArray(f)) f.forEach((b) => footer.appendChild(MC.h('button', { class: 'btn ' + (b.cls || ''), type: 'button', onclick: (ev) => b.onClick && b.onClick(api.close, ev.currentTarget, api) }, b.label)));
+    else if (typeof f === 'string') footer.innerHTML = f; else if (f) footer.appendChild(f);
+  };
   MC.modal = {
     open(o) {
       o = o || {};
+      if (embedTarget) { const t = embedTarget; embedTarget = null; return t.adopt(o); }
       const body = MC.h('div', { class: 'md-body' });
       if (typeof o.body === 'string') body.innerHTML = o.body; else if (o.body) body.appendChild(o.body);
       const title = MC.h('div', { class: 'md-title', text: o.title || '' });
@@ -1569,7 +1597,46 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       return api;
     },
     closeAll() { stack.slice().forEach((m) => m.close()); },
-    top() { return stack[stack.length - 1] || null; },
+    top() { const t = stack[stack.length - 1] || null; return (t && t.activeEmbed) || t; },
+    /* One window with tabs. o = {title, tabs:[{key, label, icon, open(api)}], active, className}.
+       A tab is built the first time it is shown and then kept (hidden) until the window closes. open(api) may call any function that opens a normal dialog
+       with MC.modal.open(): that dialog is shown INSIDE the tab (its footer buttons stay at the bottom of the tab; close() closes the whole window),
+       or it can fill api.body / api.setFooter([...]) / api.addCleanup(fn) itself. Returns {show(key), close(), api}. */
+    hub(o) {
+      const bar = MC.h('div', { class: 'ui-dtabs', role: 'tablist' }); const holder = MC.h('div', { class: 'md-hubhold' }); const panes = {};
+      const hubApi = MC.modal.open({
+        title: o.title, body: MC.h('div', { class: 'md-hubwrap' }, bar, holder), className: 'md-lg md-hub ' + (o.className || ''), persistent: true,
+        onClose: () => { Object.keys(panes).forEach((k) => panes[k].dispose()); },
+      });
+      const makePane = () => {
+        const wrap = MC.h('div', { class: 'md-pane', hidden: true }); const body = MC.h('div', { class: 'md-body' }); const footer = MC.h('div', { class: 'md-foot' }); wrap.append(body, footer);
+        const cleanup = []; let onClose = null; let off = false;
+        const api = {
+          el: wrap, body, footer, title: MC.h('span'), setTitle() { /* the tab keeps its own name */ }, close() { hubApi.close(); },
+          addCleanup(fn) { cleanup.push(fn); }, setFooter(f) { fillFooter(footer, f, api); },
+          adopt(d) {
+            String(d.className || '').split(/\s+/).filter(Boolean).forEach((c) => wrap.classList.add(c));
+            if (typeof d.body === 'string') body.innerHTML = d.body; else if (d.body) body.appendChild(d.body);
+            fillFooter(footer, d.footer, api); onClose = d.onClose || null; return api;
+          },
+        };
+        return { wrap, api, dispose() { if (off) return; off = true; if (onClose) { try { onClose(); } catch (e) { console.error(e); } } cleanup.forEach((f) => { try { f(); } catch (e) { console.error(e); } }); } };
+      };
+      const show = (key) => {
+        const tab = o.tabs.find((t) => t.key === key) || o.tabs[0];
+        if (!panes[tab.key]) {
+          const p = makePane(); panes[tab.key] = p; holder.appendChild(p.wrap);
+          embedTarget = p.api;
+          try { tab.open(p.api); } catch (e) { console.error(e); p.api.body.textContent = 'تعذّر فتح هذا التبويب'; } finally { embedTarget = null; }
+        }
+        Object.keys(panes).forEach((k) => { panes[k].wrap.hidden = k !== tab.key; });
+        hubApi.activeEmbed = panes[tab.key].api;
+        MC.$$('button', bar).forEach((b) => { const on = b.dataset.k === tab.key; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+      };
+      o.tabs.forEach((t) => bar.appendChild(MC.h('button', { class: 'ui-dtab', type: 'button', role: 'tab', dataset: { k: t.key }, onclick: () => show(t.key) }, t.icon ? MC.ico(t.icon) : null, t.label)));
+      show(o.active);
+      return { show, close: () => hubApi.close(), api: hubApi };
+    },
   };
   doc.addEventListener('keydown', (e) => { if (e.key === 'Escape' && stack.length) { const t = stack[stack.length - 1]; t.close(); e.stopPropagation(); } });
 
@@ -5401,7 +5468,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   }
   // Group manager: sub-group names are edited in place, a main group opens its edit pop-up; nothing is stored until «حفظ».
   // All edits run inside a core transaction (MC.txnBegin): «حفظ» commits them (one save / one sync), «إلغاء» (or ×) rolls everything back.
-  UI.openClassManager = (startGroup) => {
+  const buildClassManager = (startGroup) => {
     let group = startGroup && startGroup !== 'all' && MC.getGroup(startGroup) ? startGroup : (MC.groupsSorted()[0] || {}).group;
     const body = h('div');
     let off = null; let done = false; let mute = false; let focusNext = null;
@@ -5498,7 +5565,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       setTimeout(() => name.focus(), 50);
     });
   }
-  UI.openSourceManager = () => {
+  const buildSourceManager = () => {
     const body = h('div'); let off = null; let done = false;
     MC.txnBegin();
     const sm = (icon, title, fn, cls, dis) => h('button', { class: 'btn sm ico ' + (cls || ''), type: 'button', title, 'aria-label': title, disabled: !!dis, html: MC.icon(icon), onclick: fn });
@@ -5542,7 +5609,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   };
 
   /* ---------- settings ---------- */
-  UI.openSettings = (focus) => {
+  const buildSettings = (focus) => {
     const body = h('div');
     const sec = (title, ...kids) => h('div', { class: 'panel' }, h('div', { class: 'md-title', style: { fontSize: '14px', marginBottom: '8px' }, text: title }), ...kids);
     // languages
@@ -5565,7 +5632,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       h('div', { class: 'row nogrow', style: { alignItems: 'center', marginBottom: '10px' } }, h('span', { class: 'lbl', text: 'المظهر' }), mkSeg([['light', '☀ فاتح'], ['dark', '🌙 داكن']], () => MC.settings.theme, (v) => MC.setSetting('theme', v))),
       h('div', { class: 'row nogrow' }, h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: MC.settings.grouped, onchange: (e) => MC.setSetting('grouped', e.target.checked) }), 'عرض العناصر تحت عناوين المجموعات'), h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: MC.settings.showSort, onchange: (e) => MC.setSetting('showSort', e.target.checked) }), 'إظهار رقم الترتيب')));
     body.append(sec('اللغات الظاهرة في القائمة', langs), fonts, disp);
-    MC.modal.open({ title: '⚙ الإعدادات', body, className: 'md-lg', footer: [{ label: 'تم', cls: 'pri', onClick: (c) => c() }] });
+    MC.modal.open({ title: '⚙ الإعدادات', body, footer: [{ label: 'تم', cls: 'pri', onClick: (c) => c() }] });
     if (focus === 'fonts') setTimeout(() => fonts.scrollIntoView({ block: 'start' }), 60);
   };
 
@@ -5671,19 +5738,34 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       bt('refresh', 'إعادة تحميل البيانات المضمّنة (تمسح تعديلاتك)', async () => { if (await MC.confirm('مسح كل تعديلاتك والعودة للبيانات المضمّنة في التطبيق؟\nصدّر ملفك أولًا إن أردت الاحتفاظ بها.', { danger: true, okLabel: 'مسح وإعادة تحميل' })) { MC.resetToEmbedded(); MC.UI.state.sel.clear(); MC.modal.closeAll(); MC.toast('تمت إعادة التحميل', 'ok'); } }, 'dng'));
     return { body: h('div', null, kv, menu, h('p', { class: 'hint', style: { marginTop: '12px' }, text: 'التعديلات تُحفظ تلقائيًا في هذا المتصفح، وتُرسل إلى الشيت تلقائيًا إن ربطت Apps Script. إخفاء العناصر يخص هذا المتصفح فقط ولا يُرسل إلى الشيت.' })) };
   };
-  // ONE window for everything about the data, two tabs: «البيانات» (export / import / reset ...) and «الربط والمزامنة» (sheet status, refresh, send, devices)
-  UI.openData = (tab) => {
-    const bar = h('div', { class: 'ui-dtabs', role: 'tablist' }); const holder = h('div'); let off = null; let cur = '';
-    const TABS = [['data', 'البيانات', 'data'], ['sync', 'الربط والمزامنة', 'cloud']];
-    const show = (k) => {
-      if (off) { off(); off = null; } cur = k; holder.innerHTML = '';
-      const p = k === 'sync' ? buildSyncPane() : buildDataPane(() => show('sync')); holder.appendChild(p.body); off = p.off || null;
-      MC.$$('button', bar).forEach((b) => { const on = b.dataset.k === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+  // ONE window for settings: tabs «الإعدادات العامة» · «البيانات» · «الربط والمزامنة»
+  UI.openData = (tab, focus) => {
+    const pane = (build) => (api) => {
+      const p = build(); api.body.appendChild(p.body); if (p.off) api.addCleanup(p.off);
+      api.setFooter([{ label: 'إغلاق', cls: 'pri', onClick: (c) => c() }]);
     };
-    TABS.forEach(([k, t, ic]) => bar.appendChild(h('button', { class: 'ui-dtab', type: 'button', role: 'tab', dataset: { k }, onclick: () => show(k) }, MC.ico(ic), t)));
-    show(tab === 'sync' ? 'sync' : 'data');
-    MC.modal.open({ title: 'البيانات', body: h('div', null, bar, holder), className: 'md-lg', footer: [{ label: 'إغلاق', cls: 'pri', onClick: (c) => c() }], onClose: () => { if (off) off(); } });
+    let hub = null;
+    hub = MC.modal.hub({
+      title: '⚙ الإعدادات', active: tab === 'sync' ? 'sync' : tab === 'data' ? 'data' : 'general',
+      tabs: [
+        { key: 'general', label: 'الإعدادات العامة', icon: 'settings', open: () => buildSettings(focus) },
+        { key: 'data', label: 'البيانات', icon: 'data', open: pane(() => buildDataPane(() => hub.show('sync'))) },
+        { key: 'sync', label: 'الربط والمزامنة', icon: 'cloud', open: pane(() => buildSyncPane()) },
+      ],
+    });
+    return hub;
   };
+  UI.openSettings = (focus) => UI.openData('general', focus);
+  // groups + sources in one window (one shared transaction: «حفظ» saves both, «إلغاء» drops both)
+  UI.openManage = (tab, startGroup) => MC.modal.hub({
+    title: '🗂 المجموعات والمصادر', active: tab === 'sources' ? 'sources' : 'groups', className: 'md-cm-hub',
+    tabs: [
+      { key: 'groups', label: 'المجموعات', icon: 'layers', open: () => buildClassManager(startGroup) },
+      { key: 'sources', label: 'المصادر', icon: 'folder', open: () => buildSourceManager() },
+    ],
+  });
+  UI.openClassManager = (startGroup) => UI.openManage('groups', startGroup);
+  UI.openSourceManager = () => UI.openManage('sources');
   UI.openSource = () => UI.openData('sync');   // the old entry point (status chip, other screens)
 
   // Clears everything the app stored in THIS browser (data copy, unsent edits, last sync, settings, hidden words, scores, device identity ...).
@@ -5823,14 +5905,9 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     const addBtn = btn('add', 'إضافة', () => UI.openItemDialog({ mode: 'add', c2: S.c2.length === 1 ? S.c2[0] : NV.cur.c2, group: S.group }), 'pri');
     const bulkBtn = btn('bulk', 'إدخال دفعة', () => need('Bulk', 'open') && MC.Bulk.open({ group: S.group !== 'all' ? S.group : null, c1: S.c1 ? +S.c1 : NV.cur.c1, c2: S.c2.length === 1 ? S.c2[0] : NV.cur.c2 }));
     const printBtn = btn('print', 'طباعة', () => { const r = UI.scopeRows(); if (!r.length) return MC.toast('لا توجد عناصر للطباعة', 'err'); need('Print', 'open') && MC.Print.open(r, { title: UI.scopeTitle() }); });
-    const quizBtn = btn('quiz', 'اختبار', () => { const r = UI.scopeRows(); if (!r.length) return MC.toast('لا توجد عناصر للاختبار', 'err'); need('Quiz', 'open') && MC.Quiz.open(r, { title: UI.scopeTitle() }); });
-    const aiBtn = btn('sparkle', 'اختبار AI', () => { const r = UI.scopeRows(); if (!r.length) return MC.toast('لا توجد عناصر للاختبار', 'err'); need('AIQ', 'open') && MC.AIQ.open(r, { title: UI.scopeTitle() }); }, '', 'اختبار بالذكاء الاصطناعي: نسخ نص جاهز لأي مساعد');
-    el.typeBtn = btn('keyboard', 'اختبار كتابة', () => startTyping(), '', 'اختبار الكتابة المباشرة: اكتب ما تتذكره بدل إحدى اللغات');
-    const statsBtn = btn('stats', 'الدرجات', () => need('Quiz', 'openStats') && MC.Quiz.openStats());
-    const setBtn = btn('settings', 'الإعدادات', () => UI.openSettings());
-    const clsBtn = btn('layers', 'إدارة المجموعات', () => UI.openClassManager(S.group), '', 'إدارة المجموعات: إضافة وترتيب وتعديل وحذف المجموعات الرئيسية والفرعية');
-    const srcMgrBtn = btn('folder', 'إدارة المصادر', () => UI.openSourceManager(), '', 'إدارة المصادر: إضافة وترتيب وتعديل وحذف وإخفاء/إظهار المصادر');
-    const dataBtn = btn('data', 'البيانات', () => UI.openData());
+    const testsBtn = btn('quiz', 'الاختبارات', () => UI.openTests(), '', 'الاختبارات والدرجات: اختبار، اختبار AI، اختبار كتابة، الدرجات');
+    const setBtn = btn('settings', 'الإعدادات', () => UI.openSettings(), '', 'الإعدادات العامة، البيانات، الربط والمزامنة');
+    const mgrBtn = btn('layers', 'المجموعات', () => UI.openManage('groups', S.group), '', 'المجموعات والمصادر: إضافة وترتيب وتعديل وحذف وإخفاء/إظهار');
     const delBtn = btn('del', 'حذف', () => UI.deleteChosen(), 'dng', 'حذف الكلمة المميّزة أو الكلمات المحدّدة بالمربع (مع تأكيد)');
     // «تعديل»: opens the edit window of the ONE ticked word (or the word that was last clicked). Double-click on a word does the same.
     const editBtn = btn('edit', 'تعديل', () => UI.editSelected(), '', 'تعديل الكلمة المحددة (أو انقر على الكلمة نقرًا مزدوجًا)');
@@ -5857,7 +5934,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     const top = h('header', { class: 'ui-top' },
       h('div', { class: 'ui-row ui-r1' }, cluster('ui-c-brand', h('div', { class: 'ui-brand' }, h('div', { class: 'logo', text: '字' }), h('span', { class: 't', text: 'قاموس الصينية' })))),
       (el.pin = h('div', { class: 'ui-pin' }, (el.srcRow = h('div', { class: 'ui-row ui-rsrc' })), h('div', { class: 'ui-row ui-rnav' }, el.nav), h('div', { class: 'ui-row ui-rsearch' }, cluster('ui-c-search', h('div', { class: 'ui-search' }, el.search, el.clear), el.scope)))),
-      h('div', { class: 'ui-row ui-r2' }, cluster('', addBtn, bulkBtn, editBtn, delBtn), sepEl(), cluster('', printBtn), sepEl(), cluster('', quizBtn, aiBtn, el.typeBtn, statsBtn), sepEl(), cluster('', setBtn, clsBtn, srcMgrBtn, dataBtn, refreshBtn)),
+      h('div', { class: 'ui-row ui-r2' }, cluster('', addBtn, bulkBtn, editBtn, delBtn), sepEl(), cluster('', printBtn, testsBtn, mgrBtn), sepEl(), cluster('', setBtn, refreshBtn)),
       h('div', { class: 'ui-row ui-r3' }, cluster('ui-c-view', el.dup, el.hid, el.langs, el.fnt, el.view, el.grp), sepEl(), cluster('ui-c-info', el.info)));
     el.top = top;
     el.list = h('main', { class: 'ui-list', id: 'list' });
@@ -5865,7 +5942,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     el.selbar = h('div', { class: 'ui-selbar', hidden: true });
     el.totop = h('button', { class: 'ui-totop', type: 'button', hidden: true, onclick: toggleTop });
     el.mute = h('button', { class: 'ui-mute', type: 'button', onclick: () => { MUTE.on = !MUTE.on; renderMute(); MC.toast(MUTE.on ? 'تم كتم الصوت' : 'تم تفعيل الصوت', 'ok'); } });
-    el.tshort = h('button', { class: 'ui-tshort', type: 'button', title: 'اختبار الكتابة المباشرة', 'aria-label': 'اختبار الكتابة المباشرة', html: MC.icon('keyboard'), onclick: () => (T ? cancelTyping() : startTyping()) });
+    el.tshort = h('button', { class: 'ui-tshort', type: 'button', title: 'اختبار الكتابة المباشرة', 'aria-label': 'اختبار الكتابة المباشرة', html: MC.icon('keyboard'), onclick: () => (T ? cancelTyping() : UI.openTests('type')) });
     root.append(top, el.banner, el.list, el.more, el.selbar, el.totop, el.tshort, el.mute, el.tbar); renderMute();
     g.addEventListener('resize', syncTypeBarHeight);
     // delegated events for the list
@@ -6293,7 +6370,6 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     if (!node) { const bi = blocks.findIndex((b) => b.h.indexOf('data-id="' + target + '"') >= 0); if (bi >= 0 && bi >= shown) { S.limit = bi + STEP; appendBlocks(S.limit); node = find(); } }
     if (node) g.scrollBy(0, node.getBoundingClientRect().top - top);
   }
-  function startTyping() { if (T) return; const pr = typePrefs(); T = { phase: 'setup', lang: pr.lang, show: pr.show, pts: pr.pts, ids: null, answers: {}, res: {} }; renderTypeBar(); }
   function beginTyping() {
     if (!T.show.length) return MC.toast('اختر لغة واحدة على الأقل للعرض', 'err');
     const pts = Math.round(parseFloat(T.pts) * 100) / 100; if (!(pts > 0 && pts <= 100)) return MC.toast('أدخل درجة صحيحة أكبر من صفر لكل إجابة', 'err');
@@ -6321,30 +6397,60 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   }
   function syncTypeBarHeight() { g.document.documentElement.style.setProperty('--tbar-h', (T && el.tbar && !el.tbar.hidden ? el.tbar.offsetHeight : 0) + 'px'); }
   function renderTypeBar() {
-    const b = el.tbar; if (!b) return; b.innerHTML = ''; b.hidden = !T; document.body.classList.toggle('typing-on', !!T); if (el.typeBtn) el.typeBtn.classList.toggle('on', !!T); if (el.tshort) el.tshort.classList.toggle('on', !!T); el.tcount = null; if (!T) { syncTypeBarHeight(); return; }
-    const chip = (label, on, fn, dis) => h('button', { class: 'chip' + (on ? ' on' : ''), type: 'button', disabled: !!dis, 'aria-pressed': on ? 'true' : 'false', onclick: fn }, label);
-    const cancel = h('button', { class: 'btn sm', type: 'button', onclick: cancelTyping }, 'إلغاء');
-    const dim = (t) => h('span', { class: 'ui-dim', text: t });
-    b.appendChild(h('b', { class: 'tp-t', text: 'اختبار الكتابة المباشرة' }));
-    if (T.phase === 'setup') {
-      const ptsIn = h('input', { class: 'inp tp-pts', type: 'number', min: '0.5', max: '100', step: '0.5', value: String(T.pts), 'aria-label': 'الدرجة لكل إجابة صحيحة', oninput: (e) => { T.pts = e.target.value; } });
-      b.append(dim('اللغة المخفية (التي ستكتبها):'),
-        h('div', { class: 'ui-cl' }, MC.LANGS.map((l) => chip(l.label, T.lang === l.key, () => { T.lang = l.key; T.show = T.show.filter((k) => k !== l.key); saveTypePrefs(); renderTypeBar(); }))),
-        dim('اللغات المعروضة:'),
-        h('div', { class: 'ui-cl' }, MC.LANGS.map((l) => chip(l.label, T.show.indexOf(l.key) >= 0, () => { const i = T.show.indexOf(l.key); if (i >= 0) T.show.splice(i, 1); else T.show.push(l.key); saveTypePrefs(); renderTypeBar(); }, l.key === T.lang))),
-        dim('الدرجات لكل إجابة صحيحة:'),
-        h('input', { class: 'inp tp-pts', type: 'number', step: '0.5', min: '-20', max: '20', inputmode: 'decimal', value: fmtPts(T.pts), title: 'عدد الدرجات المضافة للإجابة الصحيحة', 'aria-label': 'الدرجات لكل إجابة صحيحة', oninput: (e) => { const n = parseFloat(e.target.value); T.pts = Number.isFinite(n) ? n : 0; saveTypePrefs(); } }),
-        h('button', { class: 'btn sm pri', type: 'button', onclick: beginTyping }, 'ابدأ'), cancel);
-    } else if (T.phase === 'answer') {
-      el.tcount = h('span', { class: 'tp-n' });
-      b.append(dim('اكتب ما تتذكره (' + (MC.LANGS.find((l) => l.key === T.lang) || {}).label + ') لكل كلمة، ثم اضغط إتمام.' + (T.lang === 'pin' ? ' (بينيين: ni3 hao3 · nǐ hǎo · v = ü)' : '')), el.tcount, h('button', { class: 'btn sm pri', type: 'button', onclick: finishTyping }, 'إتمام'), cancel);
+    const b = el.tbar; if (!b) return; b.innerHTML = ''; b.hidden = !T; document.body.classList.toggle('typing-on', !!T); if (el.tshort) el.tshort.classList.toggle('on', !!T); el.tcount = null; if (!T) { syncTypeBarHeight(); return; }
+    const pill = (cls, label, fn, title) => h('button', { class: 'tpb ' + cls, type: 'button', title: title || '', onclick: fn }, label);
+    if (T.phase === 'answer') {
+      el.tcount = h('span', { class: 'tp-n tpb-n' });
+      b.append(el.tcount, pill('can', 'إلغاء', cancelTyping, 'إلغاء الاختبار'), pill('fin', 'إتمام الاختبار', finishTyping, 'تصحيح الإجابات وإضافة الدرجات'));
       updateTypeCount();
     } else {
       const ok = Object.keys(T.res).filter((k) => T.res[k].ok).length; const n = Object.keys(T.res).length; const tot = fmtPts(ok * (T.pts || 0));
-      b.append(h('span', { class: 'tp-n', text: 'صحيح ' + ok + ' من ' + n + ' (' + (ok * (T.pts || 0) > 0 ? '+' : '') + tot + ' درجة) — عدّل الدرجات بـ +1 / −1 أمام كل كلمة' }), h('button', { class: 'btn sm pri', type: 'button', onclick: endTyping }, 'إنهاء'), h('button', { class: 'btn sm', type: 'button', title: 'إعادة الاختبار نفسه من جديد', onclick: restartTyping }, 'إعادة'), cancel);
+      b.append(h('span', { class: 'tp-n tpb-n', title: 'عدّل الدرجات بـ +1 / −1 أمام كل كلمة', text: 'صحيح ' + ok + ' من ' + n + ' (' + (ok * (T.pts || 0) > 0 ? '+' : '') + tot + ' درجة)' }),
+        pill('can', 'إلغاء', cancelTyping), pill('rst', 'إعادة', restartTyping, 'إعادة الاختبار نفسه من جديد'), pill('end', 'إنهاء', endTyping));
     }
     syncTypeBarHeight();
   }
+  // tab «اختبار كتابة» of the tests window: the preferences live here, the running test only shows floating buttons
+  function buildTypingPane(api) {
+    const P = typePrefs(); const body = api.body;
+    const keep = () => MC.store.set(TPKEY, { lang: P.lang, show: P.show.slice(), pts: P.pts });
+    const chip = (label, on, fn, dis) => h('button', { class: 'chip' + (on ? ' on' : ''), type: 'button', disabled: !!dis, 'aria-pressed': on ? 'true' : 'false', onclick: fn }, label);
+    const n = UI.scopeRows().filter((v) => String(v[P.lang] || '').trim()).length;
+    const draw = () => {
+      body.innerHTML = '';
+      body.append(
+        h('p', { class: 'hint', text: 'اكتب ما تتذكره بدل إحدى اللغات لكل كلمة معروضة، ثم اضغط «إتمام الاختبار» من الأزرار العائمة. المصدر: ' + UI.scopeTitle() }),
+        h('div', { class: 'panel' }, h('div', { class: 'lbl', text: 'اللغة المخفية (التي ستكتبها)' }),
+          h('div', { class: 'ui-cl' }, MC.LANGS.map((l) => chip(l.label, P.lang === l.key, () => { P.lang = l.key; P.show = P.show.filter((k) => k !== l.key); keep(); draw(); })))),
+        h('div', { class: 'panel' }, h('div', { class: 'lbl', text: 'اللغات المعروضة' }),
+          h('div', { class: 'ui-cl' }, MC.LANGS.map((l) => chip(l.label, P.show.indexOf(l.key) >= 0, () => { const i = P.show.indexOf(l.key); if (i >= 0) P.show.splice(i, 1); else P.show.push(l.key); keep(); draw(); }, l.key === P.lang)))),
+        h('div', { class: 'panel' }, h('div', { class: 'lbl', text: 'الدرجات لكل إجابة صحيحة' }),
+          h('input', { class: 'inp tp-pts', type: 'number', step: '0.5', min: '0.5', max: '100', inputmode: 'decimal', value: fmtPts(P.pts), 'aria-label': 'الدرجات لكل إجابة صحيحة', oninput: (e) => { const v = parseFloat(e.target.value); if (Number.isFinite(v)) { P.pts = v; keep(); } } })),
+        h('p', { class: 'hint', text: n + ' كلمة في هذا العرض' + (P.lang === 'pin' ? ' · بينيين: ni3 hao3 · nǐ hǎo · v = ü' : '') }));
+    };
+    const start = () => {
+      if (T) return MC.toast('اختبار الكتابة جارٍ بالفعل', 'err');
+      T = { phase: 'setup', lang: P.lang, show: P.show.slice(), pts: P.pts, ids: null, answers: {}, res: {} };
+      beginTyping();
+      if (T && T.phase === 'setup') { T = null; renderTypeBar(); return; }
+      api.close();
+    };
+    draw(); api.setFooter([{ label: '▶ ابدأ الاختبار', cls: 'pri', onClick: start }, { label: 'إغلاق', onClick: (c) => c() }]);
+  }
+  UI.openTests = (tab) => {
+    const mod = (name, fn) => !!(MC[name] && MC[name][fn]);
+    const msg = (api, t) => { api.body.appendChild(h('p', { class: 'hint', text: t })); };
+    const rowsOr = (api, fn) => { const r = UI.scopeRows(); if (!r.length) return msg(api, 'لا توجد عناصر للاختبار في هذا العرض'); fn(r); };
+    return MC.modal.hub({
+      title: '🧪 الاختبارات والدرجات', active: tab || 'quiz', className: 'qz-hub',
+      tabs: [
+        { key: 'quiz', label: 'اختبار', icon: 'quiz', open: (api) => (mod('Quiz', 'open') ? rowsOr(api, (r) => MC.Quiz.open(r, { title: UI.scopeTitle() })) : msg(api, 'وحدة الاختبارات غير متاحة')) },
+        { key: 'ai', label: 'اختبار AI', icon: 'sparkle', open: (api) => (mod('AIQ', 'open') ? rowsOr(api, (r) => MC.AIQ.open(r, { title: UI.scopeTitle() })) : msg(api, 'وحدة اختبار AI غير متاحة')) },
+        { key: 'type', label: 'اختبار كتابة', icon: 'keyboard', open: buildTypingPane },
+        { key: 'stats', label: 'الدرجات', icon: 'stats', open: (api) => (mod('Quiz', 'openStats') ? MC.Quiz.openStats() : msg(api, 'وحدة الدرجات غير متاحة')) },
+      ],
+    });
+  };
   function buildBlocks() {
     const out = []; const grouped = MC.settings.grouped; let c1 = null; let c2 = null; const n1 = new Map(); const n2 = new Map();
     grpIds = { c1: new Map(), c2: new Map() };

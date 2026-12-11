@@ -6462,7 +6462,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     if (NV.cur.c1 === c1 && NV.cur.c2 === c2) return;
     const c1Changed = NV.cur.c1 !== c1; NV.cur = { c1, c2 };
     updateNavLabels(); saveNav();
-    if (c1Changed && !NV.pop) renderNav();   // the sub-group choices (and its button) belong to the main group on screen
+    if ((c1Changed || NV.tab) && !NV.pop) renderNav();   // the sub-group choices (and its button) belong to the main group on screen
   }
   const ICO_UP = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
   const ICO_BACK = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg>';
@@ -6490,7 +6490,13 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   }
   let navTm = 0;
   const onScroll = () => { updTop(); if (navTm) return; navTm = g.setTimeout(() => { navTm = 0; updateCur(); }, 70); };
-  const pick = (kind, id) => { NV.pop = false; renderNav(); navTo(kind, id); };   // the choices stay open: they fold only by pressing the button again or clicking a word
+  const pick = (kind, id) => {
+    NV.pop = false;
+    // show the choice at once (highlight + button texts) instead of waiting for the scroll position to be measured
+    if (kind === 'c2') { const k = MC.getClass2(id); if (k) NV.cur = { c1: k.c1, c2: id }; }
+    else if (kind === 'c1') { const kids = MC.class2Of(id); NV.cur = { c1: id, c2: kids.length ? kids[0].c2 : null }; }
+    renderNav(); navTo(kind, id);
+  };   // the choices stay open: they fold only by pressing the button again or clicking a word
   const closePop = () => { NV.pop = false; renderNav(); if (NV.popDirty) { NV.popDirty = false; scrollListTop(); } };
   const clearFilter = () => { const c = NV.cur.c2; S.c2 = []; S.c1 = ''; S.limit = STEP; NV.pop = false; render(); if (c != null) navTo('c2', c); };
   // keep the open multi-select list inside the window (it is as wide as its content, so on a narrow screen it could run off an edge)

@@ -997,6 +997,8 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   const kindByLabel = (l) => { const s = String(l || ''); return /جمل|الخبير/.test(s) ? 'sentence' : /كلمات|الاسطمبات/.test(s) ? 'word' : ''; };
   MC.normType = normType; MC.kindByLabel = kindByLabel; MC.typeLabel = { word: 'كلمة', sentence: 'جملة' }; MC.typeCode = { word: 'W', sentence: 'S' };   // label = shown in the app, code = written in the sheet
   const kindOf = (zh) => { const z = String(zh || ''); return /[。！？!?，,；;：:]/.test(z) || z.replace(/\s/g, '').length > 6 ? 'sentence' : 'word'; };
+  // writes the record type into every item that has none yet (from the source name / the text): returns how many were filled
+  MC.fillItemTypes = () => { let n = 0; MC.data.items.forEach((it) => { if (!normType(it.type)) { it.type = MC.view(it).kind; n++; } }); if (n) changed(); return n; };
   MC.view = (it) => {
     const c2 = ix().c2.get(it.c2) || {}; const c1 = ix().c1.get(c2.c1) || {}; const gr = ix().grp.get(c1.group) || {};
     return {
@@ -2606,7 +2608,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       if (d.empty) return { sheets: [], rev: '', via: 'Apps Script', empty: true, missing: d.missing || [], config: d.config || null };
       // a sheet / script still in the previous layout (Items, Class1 = main groups, Class2 = sub-groups, Groups = sources) can be READ, but not written
       const names = d.sheets && d.sheets.Class3 ? SHEETS : ['Items', 'Class1', 'Class2', 'Groups']; S.legacy = names !== SHEETS;
-      return { sheets: names.map((n) => ({ name: n, rows: (d.sheets[n] || { rows: [] }).rows.map((r) => r.map((c) => (c === '' ? null : c))) })), rev: d.rev, via: 'Apps Script', config: d.config || null };
+      return { sheets: names.map((n) => ({ name: n, rows: (d.sheets[n] || { rows: [] }).rows.map((r) => r.map((c) => (c === '' ? null : c))) })), rev: d.rev, via: 'Apps Script', config: d.config || null, version: d.version || 0 };
     }
     if (S.secure()) throw new Error('لم يُضبط رابط Apps Script (مطلوب في النسخة الآمنة)');
     const id = S.parseSheetId(cfg.sheetId); if (!id) throw new Error('معرّف الشيت غير صالح');
@@ -2692,6 +2694,30 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   };
 
   /* ---------- refresh (pull) ---------- */
+  // 3-way merge of my unsent edits (base -> cur) onto the data that just arrived from the sheet: field by field, so edits that touch different
+  // rows / fields never conflict. Returns the merged data, or null when the same field was changed on both sides.
+  const TABLES = [['groups', 'group'], ['class1', 'c1'], ['class2', 'c2'], ['items', 'id']];
+  const sameRow = (a, b) => Object.keys(Object.assign({}, a, b)).every((f) => norm(a[f]) === norm(b[f]));
+  function merge3(base, cur, rem) {
+    const out = { groups: clone(rem.groups || []), class1: clone(rem.class1 || []), class2: clone(rem.class2 || []), items: clone(rem.items || []) };
+    for (const [t, k] of TABLES) {
+      const bm = new Map((base[t] || []).map((x) => [x[k], x])); const cm = new Map((cur[t] || []).map((x) => [x[k], x])); const om = new Map(out[t].map((x) => [x[k], x]));
+      for (const c of (cur[t] || [])) {
+        const b = bm.get(c[k]); const o = om.get(c[k]);
+        if (!b) { if (o) { if (!sameRow(o, c)) return null; } else { const n = clone(c); out[t].push(n); om.set(c[k], n); } continue; }
+        const ch = Object.keys(Object.assign({}, b, c)).filter((f) => norm(b[f]) !== norm(c[f]));
+        if (!ch.length) continue;
+        if (!o) return null;
+        for (const f of ch) { if (norm(o[f]) !== norm(b[f]) && norm(o[f]) !== norm(c[f])) return null; o[f] = c[f]; }
+      }
+      for (const b of (base[t] || [])) if (!cm.has(b[k]) && om.has(b[k])) { out[t] = out[t].filter((x) => x[k] !== b[k]); om.delete(b[k]); }
+    }
+    return out;
+  }
+  // a sheet whose script is v9+ has the `type` column: every item without a type gets one (queued as ordinary edits, sent by the normal push)
+  function afterPull(remote) { if ((remote.version || 0) >= 9 && MC.fillItemTypes) MC.fillItemTypes(); }
+  S._merge3 = merge3;
+  let conflictRetry = false;
   let remoteHold = null; // remote data waiting for the user's decision when local edits exist
   S.heldRemote = () => remoteHold;
   // The sheet (ws «Config», row scriptUrl) tells every device which web-app link to use: when it differs from the link this browser uses, switch to it,
@@ -2727,11 +2753,17 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     const emptyZh = r.data.items.filter((i) => !String(i.zh).trim()).length;
     const pend = S.pending();
     if (pend.count && !opts.force) {
+      const bb = S.base(); const base0 = bb ? bb.data : (g.MC_DATA ? snap(g.MC_DATA) : null); const merged = base0 ? merge3(base0, MC.data, r.data) : null;
+      if (merged) {   // the sheet changed elsewhere but not where I edited: take the sheet and keep my edits on top
+        remoteHold = null; MC.replaceData(merged); saveBase(r.data, remote.rev); MC.meta.source = 'Google Sheets — ' + remote.via; MC.meta.working = false;
+        setState({ status: 'dirty', lastSync: Date.now(), via: remote.via, rev: remote.rev, pending: S.pending().count, message: '' }); MC.emit('data'); onLocalChange(); afterPull(remote);
+        return { ok: true, items: merged.items.length, merged: true };
+      }
       remoteHold = { data: r.data, rev: remote.rev, via: remote.via };
       setState({ status: 'conflict', message: 'لديك ' + pend.count + ' تعديلًا محليًا غير مُرسل، وقد وصلت بيانات الشيت.', pending: pend.count, via: remote.via });
       return { ok: true, held: true };
     }
-    remoteHold = null; applyRemote(r.data, remote.rev, remote.via);
+    remoteHold = null; applyRemote(r.data, remote.rev, remote.via); afterPull(remote);
     if (emptyZh) setState({ message: 'تنبيه: ' + emptyZh + ' عنصرًا بلا نص صيني في الشيت' });
     return { ok: true, items: r.data.items.length };
   };
@@ -2767,6 +2799,9 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       }
       if (resp.ok) { saveBase(MC.data, resp.rev); remoteHold = null; MC.meta.source = 'Google Sheets — Apps Script'; setState({ status: 'synced', lastSync: Date.now(), rev: resp.rev, pending: 0, via: 'Apps Script', message: '' }); return { ok: true, sent: p.count }; }
       if (resp.error === 'unauthorized') { lock(resp.state); return { ok: false, locked: true }; }
+      if (resp.error === 'conflict' && !conflictRetry) {   // the sheet changed since my last load: pull + merge my edits, then send again (once)
+        conflictRetry = true; try { pushing = false; const rr = await S.refresh(); if (rr && rr.ok && !rr.held) return await S.push(); } finally { conflictRetry = false; }
+      }
       if (resp.error === 'conflict') { setState({ status: 'conflict', message: resp.message || 'تغيّر الشيت منذ آخر تحميل', pending: p.count }); return { ok: false, conflict: true }; }
       setState({ status: 'error', message: resp.error || 'خطأ غير معروف من Apps Script' }); return { ok: false, error: resp.error };
     } catch (e) { if (e.code === 'unauthorized') { lock(e.access); return { ok: false, locked: true }; } setState({ status: 'offline', message: e.message, pending: p.count }); return { ok: false, error: e.message }; }

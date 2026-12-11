@@ -3632,6 +3632,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       body.appendChild(sec('❓ لغة السؤال', lw.q, h('span', { class: 'qz-dim', text: 'يمكن اختيار أكثر من لغة' })));
       body.appendChild(sec('✍️ لغة الإجابة', lw.a, h('span', { class: 'qz-dim', text: 'يمكن اختيار أكثر من لغة' })));
       if (lw.help) body.appendChild(lw.help);
+      const dirHolder = h('div'); body.appendChild(dirHolder);   // the possible directions, right under the language choices
       body.appendChild(sec('🧩 أنواع الأسئلة', h('div', { class: 'qz-chips' }, tChips)));
       body.appendChild(sec('🔢 عدد الأسئلة', h('div', { class: 'qz-chips' }, nChips)));
       body.appendChild(sec('📚 اختيار العناصر', h('div', { class: 'qz-chips' }, mChips)));
@@ -3644,7 +3645,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       // notes
       const notes = [];
       const dirOk = MC.LangSel.valid(c.q, c.a);
-      MC.LangSel.notes(c.q, c.a).forEach((n) => notes.push(n));
+      MC.LangSel.notes(c.q, c.a).forEach((n) => dirHolder.appendChild(h('div', { class: 'qz-note' + (n[0] === 'warn' ? ' warn' : n[0] === 'ok' ? ' ok' : ''), text: n[1] })));
       if (dirOk && elig.length < rows.length) notes.push(['warn', 'يُستبعد ' + (rows.length - elig.length) + ' عنصرًا لأنه ينقصه نص في اللغات المختارة (مثل بينيين أو إنجليزي فارغ).']);
       if (nq > 0) notes.push(['ok', 'سيُطرح ' + nq + ' سؤالاً من ' + avail + ' عنصرًا صالحًا.']);
       else if (dirOk) notes.push(['warn', cfg.mode === 'untested' && elig.length ? 'كل العناصر المحددة سبق اختبارها.' : 'لا توجد عناصر صالحة: تأكد أن العناصر فيها نص بلغة الإجابة وبلغة السؤال.']);

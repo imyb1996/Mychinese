@@ -6505,10 +6505,10 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     const msg = (api, t) => { api.body.appendChild(h('p', { class: 'hint', text: t })); };
     const rowsOr = (api, fn) => { const r = UI.scopeRows(); if (!r.length) return msg(api, 'لا توجد عناصر للاختبار في هذا العرض'); fn(r); };
     return MC.modal.hub({
-      title: '🧪 الاختبارات والدرجات', active: tab || 'quiz', className: 'qz-hub',
+      title: '🧪 الاختبارات والدرجات', active: tab || 'ai', className: 'qz-hub',
       tabs: [
-        { key: 'quiz', label: 'اختبار', icon: 'quiz', open: (api) => (mod('Quiz', 'open') ? rowsOr(api, (r) => MC.Quiz.open(r, { title: UI.scopeTitle() })) : msg(api, 'وحدة الاختبارات غير متاحة')) },
         { key: 'ai', label: 'اختبار AI', icon: 'sparkle', open: (api) => (mod('AIQ', 'open') ? rowsOr(api, (r) => MC.AIQ.open(r, { title: UI.scopeTitle() })) : msg(api, 'وحدة اختبار AI غير متاحة')) },
+        { key: 'quiz', label: 'اختبار من التطبيق', icon: 'quiz', open: (api) => (mod('Quiz', 'open') ? rowsOr(api, (r) => MC.Quiz.open(r, { title: UI.scopeTitle() })) : msg(api, 'وحدة الاختبارات غير متاحة')) },
         { key: 'type', label: 'اختبار كتابة', icon: 'keyboard', open: buildTypingPane },
         { key: 'stats', label: 'الدرجات', icon: 'stats', open: (api) => (mod('Quiz', 'openStats') ? MC.Quiz.openStats() : msg(api, 'وحدة الدرجات غير متاحة')) },
       ],

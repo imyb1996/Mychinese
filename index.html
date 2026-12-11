@@ -4612,13 +4612,13 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       const lw = LS().widget(o, () => { o = AIQ.normOpts(o); AIQ.saveOpts(o); render(); });
       const notes = LS().notes(o.q, o.a); const valid = LS().valid(o.q, o.a);
       opts.append(
+        sec('🎯 موضوع الأسئلة', h('div', { class: 'qz-chips' }, ...[['full', 'الجمل كاملة'], ['keywords', 'الكلمات المهمة فقط (من داخل الجمل، وليس الجمل نفسها)']].map((p) => chip(p[1], o.focus === p[0], () => set({ focus: p[0] }))))),
         sec('❓ لغة السؤال (يمكن اختيار أكثر من لغة)', lw.q),
         sec('✍️ لغة الإجابة (يمكن اختيار أكثر من لغة)', lw.a),
         ...(lw.help ? [lw.help] : []),
         ...notes.map((n) => h('div', { class: 'qz-note' + (n[0] === 'warn' ? ' warn' : n[0] === 'ok' ? ' ok' : ''), text: n[1] })),
         sec('🧩 أنواع الأسئلة', h('div', { class: 'qz-chips' }, ...TYPES.map((t) => chip((o.types.indexOf(t.id) >= 0 ? '☑ ' : '☐ ') + t.label, o.types.indexOf(t.id) >= 0, () => set({ types: o.types.indexOf(t.id) >= 0 ? o.types.filter((x) => x !== t.id) : o.types.concat([t.id]) }))))),
         sec('💬 شكل الاختبار', h('div', { class: 'qz-chips' }, ...[['interactive', 'تفاعلي (سؤال بسؤال في المحادثة)'], ['text', 'نص مكتوب كامل']].map((p) => chip(p[1], o.format === p[0], () => set({ format: p[0] }))))),
-        sec('🎯 موضوع الأسئلة', h('div', { class: 'qz-chips' }, ...[['full', 'الجمل كاملة'], ['keywords', 'الكلمات المهمة فقط داخل الجمل']].map((p) => chip(p[1], o.focus === p[0], () => set({ focus: p[0] }))))),
         sec('🔢 عدد الأسئلة', h('div', { class: 'qz-chips' }, ...AIQ.COUNTS.map((n) => chip(String(n), o.count === n, () => set({ count: n }))))),
         ...(o.format === 'interactive' ? [] : [sec('✅ الإجابات', h('div', { class: 'qz-chips' }, ...[['end', 'في النهاية'], ['each', 'بعد كل سؤال'], ['none', 'أرسل إجاباتي لتصحّحها']].map((p) => chip(p[1], o.answers === p[0], () => set({ answers: p[0] })))))]),
         sec('📝 مراجعة في النهاية', h('div', { class: 'qz-chips' }, chip((o.review ? '☑ ' : '☐ ') + 'ذكر الكلمات التي قد أخطئ فيها ومراجعتها معي', o.review, () => set({ review: !o.review })))));

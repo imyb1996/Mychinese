@@ -506,6 +506,14 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .ui-kd.k-sentence { color: #b45309; border-color: #f59e0b; } .ui-kd.k-word { color: #0f766e; border-color: #14b8a6; }
 .ui-rkind { padding: 3px 2px; } .ui-rkind .seg button { min-height: 30px; padding: 3px 14px; font-size: 12.5px; }
 
+/* scope picker (source / level / main group / sub-group / lesson range) in the quiz windows */
+.sp-box { margin-bottom: 10px; padding: 8px; border: 1px solid var(--bd, #ddd); border-radius: 10px; }
+.sp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.sp-f { display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
+.sp-f .inp { width: 100%; }
+.sp-rng { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.sp-rng .inp { width: 80px; }
+
 /* ===== quiz.css ===== */
 /* ============================================================
    quiz.css — quiz wizard + scores statistics. All classes prefixed qz-.
@@ -2972,6 +2980,57 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   };
 })(typeof window !== 'undefined' ? window : globalThis);
 
+/* ===== scope.js ===== */
+/* ============================================================
+   scope.js — «what to take into the test»: source / level / main group / sub-group (+ a lesson number range).
+   Shared by the quiz screens. The starting values are the ones chosen on the main screen.
+     MC.ScopePick.fromUI(S)        -> state
+     MC.ScopePick.rows(state)      -> the matching views
+     MC.ScopePick.widget(state, onChange) -> Node
+   state = { group:'all'|code, level:''|n, c1:''|id, c2:[ids], from:''|n, to:''|n, kind:''|'word'|'sentence', hidden }
+   ============================================================ */
+(function (g) {
+  'use strict';
+  const MC = g.MC = g.MC || {};
+  const SP = MC.ScopePick = {};
+  const pad2 = (n) => String(Math.round(+n) || 0).padStart(2, '0');
+  const num = (v) => (v === '' || v == null || !Number.isFinite(+v) ? '' : Math.round(+v));
+
+  SP.fromUI = (S) => ({ group: S.group || 'all', level: '', c1: S.c2 && S.c2.length && S.c1 ? +S.c1 : '', c2: (S.c2 || []).slice(), from: '', to: '', kind: S.kind || '', hidden: S.hiddenMode });
+  SP.rows = (st) => {
+    let c2 = st.c2 || [];
+    if (st.c1 !== '' && !c2.length && (num(st.from) !== '' || num(st.to) !== '')) { c2 = MC.c2Range(st.c1, st.from, st.to); if (!c2.length) return []; }
+    return MC.query({ group: st.group, level: st.level, c1: st.c1, c2, kind: st.kind, hidden: st.hidden });
+  };
+  const groups = (st) => (st.group === 'all' ? MC.groupsVisible() : MC.groupsSorted().filter((x) => x.group === st.group));
+  SP.levels = (st) => { const s = new Set(); groups(st).forEach((gr) => MC.class1Of(gr.group).forEach((c) => { if (c.level != null && c.level !== '' && Number.isFinite(+c.level)) s.add(+c.level); })); return Array.from(s).sort((a, b) => a - b); };
+  SP.c1s = (st) => { const out = []; groups(st).forEach((gr) => MC.class1Of(gr.group).forEach((c) => { if (st.level === '' || +c.level === +st.level) out.push(c); })); return out; };
+
+  SP.widget = (st, onChange) => {
+    const h = MC.h;
+    const sel = (label, opts, value, fn) => h('label', { class: 'sp-f' }, h('span', { class: 'qz-dim', text: label }),
+      h('select', { class: 'inp', onchange: (e) => fn(e.target.value) }, ...opts.map((o) => h('option', { value: String(o[0]), selected: String(o[0]) === String(value) ? true : null }, o[1]))));
+    const done = () => onChange();
+    const c1list = SP.c1s(st);
+    const c1ok = st.c1 === '' || c1list.some((c) => +c.c1 === +st.c1);
+    if (!c1ok) { st.c1 = ''; st.c2 = []; }
+    const c2list = st.c1 !== '' ? MC.class2Of(st.c1) : [];
+    const multi = st.c2.length > 1 ? [['multi', 'المختارة من الشاشة (' + st.c2.length + ')']] : [];
+    const c2val = st.c2.length === 1 ? st.c2[0] : st.c2.length > 1 ? 'multi' : '';
+    const el = h('div', { class: 'sp-box' },
+      h('div', { class: 'sp-grid' },
+        sel('المصدر', [['all', 'الكل']].concat(MC.groupsVisible().map((x) => [x.group, x.label_ar || x.group])), st.group, (v) => { st.group = v; st.level = ''; st.c1 = ''; st.c2 = []; st.from = st.to = ''; done(); }),
+        sel('المستوى', [['', 'الكل']].concat(SP.levels(st).map((n) => [n, 'مستوى ' + n])), st.level, (v) => { st.level = v === '' ? '' : +v; st.c1 = ''; st.c2 = []; st.from = st.to = ''; done(); }),
+        sel('المجموعة الرئيسية', [['', 'الكل']].concat(c1list.map((c) => [c.c1, pad2(c.sort) + '_' + c.name])), st.c1, (v) => { st.c1 = v === '' ? '' : +v; st.c2 = []; st.from = st.to = ''; done(); }),
+        sel('المجموعة الفرعية', [['', st.c1 === '' ? 'اختر مجموعة رئيسية أولًا' : 'الكل']].concat(multi, c2list.map((c) => [c.c2, pad2(c.sort) + '_' + c.name])), c2val, (v) => { if (v === 'multi') return; st.c2 = v === '' ? [] : [+v]; if (v !== '') st.from = st.to = ''; done(); })),
+      st.c1 !== '' && st.c2.length <= 1 && !(st.c2.length === 1) ? h('div', { class: 'sp-rng' }, h('span', { class: 'qz-dim', text: 'من درس رقم' }),
+        h('input', { class: 'inp', type: 'number', min: '0', value: st.from === '' ? '' : String(st.from), onchange: (e) => { st.from = num(e.target.value); done(); } }),
+        h('span', { class: 'qz-dim', text: 'إلى رقم' }),
+        h('input', { class: 'inp', type: 'number', min: '0', value: st.to === '' ? '' : String(st.to), onchange: (e) => { st.to = num(e.target.value); done(); } })) : null);
+    return el;
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
 /* ===== quiz.js ===== */
 /* ============================================================
    quiz.js — quizzes + browser-side scores.
@@ -3525,7 +3584,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   function open(rows, opts) {
     opts = opts || {};
     rows = (rows || []).filter(Boolean);
-    if (!rows.length) { MC.toast('لا توجد عناصر للاختبار', 'err'); return null; }
+    if (!rows.length && !opts.scope) { MC.toast('لا توجد عناصر للاختبار', 'err'); return null; }
     const ui = { rows, cfg: defaultCfg(rows), phase: 'setup', session: null, scoreOpen: false, reviewing: false };
     const m = MC.modal.open({
       title: opts.title || 'اختبار', body: h('div', { class: 'qz-root' }), footer: [], className: 'qz-modal', width: '720px', persistent: true,
@@ -3627,7 +3686,8 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       const nChips = [2, 3, 5, 10, 20, 50, 0].map((n) => chip(n === 0 ? 'الكل' : String(n), cfg.count === n, () => { cfg.count = n; renderSetup(); }));
       const mChips = MODES.map((k) => chip(MODE_LABEL[k] + (k === 'untested' ? ' (' + untested + ')' : ''), cfg.mode === k, () => { cfg.mode = k; renderSetup(); }));
 
-      if (opts.noSelection) body.appendChild(h('div', { class: 'qz-note warn', text: '⚠ لم يتم اختيار أي كلمة: سيتم الاختبار في جميع الكلمات المعروضة (' + rows.length + ') ويُختار منها عدد الأسئلة المحدد أدناه. لاختبار كلمات معينة حدّدها أولًا بمربع التحديد.' }));
+      if (opts.scope && MC.ScopePick) body.appendChild(MC.ScopePick.widget(opts.scope, () => { rows = MC.ScopePick.rows(opts.scope); ui.rows = rows; opts.scopeTouched = true; renderSetup(); }));
+      if (opts.noSelection && !opts.scopeTouched) body.appendChild(h('div', { class: 'qz-note warn', text: '⚠ لم يتم اختيار أي كلمة: سيتم الاختبار في جميع الكلمات المعروضة (' + rows.length + ') ويُختار منها عدد الأسئلة المحدد أدناه. لاختبار كلمات معينة حدّدها أولًا بمربع التحديد.' }));
       body.appendChild(h('div', { class: 'qz-sum' }, h('b', { text: String(rows.length) }), ' عنصرًا مُحددًا',
         nSent ? h('span', { class: 'qz-dim', text: ' (' + (rows.length - nSent) + ' كلمة، ' + nSent + ' جملة)' }) : null));
       body.appendChild(sec('❓ لغة السؤال', lw.q, h('span', { class: 'qz-dim', text: 'يمكن اختيار أكثر من لغة' })));
@@ -4599,7 +4659,8 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   // UI (browser only)
   AIQ.open = (rows, ui) => {
     const h = MC.h;
-    if (!rows || !rows.length) return MC.toast('لا توجد عناصر لإعداد الاختبار', 'err');
+    if ((!rows || !rows.length) && !(ui && ui.scope)) return MC.toast('لا توجد عناصر لإعداد الاختبار', 'err');
+    rows = rows || []; let touched = false;
     let o = AIQ.loadOpts(); const title = (ui && ui.title) || '';
     const ta = h('textarea', { class: 'inp', rows: 12, readonly: 'readonly', dir: 'auto', style: { width: '100%', fontSize: '12.5px', fontFamily: 'inherit' } });
     const note = h('div', { class: 'hint' });
@@ -4614,7 +4675,8 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       const lw = LS().widget(o, () => { o = AIQ.normOpts(o); AIQ.saveOpts(o); render(); });
       const notes = LS().notes(o.q, o.a); const valid = LS().valid(o.q, o.a);
       opts.append(
-        ...(ui && ui.noSelection ? [h('div', { class: 'qz-note warn', text: '⚠ لم يتم اختيار أي كلمة: سيتم الاختبار في جميع الكلمات المعروضة (' + rows.length + ')' + (rows.length > DEFAULTS.maxItems ? ' حتى الحد الأقصى للمحادثة وهو ' + DEFAULTS.maxItems + ' عنصر' : '') + '. لاختبار كلمات معينة حدّدها أولًا بمربع التحديد.' })] : []),
+        ...(ui && ui.scope && MC.ScopePick ? [MC.ScopePick.widget(ui.scope, () => { rows = MC.ScopePick.rows(ui.scope); touched = true; render(); })] : []),
+        ...(ui && ui.noSelection && !touched ? [h('div', { class: 'qz-note warn', text: '⚠ لم يتم اختيار أي كلمة: سيتم الاختبار في جميع الكلمات المعروضة (' + rows.length + ')' + (rows.length > DEFAULTS.maxItems ? ' حتى الحد الأقصى للمحادثة وهو ' + DEFAULTS.maxItems + ' عنصر' : '') + '. لاختبار كلمات معينة حدّدها أولًا بمربع التحديد.' })] : []),
         h('div', { class: 'row nogrow', style: { justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' } }, h('b', { text: 'عدد العناصر المختارة: ' + rows.length + (rows.length > DEFAULTS.maxItems ? ' (سيُستخدم أول ' + DEFAULTS.maxItems + ')' : '') }), h('button', { class: 'btn sm', type: 'button', title: 'إرجاع كل الاختيارات للقيم الافتراضية', onclick: reset }, '↺ العودة للاختيارات الافتراضية')),
         sec('🎯 موضوع الأسئلة', h('div', { class: 'qz-chips' }, ...[['all', 'الجمل والكلمات'], ['words', 'الكلمات فقط']].map((p) => chip(p[1], o.focus === p[0], () => set({ focus: p[0] })))),
           h('div', { class: 'qz-note' }, o.focus === 'words' ? 'يستخرج الذكاء الاصطناعي الكلمات المهمة من الجمل ويسأل عنها وحدها، وإذا كان السجل كلمة أصلًا يسأل عنه مباشرة كما هو.' : 'يسأل عن الجمل والكلمات معًا كما وردت، حتى لو كانت اختياراتك كلها كلمات أو كلها جملًا.')),
@@ -6512,8 +6574,8 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     return MC.modal.hub({
       title: '🧪 الاختبارات والدرجات', active: tab || 'ai', className: 'qz-hub',
       tabs: [
-        { key: 'ai', label: 'اختبار AI', icon: 'sparkle', open: (api) => (mod('AIQ', 'open') ? rowsOr(api, (r) => MC.AIQ.open(r, { title: UI.scopeTitle(), noSelection: !S.sel.size })) : msg(api, 'وحدة اختبار AI غير متاحة')) },
-        { key: 'quiz', label: 'اختبار من التطبيق', icon: 'quiz', open: (api) => (mod('Quiz', 'open') ? rowsOr(api, (r) => MC.Quiz.open(r, { title: UI.scopeTitle(), noSelection: !S.sel.size })) : msg(api, 'وحدة الاختبارات غير متاحة')) },
+        { key: 'ai', label: 'اختبار AI', icon: 'sparkle', open: (api) => (mod('AIQ', 'open') ? rowsOr(api, (r) => MC.AIQ.open(r, { title: UI.scopeTitle(), noSelection: !S.sel.size, scope: !S.sel.size && MC.ScopePick ? MC.ScopePick.fromUI(S) : null })) : msg(api, 'وحدة اختبار AI غير متاحة')) },
+        { key: 'quiz', label: 'اختبار من التطبيق', icon: 'quiz', open: (api) => (mod('Quiz', 'open') ? rowsOr(api, (r) => MC.Quiz.open(r, { title: UI.scopeTitle(), noSelection: !S.sel.size, scope: !S.sel.size && MC.ScopePick ? MC.ScopePick.fromUI(S) : null })) : msg(api, 'وحدة الاختبارات غير متاحة')) },
         { key: 'type', label: 'اختبار كتابة', icon: 'keyboard', open: buildTypingPane },
         { key: 'stats', label: 'الدرجات', icon: 'stats', open: (api) => (mod('Quiz', 'openStats') ? MC.Quiz.openStats() : msg(api, 'وحدة الدرجات غير متاحة')) },
       ],

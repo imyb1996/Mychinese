@@ -3181,7 +3181,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
         const nums = c2list.map((c) => Math.round(c.sort)); const lo = Math.min(...nums); const hi = Math.max(...nums);
         const mk = (key, ph) => { const i = h('input', { class: 'inp ui-ms-n', type: 'number', inputmode: 'numeric', min: String(lo), max: String(hi), placeholder: ph, 'aria-label': ph }); i.value = st['_' + key] || ''; i.addEventListener('input', () => { st['_' + key] = i.value; }); return i; };
         const fi = mk('from', String(lo)); const ti = mk('to', String(hi));
-        const apply = () => { const ids = MC.c2Range(st.c1, st._from, st._to); if (!ids.length) { MC.toast('لا توجد مجموعة فرعية بهذه الأرقام (من ' + lo + ' إلى ' + hi + ')', 'err'); return; } st.pop = false; set(ids); };
+        const apply = () => { const ids = MC.c2Range(st.c1, st._from, st._to); if (!ids.length) { MC.toast('لا توجد مجموعة فرعية بهذه الأرقام (من ' + lo + ' إلى ' + hi + ')', 'err'); return; } set(ids); };   // stays open until the button is pressed again
         [fi, ti].forEach((i) => i.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); apply(); } }));
         if (list.length) pop.appendChild(h('div', { class: 'ui-ms-rng' }, h('span', { class: 'ui-dim', text: 'اختيار من درس' }), fi, h('span', { class: 'ui-dim', text: 'إلى درس' }), ti, h('button', { class: 'btn sm pri', type: 'button', onclick: apply }, 'تحديد')));
         list.forEach((x) => {
@@ -6515,7 +6515,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       const apply = () => {
         const ids = MC.c2Range(o.ctx, rng.from, rng.to);
         if (!ids.length) { MC.toast('لا توجد مجموعة فرعية بهذه الأرقام (من ' + lo + ' إلى ' + hi + ')', 'err'); return; }
-        NV.tab = ''; NV.pop = false; NV.popDirty = false; S.c2 = ids; S.c1 = String(o.ctx); S.limit = STEP; render(); scrollListTop();
+        S.c2 = ids; S.c1 = String(o.ctx); S.limit = STEP; NV.popDirty = true; render(); scrollListTop();   // the lesson list stays open: it closes only by pressing the sub-group button again
         MC.toast('تم تحديد ' + ids.length + ' مجموعة فرعية', 'ok');
       };
       [fromI, toI].forEach((i) => i.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); apply(); } }));
@@ -6898,7 +6898,11 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     const cu = nav.cur || {}; NV.cur = { c1: cu.c1 != null && Number.isFinite(+cu.c1) ? +cu.c1 : null, c2: cu.c2 != null && Number.isFinite(+cu.c2) ? +cu.c2 : null };   // the lesson that was on screen
     g.addEventListener('scroll', onScroll, { passive: true });
     document.addEventListener('click', (e) => { if (S.focusId != null && !isPhone() && e.target.closest && e.target.closest('main') && !e.target.closest('.ui-it, .ui-cd')) clearTapState(); if ((S.openId != null || S.focusId != null) && isPhone() && !(e.target.closest && e.target.closest('.ui-it, .ui-cd'))) clearTapState(); });   // phones: a tap outside the words hides the buttons / focus
-    document.addEventListener('click', () => { if (NV.pop) closePop(); });
+    document.addEventListener('click', (e) => {
+      const onWord = !!(e.target && e.target.closest && e.target.closest('.ui-it, .ui-cd'));
+      if (NV.pop) closePop();
+      if (onWord && NV.tab === 'c2') { NV.tab = ''; renderNav(); }   // the lesson buttons stay until the sub-group button is pressed again or a word is clicked
+    });
     buildShell(); renderBanner(); render();
     MC.on('data', () => { const ids = new Set(MC.data.items.map((i) => i.id)); S.sel.forEach((id) => { if (!ids.has(id)) S.sel.delete(id); }); renderBanner(); render(); });
     MC.on('settings', (p) => { if (/^(hidden|view|grouped|showSort)/.test(p)) render(); });

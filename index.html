@@ -3627,6 +3627,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       const nChips = [2, 3, 5, 10, 20, 50, 0].map((n) => chip(n === 0 ? 'الكل' : String(n), cfg.count === n, () => { cfg.count = n; renderSetup(); }));
       const mChips = MODES.map((k) => chip(MODE_LABEL[k] + (k === 'untested' ? ' (' + untested + ')' : ''), cfg.mode === k, () => { cfg.mode = k; renderSetup(); }));
 
+      if (opts.noSelection) body.appendChild(h('div', { class: 'qz-note warn', text: '⚠ لم يتم اختيار أي كلمة: سيتم الاختبار في جميع الكلمات المعروضة (' + rows.length + ') ويُختار منها عدد الأسئلة المحدد أدناه. لاختبار كلمات معينة حدّدها أولًا بمربع التحديد.' }));
       body.appendChild(h('div', { class: 'qz-sum' }, h('b', { text: String(rows.length) }), ' عنصرًا مُحددًا',
         nSent ? h('span', { class: 'qz-dim', text: ' (' + (rows.length - nSent) + ' كلمة، ' + nSent + ' جملة)' }) : null));
       body.appendChild(sec('❓ لغة السؤال', lw.q, h('span', { class: 'qz-dim', text: 'يمكن اختيار أكثر من لغة' })));
@@ -6510,7 +6511,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       title: '🧪 الاختبارات والدرجات', active: tab || 'ai', className: 'qz-hub',
       tabs: [
         { key: 'ai', label: 'اختبار AI', icon: 'sparkle', open: (api) => (mod('AIQ', 'open') ? rowsOr(api, (r) => MC.AIQ.open(r, { title: UI.scopeTitle(), noSelection: !S.sel.size })) : msg(api, 'وحدة اختبار AI غير متاحة')) },
-        { key: 'quiz', label: 'اختبار من التطبيق', icon: 'quiz', open: (api) => (mod('Quiz', 'open') ? rowsOr(api, (r) => MC.Quiz.open(r, { title: UI.scopeTitle() })) : msg(api, 'وحدة الاختبارات غير متاحة')) },
+        { key: 'quiz', label: 'اختبار من التطبيق', icon: 'quiz', open: (api) => (mod('Quiz', 'open') ? rowsOr(api, (r) => MC.Quiz.open(r, { title: UI.scopeTitle(), noSelection: !S.sel.size })) : msg(api, 'وحدة الاختبارات غير متاحة')) },
         { key: 'type', label: 'اختبار كتابة', icon: 'keyboard', open: buildTypingPane },
         { key: 'stats', label: 'الدرجات', icon: 'stats', open: (api) => (mod('Quiz', 'openStats') ? MC.Quiz.openStats() : msg(api, 'وحدة الدرجات غير متاحة')) },
       ],

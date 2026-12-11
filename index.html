@@ -5826,6 +5826,8 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     const clsBtn = btn('layers', 'إدارة المجموعات', () => UI.openClassManager(S.group), '', 'إدارة المجموعات: إضافة وترتيب وتعديل وحذف المجموعات الرئيسية والفرعية');
     const srcMgrBtn = btn('folder', 'إدارة المصادر', () => UI.openSourceManager(), '', 'إدارة المصادر: إضافة وترتيب وتعديل وحذف وإخفاء/إظهار المصادر');
     const dataBtn = btn('data', 'البيانات', () => UI.openData());
+    // «تعديل»: opens the edit window of the ONE ticked word (or the word that was last clicked). Double-click on a word does the same.
+    const editBtn = btn('edit', 'تعديل', () => UI.editSelected(), '', 'تعديل الكلمة المحددة (أو انقر على الكلمة نقرًا مزدوجًا)');
     const refreshBtn = btn('refresh', 'تحديث', () => UI.refreshData(), '', 'تحديث البيانات من الشيت (تعديلات الأجهزة الأخرى) دون إعادة تحميل الصفحة'); refreshBtn.dataset.refresh = '1';
     el.tbar = h('div', { class: 'ui-row ui-rtype', hidden: true });   // direct typing test bar
     el.nav = h('div', { class: 'ui-nav' });   // lesson navigator: level / main group / sub-group buttons (see renderNav)
@@ -5849,7 +5851,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     const top = h('header', { class: 'ui-top' },
       h('div', { class: 'ui-row ui-r1' }, cluster('ui-c-brand', h('div', { class: 'ui-brand' }, h('div', { class: 'logo', text: '字' }), h('span', { class: 't', text: 'قاموس الصينية' })))),
       (el.pin = h('div', { class: 'ui-pin' }, (el.srcRow = h('div', { class: 'ui-row ui-rsrc' })), h('div', { class: 'ui-row ui-rnav' }, el.nav), h('div', { class: 'ui-row ui-rsearch' }, cluster('ui-c-search', h('div', { class: 'ui-search' }, el.search, el.clear), el.scope)))),
-      h('div', { class: 'ui-row ui-r2' }, cluster('', addBtn, bulkBtn), sepEl(), cluster('', printBtn), sepEl(), cluster('', quizBtn, aiBtn, el.typeBtn, statsBtn), sepEl(), cluster('', setBtn, clsBtn, srcMgrBtn, dataBtn, refreshBtn)),
+      h('div', { class: 'ui-row ui-r2' }, cluster('', addBtn, bulkBtn, editBtn), sepEl(), cluster('', printBtn), sepEl(), cluster('', quizBtn, aiBtn, el.typeBtn, statsBtn), sepEl(), cluster('', setBtn, clsBtn, srcMgrBtn, dataBtn, refreshBtn)),
       h('div', { class: 'ui-row ui-r3' }, cluster('ui-c-view', el.dup, el.hid, el.langs, el.fnt, el.view, el.grp), sepEl(), cluster('ui-c-info', el.info)));
     el.top = top;
     el.list = h('main', { class: 'ui-list', id: 'list' });
@@ -5862,6 +5864,13 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     g.addEventListener('resize', syncTypeBarHeight);
     // delegated events for the list
     el.list.addEventListener('click', onListClick);
+    el.list.addEventListener('dblclick', (e) => {   // double-click a word -> edit it (not on the buttons / tick boxes / links, not inside a typing test)
+      if (e.target.closest('[data-act], a, label, input, button, select, textarea') || (T && T.ids)) return;
+      const row = e.target.closest('.ui-it, .ui-cd'); if (!row || row.classList.contains('tp-row')) return;
+      const id = +row.dataset.id; if (!MC.getItem(id)) return;
+      if (g.getSelection) { try { g.getSelection().removeAllRanges(); } catch (e2) { /* ignore */ } }
+      UI.openItemDialog({ mode: 'edit', id });
+    });
     lpSetup();
     el.list.addEventListener('input', (e) => { const t = e.target; if (T && t.matches && t.matches('input.tp-in')) { T.answers[+t.dataset.id] = t.value; updateTypeCount(); } });
     el.list.addEventListener('keydown', (e) => {   // Enter in an answer box → the next box
@@ -5944,6 +5953,12 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     else if (act === 'gear') { if (S.gear.has(id)) S.gear.delete(id); else S.gear.add(id); if (row) row.classList.toggle('gear-on', S.gear.has(id)); }
     else if (act === 'addc2') UI.openItemDialog({ mode: 'add', c2: +b.dataset.c2 });
   }
+  UI.editSelected = () => {
+    if (S.sel.size > 1) return MC.toast('حدّد كلمة واحدة فقط للتعديل (محدّد ' + S.sel.size + ')', 'err');
+    const id = S.sel.size === 1 ? Array.from(S.sel)[0] : S.focusId;
+    if (id == null || !MC.getItem(id)) return MC.toast('حدّد الكلمة بالمربع الذي بجانبها ثم اضغط «تعديل»، أو انقر عليها نقرًا مزدوجًا', 'err');
+    UI.openItemDialog({ mode: 'edit', id });
+  };
   UI.deleteOne = async (id) => {
     const it = MC.getItem(id); if (!it) return;
     if (await MC.confirm('حذف «' + (it.zh || it.ar || it.en) + '» نهائيًا؟\nسيُعاد ترقيم باقي عناصر المجموعة الفرعية.', { danger: true, okLabel: 'حذف' })) { S.sel.delete(id); MC.deleteItem(id); MC.toast('تم الحذف', 'ok'); }

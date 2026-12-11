@@ -3015,18 +3015,41 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     const c1ok = st.c1 === '' || c1list.some((c) => +c.c1 === +st.c1);
     if (!c1ok) { st.c1 = ''; st.c2 = []; }
     const c2list = st.c1 !== '' ? MC.class2Of(st.c1) : [];
-    const multi = st.c2.length > 1 ? [['multi', 'المختارة من الشاشة (' + st.c2.length + ')']] : [];
-    const c2val = st.c2.length === 1 ? st.c2[0] : st.c2.length > 1 ? 'multi' : '';
+    // sub-groups: the same «multi-select» list as on the main screen (select all / clear, from lesson … to lesson …, a check box per lesson)
+    const subPicker = () => {
+      const wrap = h('div', { class: 'sp-f' }, h('span', { class: 'qz-dim', text: 'المجموعة الفرعية' }));
+      if (st.c1 === '') { wrap.appendChild(h('button', { class: 'btn', type: 'button', disabled: true }, 'اختر مجموعة رئيسية أولًا')); return wrap; }
+      const on = new Set(st.c2.map(String)); const list = c2list.map((c) => ({ v: c.c2, t: pad2(c.sort) + '_' + c.name }));
+      const set = (ids) => { st.c2 = ids; st.from = st.to = ''; done(); };
+      const btn = h('button', { class: 'ui-gchip ui-multi' + (st.pop || st.c2.length ? ' on' : ''), type: 'button', 'aria-expanded': st.pop ? 'true' : 'false',
+        onclick: (e) => { e.stopPropagation(); st.pop = !st.pop; done(); } }, MC.ico('check'), 'اختيار متعدد' + (st.c2.length ? ' (' + st.c2.length + ')' : ' (الكل)') + ' ▾');
+      const box = h('div', { class: 'ui-ms' }, btn);
+      if (st.pop) {
+        const pop = h('div', { class: 'ui-ms-pop', onclick: (e) => e.stopPropagation() });
+        pop.appendChild(h('div', { class: 'ui-ms-head' },
+          h('button', { class: 'btn sm', type: 'button', onclick: () => set(list.map((x) => x.v)) }, 'تحديد الكل'),
+          h('button', { class: 'btn sm', type: 'button', onclick: () => set([]) }, 'مسح التحديد')));
+        const nums = c2list.map((c) => Math.round(c.sort)); const lo = Math.min(...nums); const hi = Math.max(...nums);
+        const mk = (key, ph) => { const i = h('input', { class: 'inp ui-ms-n', type: 'number', inputmode: 'numeric', min: String(lo), max: String(hi), placeholder: ph, 'aria-label': ph }); i.value = st['_' + key] || ''; i.addEventListener('input', () => { st['_' + key] = i.value; }); return i; };
+        const fi = mk('from', String(lo)); const ti = mk('to', String(hi));
+        const apply = () => { const ids = MC.c2Range(st.c1, st._from, st._to); if (!ids.length) { MC.toast('لا توجد مجموعة فرعية بهذه الأرقام (من ' + lo + ' إلى ' + hi + ')', 'err'); return; } st.pop = false; set(ids); };
+        [fi, ti].forEach((i) => i.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); apply(); } }));
+        if (list.length) pop.appendChild(h('div', { class: 'ui-ms-rng' }, h('span', { class: 'ui-dim', text: 'اختيار من درس' }), fi, h('span', { class: 'ui-dim', text: 'إلى درس' }), ti, h('button', { class: 'btn sm pri', type: 'button', onclick: apply }, 'تحديد')));
+        list.forEach((x) => {
+          const cb = h('input', { type: 'checkbox' }); cb.checked = on.has(String(x.v));
+          cb.addEventListener('change', () => set(list.filter((y) => (String(y.v) === String(x.v) ? cb.checked : on.has(String(y.v)))).map((y) => y.v)));
+          pop.appendChild(h('label', { class: 'ui-ms-it' }, cb, h('span', { text: x.t })));
+        });
+        box.appendChild(pop);
+      }
+      wrap.appendChild(box); return wrap;
+    };
     const el = h('div', { class: 'sp-box' },
       h('div', { class: 'sp-grid' },
-        sel('المصدر', [['all', 'الكل']].concat(MC.groupsVisible().map((x) => [x.group, x.label_ar || x.group])), st.group, (v) => { st.group = v; st.level = ''; st.c1 = ''; st.c2 = []; st.from = st.to = ''; done(); }),
+        sel('المصدر', [['all', 'الكل']].concat(MC.groupsVisible().map((x) => [x.group, x.label_ar || x.group])), st.group, (v) => { st.group = v; st.level = ''; st.c1 = ''; st.c2 = []; st.pop = false; done(); }),
         sel('المستوى', [['', 'الكل']].concat(SP.levels(st).map((n) => [n, 'مستوى ' + n])), st.level, (v) => { st.level = v === '' ? '' : +v; st.c1 = ''; st.c2 = []; st.from = st.to = ''; done(); }),
         sel('المجموعة الرئيسية', [['', 'الكل']].concat(c1list.map((c) => [c.c1, pad2(c.sort) + '_' + c.name])), st.c1, (v) => { st.c1 = v === '' ? '' : +v; st.c2 = []; st.from = st.to = ''; done(); }),
-        sel('المجموعة الفرعية', [['', st.c1 === '' ? 'اختر مجموعة رئيسية أولًا' : 'الكل']].concat(multi, c2list.map((c) => [c.c2, pad2(c.sort) + '_' + c.name])), c2val, (v) => { if (v === 'multi') return; st.c2 = v === '' ? [] : [+v]; if (v !== '') st.from = st.to = ''; done(); })),
-      st.c1 !== '' && st.c2.length <= 1 && !(st.c2.length === 1) ? h('div', { class: 'sp-rng' }, h('span', { class: 'qz-dim', text: 'من درس رقم' }),
-        h('input', { class: 'inp', type: 'number', min: '0', value: st.from === '' ? '' : String(st.from), onchange: (e) => { st.from = num(e.target.value); done(); } }),
-        h('span', { class: 'qz-dim', text: 'إلى رقم' }),
-        h('input', { class: 'inp', type: 'number', min: '0', value: st.to === '' ? '' : String(st.to), onchange: (e) => { st.to = num(e.target.value); done(); } })) : null);
+        subPicker()));
     return el;
   };
 })(typeof window !== 'undefined' ? window : globalThis);

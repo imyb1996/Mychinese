@@ -472,6 +472,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .ui-colorinp { width: 54px; height: 38px; padding: 2px; border: 1px solid var(--bd); border-radius: 8px; background: var(--sf); cursor: pointer; }
 
+/* desktop: the word highlighted by a single click */
+@media (min-width: 721px) { .ui-it.focus { background: var(--bll); box-shadow: inset 0 0 0 2px var(--bl); } .ui-cd.focus { background: var(--bll); outline: 2px solid var(--bl); } }
+
 /* ===== quiz.css ===== */
 /* ============================================================
    quiz.css — quiz wizard + scores statistics. All classes prefixed qz-.
@@ -5826,6 +5829,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     const clsBtn = btn('layers', 'إدارة المجموعات', () => UI.openClassManager(S.group), '', 'إدارة المجموعات: إضافة وترتيب وتعديل وحذف المجموعات الرئيسية والفرعية');
     const srcMgrBtn = btn('folder', 'إدارة المصادر', () => UI.openSourceManager(), '', 'إدارة المصادر: إضافة وترتيب وتعديل وحذف وإخفاء/إظهار المصادر');
     const dataBtn = btn('data', 'البيانات', () => UI.openData());
+    const delBtn = btn('del', 'حذف', () => UI.deleteChosen(), 'dng', 'حذف الكلمة المميّزة أو الكلمات المحدّدة بالمربع (مع تأكيد)');
     // «تعديل»: opens the edit window of the ONE ticked word (or the word that was last clicked). Double-click on a word does the same.
     const editBtn = btn('edit', 'تعديل', () => UI.editSelected(), '', 'تعديل الكلمة المحددة (أو انقر على الكلمة نقرًا مزدوجًا)');
     const refreshBtn = btn('refresh', 'تحديث', () => UI.refreshData(), '', 'تحديث البيانات من الشيت (تعديلات الأجهزة الأخرى) دون إعادة تحميل الصفحة'); refreshBtn.dataset.refresh = '1';
@@ -5851,7 +5855,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     const top = h('header', { class: 'ui-top' },
       h('div', { class: 'ui-row ui-r1' }, cluster('ui-c-brand', h('div', { class: 'ui-brand' }, h('div', { class: 'logo', text: '字' }), h('span', { class: 't', text: 'قاموس الصينية' })))),
       (el.pin = h('div', { class: 'ui-pin' }, (el.srcRow = h('div', { class: 'ui-row ui-rsrc' })), h('div', { class: 'ui-row ui-rnav' }, el.nav), h('div', { class: 'ui-row ui-rsearch' }, cluster('ui-c-search', h('div', { class: 'ui-search' }, el.search, el.clear), el.scope)))),
-      h('div', { class: 'ui-row ui-r2' }, cluster('', addBtn, bulkBtn, editBtn), sepEl(), cluster('', printBtn), sepEl(), cluster('', quizBtn, aiBtn, el.typeBtn, statsBtn), sepEl(), cluster('', setBtn, clsBtn, srcMgrBtn, dataBtn, refreshBtn)),
+      h('div', { class: 'ui-row ui-r2' }, cluster('', addBtn, bulkBtn, editBtn, delBtn), sepEl(), cluster('', printBtn), sepEl(), cluster('', quizBtn, aiBtn, el.typeBtn, statsBtn), sepEl(), cluster('', setBtn, clsBtn, srcMgrBtn, dataBtn, refreshBtn)),
       h('div', { class: 'ui-row ui-r3' }, cluster('ui-c-view', el.dup, el.hid, el.langs, el.fnt, el.view, el.grp), sepEl(), cluster('ui-c-info', el.info)));
     el.top = top;
     el.list = h('main', { class: 'ui-list', id: 'list' });
@@ -5940,6 +5944,9 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       const row = e.target.closest('.ui-it, .ui-cd');
       if (row) { const id = +row.dataset.id; const it = MC.canSpeak() ? MC.getItem(id) : null; speakItem(it, false); if (S.openId != null && S.openId !== id) closeActs(); focusRow(row); return; }
     }
+    if (!isPhone() && !(T && T.ids) && !e.target.closest('[data-act], a, label, input, button, select, textarea')) {   // desktop: one click on a word (anywhere except the tick box / buttons) highlights it, without ticking it
+      const hr = e.target.closest('.ui-it, .ui-cd'); if (hr && !hr.classList.contains('tp-row')) { focusRow(hr); return; }
+    }
     const b = e.target.closest('[data-act]'); if (!b || b.matches('input')) return;
     const row = b.closest('[data-id]'); const id = row ? +row.dataset.id : null; const act = b.dataset.act;
     if (act === 'edit') UI.openItemDialog({ mode: 'edit', id });
@@ -5956,8 +5963,14 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   UI.editSelected = () => {
     if (S.sel.size > 1) return MC.toast('حدّد كلمة واحدة فقط للتعديل (محدّد ' + S.sel.size + ')', 'err');
     const id = S.sel.size === 1 ? Array.from(S.sel)[0] : S.focusId;
-    if (id == null || !MC.getItem(id)) return MC.toast('حدّد الكلمة بالمربع الذي بجانبها ثم اضغط «تعديل»، أو انقر عليها نقرًا مزدوجًا', 'err');
+    if (id == null || !MC.getItem(id)) return MC.toast('انقر على الكلمة لتمييزها (أو حدّدها بالمربع) ثم اضغط «تعديل»، أو انقر عليها نقرًا مزدوجًا', 'err');
     UI.openItemDialog({ mode: 'edit', id });
+  };
+  // «حذف»: the ticked words (asks first) or, when none is ticked, the highlighted word
+  UI.deleteChosen = () => {
+    if (S.sel.size) return deleteSelected();
+    if (S.focusId == null || !MC.getItem(S.focusId)) return MC.toast('انقر على الكلمة لتمييزها (أو حدّدها بالمربع) ثم اضغط «حذف»', 'err');
+    return UI.deleteOne(S.focusId);
   };
   UI.deleteOne = async (id) => {
     const it = MC.getItem(id); if (!it) return;
@@ -6446,7 +6459,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     S.level = ''; S.c2 = Array.isArray(nav.c2) ? nav.c2.map(Number).filter(Number.isFinite) : []; S.c1 = S.c2.length && nav.c1 ? String(nav.c1) : '';   // only the multi-select filter is restored as a filter
     const cu = nav.cur || {}; NV.cur = { c1: cu.c1 != null && Number.isFinite(+cu.c1) ? +cu.c1 : null, c2: cu.c2 != null && Number.isFinite(+cu.c2) ? +cu.c2 : null };   // the lesson that was on screen
     g.addEventListener('scroll', onScroll, { passive: true });
-    document.addEventListener('click', (e) => { if ((S.openId != null || S.focusId != null) && isPhone() && !(e.target.closest && e.target.closest('.ui-it, .ui-cd'))) clearTapState(); });   // phones: a tap outside the words hides the buttons / focus
+    document.addEventListener('click', (e) => { if (S.focusId != null && !isPhone() && e.target.closest && e.target.closest('main') && !e.target.closest('.ui-it, .ui-cd')) clearTapState(); if ((S.openId != null || S.focusId != null) && isPhone() && !(e.target.closest && e.target.closest('.ui-it, .ui-cd'))) clearTapState(); });   // phones: a tap outside the words hides the buttons / focus
     document.addEventListener('click', () => { if (NV.pop) closePop(); });
     buildShell(); renderBanner(); render();
     MC.on('data', () => { const ids = new Set(MC.data.items.map((i) => i.id)); S.sel.forEach((id) => { if (!ids.has(id)) S.sel.delete(id); }); renderBanner(); render(); });

@@ -3041,6 +3041,16 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
           pop.appendChild(h('label', { class: 'ui-ms-it' }, cb, h('span', { text: x.t })));
         });
         box.appendChild(pop);
+        // the window body clips / stacks over an absolute list: show it fixed, above everything, placed under the button
+        pop.style.position = 'fixed'; pop.style.zIndex = '100000';
+        const place = () => {
+          const r = btn.getBoundingClientRect(); const W = g.document.documentElement.clientWidth; const H = g.innerHeight;
+          const w = Math.min(pop.offsetWidth || 280, W - 12); let left = r.right - w; if (left < 6) left = 6; if (left + w > W - 6) left = W - 6 - w;
+          let top = r.bottom + 4; const room = H - top - 8;
+          if (room < 180 && r.top > room) { pop.style.maxHeight = Math.max(160, r.top - 12) + 'px'; top = Math.max(6, r.top - 4 - Math.min(pop.offsetHeight, r.top - 12)); } else pop.style.maxHeight = Math.max(160, room) + 'px';
+          pop.style.left = left + 'px'; pop.style.top = top + 'px'; pop.style.insetInlineStart = 'auto';
+        };
+        g.requestAnimationFrame(place);
       }
       wrap.appendChild(box); return wrap;
     };

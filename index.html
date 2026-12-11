@@ -2997,6 +2997,18 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   const num = (v) => (v === '' || v == null || !Number.isFinite(+v) ? '' : Math.round(+v));
 
   SP.fromUI = (S) => ({ group: S.group || 'all', level: '', c1: S.c2 && S.c2.length && S.c1 ? +S.c1 : '', c2: (S.c2 || []).slice(), from: '', to: '', kind: S.kind || '', hidden: S.hiddenMode });
+  // The last choice is remembered (shared by both quiz windows). It is used again only while the main screen's own selection is unchanged:
+  // `sig` = the main screen's selection when it was saved; a different selection outside means «start again from the outside».
+  const KEY = 'mc.qscope.v1'; const FIELDS = ['group', 'level', 'c1', 'c2', 'from', 'to'];
+  const sigOf = (st) => JSON.stringify([st.group, st.level, st.c1, st.c2, st.kind, st.hidden]);
+  SP.sigOf = sigOf;
+  SP.start = (outside, sig) => {
+    outside.sig = sig || sigOf(outside);
+    let sv = null; try { sv = MC.store.get(KEY, null); } catch (e) { sv = null; }
+    if (sv && sv.sig === outside.sig && sv.st) { const st = Object.assign({}, outside, sv.st); st.sig = outside.sig; return st; }
+    return outside;
+  };
+  SP.save = (st) => { try { const o = {}; FIELDS.forEach((k) => { o[k] = st[k]; }); MC.store.set(KEY, { sig: st.sig, st: o }); } catch (e) { /* storage unavailable */ } };
   SP.rows = (st) => {
     let c2 = st.c2 || [];
     if (st.c1 !== '' && !c2.length && (num(st.from) !== '' || num(st.to) !== '')) { c2 = MC.c2Range(st.c1, st.from, st.to); if (!c2.length) return []; }
@@ -3010,7 +3022,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     const h = MC.h;
     const sel = (label, opts, value, fn) => h('label', { class: 'sp-f' }, h('span', { class: 'qz-dim', text: label }),
       h('select', { class: 'inp', onchange: (e) => fn(e.target.value) }, ...opts.map((o) => h('option', { value: String(o[0]), selected: String(o[0]) === String(value) ? true : null }, o[1]))));
-    const done = () => onChange();
+    const done = () => { SP.save(st); onChange(); };
     const c1list = SP.c1s(st);
     const c1ok = st.c1 === '' || c1list.some((c) => +c.c1 === +st.c1);
     if (!c1ok) { st.c1 = ''; st.c2 = []; }
@@ -6058,12 +6070,12 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   UI.scopeRows = () => (S.sel.size ? MC.query({ ids: Array.from(S.sel) }) : S.views);
   // starting point of the quiz pickers = what the main screen shows: the source, and the filtered lessons, or else the lesson on screen (level / main group / sub-group)
   UI.scopeState = () => {
-    const st = MC.ScopePick.fromUI(S);
+    const st = MC.ScopePick.fromUI(S); const sig = MC.ScopePick.sigOf(st);   // the signature ignores the scroll position: only an explicit change outside resets the remembered choice
     if (!S.c2.length && NV.cur.c1 != null && MC.getClass1(NV.cur.c1)) {
       st.c1 = +NV.cur.c1; const lv = clsLevel(st.c1); st.level = lv == null ? '' : lv;
       if (NV.cur.c2 != null && MC.getClass2(NV.cur.c2)) st.c2 = [+NV.cur.c2];
     }
-    return st;
+    return MC.ScopePick.start(st, sig);
   };
   UI.scopeTitle = () => (S.sel.size ? 'العناصر المحددة (' + S.sel.size + ')' : UI.title());
   const need = (mod, fn) => { if (!MC[mod] || !MC[mod][fn]) { MC.toast('الوحدة غير متاحة: ' + mod, 'err'); return false; } return true; };

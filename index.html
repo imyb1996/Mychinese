@@ -6721,12 +6721,12 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       const it = MC.getItem(id); const ok = it ? MC.Typing.check(T.lang, T.answers[id], it[T.lang]) : null; if (ok == null) return;   // empty answers are ignored
       T.res[id] = { ok }; if (ok && T.pts) pairs.push([id, T.pts, 1]); else if (ok) pairs.push([id, 0, 1]);                                                                       // wrong answers: corrected, no deduction
     });
-    T.phase = 'review'; renderTypeBar(); renderList();
+    keepPos(() => { T.phase = 'review'; renderTypeBar(); renderList(); });   // the same word stays at the same place on screen
     if (pairs.length && MC.Scores && MC.Scores.applyDeltas) MC.Scores.applyDeltas(pairs);
     MC.toast('صحيح ' + pairs.length + ' من ' + Object.keys(T.res).length + (pairs.length && T.pts ? ' — أُضيفت ' + (T.pts > 0 ? '+' : '') + fmtPts(T.pts) + ' لكل إجابة صحيحة' : ''), pairs.length ? 'ok' : '');
   }
   function restartTyping() { keepPos(() => { T.phase = 'answer'; T.answers = {}; T.res = {}; render(); renderTypeBar(); }); }
-  function endTyping() { T = null; render(); renderTypeBar(); }
+  function endTyping() { keepPos(() => { T = null; render(); renderTypeBar(); }); }   // back to the full list on the word where the user stood
   async function cancelTyping() {
     if (T && T.phase === 'answer' && typedCount() && !(await MC.confirm('إلغاء الاختبار؟ ستضيع الإجابات المكتوبة.', { danger: true, okLabel: 'إلغاء الاختبار' }))) return;
     endTyping();

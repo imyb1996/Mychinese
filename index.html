@@ -6291,7 +6291,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       h('button', { type: 'button', dataset: { v: 'cards' }, title: 'بطاقات', onclick: () => MC.setSetting('view', 'cards') }, MC.ico('grid'), ' بطاقات'));
     el.grp = h('button', { class: 'chip', type: 'button', title: 'عرض العناصر تحت عناوين المجموعات', onclick: () => MC.setSetting('grouped', !MC.settings.grouped) }, MC.ico('layers'), 'بالمجموعات');
     const ORD = { '': ['حسب التصنيف', 'العرض العادي حسب المجموعات (اضغط لعرض العناصر في قائمة واحدة بعكس ترتيب ملف البيانات: آخر صف أولًا)'], new: ['الأحدث أولًا', 'العناصر المعروضة (حسب المصدر والمجموعات المختارة) بعكس ترتيب ملف البيانات: آخر صف أولًا (اضغط للعودة للعرض حسب التصنيف)'] };
-    el.ord = h('button', { class: 'chip', type: 'button', onclick: () => { S.group = 'all'; S.c1 = ''; S.c2 = []; NV.cur = { c1: null, c2: null }; NV.chosen1 = false; NV.tab = ''; NV.pop = false; S.limit = STEP; MC.setSetting('group', 'all'); MC.setSetting('order', MC.settings.order ? '' : 'new'); g.scrollTo(0, 0); } });   // every click: the source goes back to «all»
+    el.ord = h('button', { class: 'chip', type: 'button', onclick: toggleOrder });   // every click: the source goes back to «all»; going back to the classified view returns to where the user stood
     el.ordSet = () => { const o = ORD[MC.settings.order ? 'new' : '']; el.ord.textContent = '⇅ ' + o[0]; el.ord.title = o[1]; el.ord.classList.toggle('on', !!MC.settings.order); };
     el.lvlWrap = h('div', { class: 'ui-lvl' });
     el.info = h('div', { class: 'ui-info' });
@@ -6546,6 +6546,27 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   }
   let navTm = 0;
   const onScroll = () => { updTop(); if (navTm) return; navTm = g.setTimeout(() => { navTm = 0; updateCur(); }, 70); };
+  // «newest first» on / off. Turning it on remembers the classified view (source, filters, lesson on screen, the word at the top and its place); turning it off puts it all back.
+  function toggleOrder() {
+    const turningOn = !MC.settings.order;
+    if (turningOn) {
+      let id = null; let top = 0; const rows = el.list ? el.list.querySelectorAll('.ui-it[data-id], .ui-cd[data-id]') : [];
+      for (let i = 0; i < rows.length; i++) { const r = rows[i].getBoundingClientRect(); if (r.bottom > stickyBottom()) { id = +rows[i].dataset.id; top = r.top; break; } }
+      NV.saved = { group: S.group, c1: S.c1, c2: S.c2.slice(), cur: Object.assign({}, NV.cur), chosen: NV.chosen1, id, top };
+      S.group = 'all'; S.c1 = ''; S.c2 = []; NV.cur = { c1: null, c2: null }; NV.chosen1 = false; NV.tab = ''; NV.pop = false; S.limit = STEP;
+      MC.setSetting('group', 'all'); MC.setSetting('order', 'new'); g.scrollTo(0, 0); return;
+    }
+    const sv = NV.saved; NV.saved = null; NV.tab = ''; NV.pop = false; S.limit = STEP;
+    if (sv && MC.getGroup(sv.group) !== undefined && (sv.group === 'all' || MC.getGroup(sv.group))) { S.group = sv.group; S.c1 = sv.c1; S.c2 = sv.c2; NV.cur = sv.cur; NV.chosen1 = sv.chosen; MC.setSetting('group', sv.group); } else { S.group = 'all'; S.c1 = ''; S.c2 = []; NV.cur = { c1: null, c2: null }; NV.chosen1 = false; MC.setSetting('group', 'all'); }
+    MC.setSetting('order', '');
+    if (sv && sv.id != null) {
+      const find = () => el.list.querySelector('[data-id="' + sv.id + '"]');
+      let node = find();
+      if (!node) { const bi = blocks.findIndex((b) => b.h.indexOf('data-id="' + sv.id + '"') >= 0); if (bi >= 0 && bi >= shown) { S.limit = bi + STEP; appendBlocks(S.limit); node = find(); } }
+      if (node) { g.scrollTo(0, Math.max(0, node.getBoundingClientRect().top + g.scrollY - sv.top)); updateCur(); return; }
+    }
+    g.scrollTo(0, 0);
+  }
   const pick = (kind, id) => {
     NV.pop = false;
     if (MC.settings.order) {   // «newest first» view: the buttons are FILTERS, only the chosen main group / sub-group stays on screen

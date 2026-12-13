@@ -535,6 +535,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .ui-totop { inset-inline-end: 170px; }
 @media print { .ui-pshort { display: none !important; } }
 
+/* kind icon (word / sentence) in front of list items */
+.ui-ki { flex: none; display: inline-flex; align-items: center; align-self: flex-start; margin-top: 3px; } .ui-ki .ic { width: 16px; height: 16px; }
+.ui-ki.k-word { color: #0f766e; } .ui-ki.k-sentence { color: #b45309; }
+.ui-cd-top .ui-ki { margin-top: 0; align-self: center; } .bk-c-ty .ui-ki { margin: 0 0 -3px; } .ui-ki-w { display: inline-flex; vertical-align: middle; }
+
 /* ===== quiz.css ===== */
 /* ============================================================
    quiz.css — quiz wizard + scores statistics. All classes prefixed qz-.
@@ -1628,6 +1633,8 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     print: '<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
     quiz: '<circle cx="12" cy="12" r="10"/><path d="M9 12l2 2 4-4"/>',
     stats: '<path d="M18 20V10M12 20V4M6 20v-6"/>',
+    word: '<path d="M5 6h14M12 6v13"/>',
+    sentence: '<path d="M4 7h16M4 12h16M4 17h10"/>',
     expand: '<path d="M7 9l5 5 5-5M7 4l5 5 5-5" transform="translate(0 6)"/>',
     collapse: '<path d="M7 15l5-5 5 5M7 20l5-5 5 5" transform="translate(0 -6)"/>',
     plan: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 15l2.5 2.5L16 13"/>',
@@ -1665,6 +1672,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   };
   // MC.icon('edit') -> SVG markup string; MC.ico('edit') -> <span> element (for MC.h children)
   MC.icon = (name, cls) => '<svg class="ic ic-' + name + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[name] || '') + '</svg>';
+  MC.kindIcon = (kind) => { const s = kind === 'sentence' ? 'sentence' : 'word'; return '<span class="ui-ki k-' + s + '" title="' + MC.typeLabel[s] + '" aria-label="' + MC.typeLabel[s] + '">' + MC.icon(s) + '</span>'; };
   MC.ico = (name, cls) => { const s = doc.createElement('span'); s.className = 'ico'; s.innerHTML = MC.icon(name, cls); return s; };
 
   /* ---------- toast ---------- */
@@ -4159,7 +4167,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       m.setTitle('📖 مراجعة الأخطاء');
       const body = m.body; clear(body);
       body.appendChild(h('div', { class: 'qz-rv-list' }, sum.mistakes.map((q) => h('div', { class: 'qz-rv' },
-        h('div', { class: 'qz-rv-h' }, h('span', { class: 'qz-dim', text: dirLabel(q) }), scoreBadge(MC.Scores.get(q.id))),
+        h('div', { class: 'qz-rv-h' }, h('span', { class: 'ui-ki-w', html: MC.kindIcon(q.kind) }), h('span', { class: 'qz-dim', text: dirLabel(q) }), scoreBadge(MC.Scores.get(q.id))),
         h('div', { class: 'qz-rv-q' }, slotView(q.qSlot || q.q, q.item), speakBtn(q.item.zh)),
         h('div', { class: 'qz-right' }, 'الإجابة الصحيحة: ', slotView(q.aSlot || q.a, q.item, 'qz-b')),
         q.type === 'write' && q.input ? h('div', { class: 'qz-typed' }, 'كتبت: ', h('span', { dir: 'auto', text: q.input })) : null,
@@ -5588,7 +5596,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       box.appendChild(h('div', { class: 'bk-sec-h' }, h('b', { text: '📚 الموجود الآن في «' + pad2(c.sort) + '_' + c.name + '» (' + list.length + ' عنصر)' }),
         h('span', { class: 'hint', text: 'للاطلاع فقط — عند الحفظ سيسألك التطبيق: إضافة العناصر الجديدة أم استبدال هذه.' })));
       if (!list.length) { box.appendChild(h('div', { class: 'hint', text: 'المجموعة فارغة.' })); return; }
-      const rows = list.slice(0, CAP).map((it, i) => '<tr' + (MC.isHidden(it.id) ? ' class="bk-off"' : '') + '><td class="bk-c-n">' + (i + 1) + '</td>' + COLS.map((k) => '<td class="bk-c bk-' + k.k + '">' + esc(it[k.k]) + '</td>').join('') + '<td class="bk-c-ty">' + (MC.typeLabel[MC.view(it).kind] || '') + '</td></tr>').join('');
+      const rows = list.slice(0, CAP).map((it, i) => '<tr' + (MC.isHidden(it.id) ? ' class="bk-off"' : '') + '><td class="bk-c-n">' + (i + 1) + '</td>' + COLS.map((k) => '<td class="bk-c bk-' + k.k + '">' + esc(it[k.k]) + '</td>').join('') + '<td class="bk-c-ty">' + MC.kindIcon(MC.view(it).kind) + ' ' + (MC.typeLabel[MC.view(it).kind] || '') + '</td></tr>').join('');
       box.appendChild(h('div', { class: 'bk-tblwrap scroll-y bk-extwrap', html: '<table class="tbl bk-tbl"><thead><tr><th class="bk-c-n">#</th>' + COLS.map((k) => '<th>' + k.t + '</th>').join('') + '<th>النوع</th></tr></thead><tbody>' + rows + '</tbody></table>' }));
       if (list.length > CAP) box.appendChild(h('div', { class: 'hint', text: 'تُعرض أول ' + CAP + ' من ' + list.length + '.' }));
     }
@@ -5745,7 +5753,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     function rowHtml(x, i) {
       return '<tr data-i="' + i + '"' + (x.inc ? '' : ' class="bk-off"') + '><td class="bk-c-chk"><input type="checkbox" data-act="inc"' + (x.inc ? ' checked' : '') + '></td>'
         + '<td class="bk-c-n">' + (i + 1) + '</td><td class="bk-c-st">' + statusHtml(S.an[i]) + '</td>'
-        + COLS.map((c) => '<td class="bk-c bk-' + c.k + '" data-k="' + c.k + '">' + esc(x[c.k]) + '</td>').join('') + '<td class="bk-c-ty">' + (MC.typeLabel[S.type] || '') + '</td></tr>';
+        + COLS.map((c) => '<td class="bk-c bk-' + c.k + '" data-k="' + c.k + '">' + esc(x[c.k]) + '</td>').join('') + '<td class="bk-c-ty">' + MC.kindIcon(S.type) + ' ' + (MC.typeLabel[S.type] || '') + '</td></tr>';
     }
     function renderTable() {
       S.an = analyze(S.items, curC2());
@@ -7133,8 +7141,8 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     const no = (MC.settings.showSort ? '<span class="ui-no">' + Math.round(v.sort) + '</span>' : '');
     const open = (S.openId === v.id ? ' open' : '') + (S.focusId === v.id ? ' focus' : '') + (S.gear.has(v.id) ? ' gear-on' : '');
     const gear = (MC.canSpeak() ? '<button class="ui-spk" data-act="speak" title="استماع" aria-label="استماع">' + MC.icon('speak') + '</button>' : '') + '<button class="ui-gear" data-act="gear" title="أزرار الكلمة" aria-label="أزرار الكلمة">' + MC.icon('gear') + '</button>';
-    if (cards) return '<div class="ui-cd' + (sel ? ' sel' : '') + open + '" data-id="' + v.id + '" data-c1="' + v.c1 + '" data-c2="' + v.c2 + '" style="' + groupColors(v.group) + '"><div class="ui-cd-top">' + chk + no + '<span class="ui-sp"></span>' + tagsHTML(v) + gear + '</div>' + cells + actsHTML(v, reorder) + '</div>';
-    return '<div class="ui-it' + (sel ? ' sel' : '') + open + '" data-id="' + v.id + '" data-c1="' + v.c1 + '" data-c2="' + v.c2 + '" style="' + groupColors(v.group) + '">' + chk + no + '<div class="ui-cells">' + cells + '</div><div class="ui-meta">' + tagsHTML(v) + '</div>' + actsHTML(v, reorder) + gear + '</div>';
+    if (cards) return '<div class="ui-cd' + (sel ? ' sel' : '') + open + '" data-id="' + v.id + '" data-c1="' + v.c1 + '" data-c2="' + v.c2 + '" style="' + groupColors(v.group) + '"><div class="ui-cd-top">' + chk + no + MC.kindIcon(v.kind) + '<span class="ui-sp"></span>' + tagsHTML(v) + gear + '</div>' + cells + actsHTML(v, reorder) + '</div>';
+    return '<div class="ui-it' + (sel ? ' sel' : '') + open + '" data-id="' + v.id + '" data-c1="' + v.c1 + '" data-c2="' + v.c2 + '" style="' + groupColors(v.group) + '">' + chk + no + MC.kindIcon(v.kind) + '<div class="ui-cells">' + cells + '</div><div class="ui-meta">' + tagsHTML(v) + '</div>' + actsHTML(v, reorder) + gear + '</div>';
   }
   /* ---------- direct typing test ----------
      setup (choose the language to type, the languages to show) → answering (a text box replaces the hidden language on every word)
@@ -7150,8 +7158,8 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     const cells = MC.LANGS.map((l) => (l.key === lang ? box : T.show.indexOf(l.key) >= 0 ? '<div class="t-' + l.key + '"' + (l.key === 'zh' ? ' lang="zh-CN"' : '') + '>' + esc(v[l.key]) + '</div>' : '')).join('');
     const attrs = ' data-id="' + v.id + '" data-c1="' + v.c1 + '" data-c2="' + v.c2 + '" style="' + groupColors(v.group) + '"';
     const sc = review ? '<div class="ui-acts tp-sc">' + scBtns() + '</div>' : '';
-    if (cards) return '<div class="ui-cd tp-row"' + attrs + '><div class="ui-cd-top"><span class="ui-sp"></span>' + tagsHTML(v) + '</div>' + cells + sc + '</div>';
-    return '<div class="ui-it tp-row"' + attrs + '><div class="ui-cells">' + cells + '</div><div class="ui-meta">' + tagsHTML(v) + '</div>' + sc + '</div>';
+    if (cards) return '<div class="ui-cd tp-row"' + attrs + '><div class="ui-cd-top">' + MC.kindIcon(v.kind) + '<span class="ui-sp"></span>' + tagsHTML(v) + '</div>' + cells + sc + '</div>';
+    return '<div class="ui-it tp-row"' + attrs + '>' + MC.kindIcon(v.kind) + '<div class="ui-cells">' + cells + '</div><div class="ui-meta">' + tagsHTML(v) + '</div>' + sc + '</div>';
   }
   const typedCount = () => { let n = 0; if (T && T.ids) T.ids.forEach((id) => { if (String(T.answers[id] || '').trim()) n++; }); return n; };
   function updateTypeCount() { if (el.tcount && T) el.tcount.textContent = typedCount() + ' من ' + T.ids.size + ' مكتوبة'; }

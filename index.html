@@ -4177,7 +4177,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       m.setTitle('📖 مراجعة الأخطاء');
       const body = m.body; clear(body);
       body.appendChild(h('div', { class: 'qz-rv-list' }, sum.mistakes.map((q) => h('div', { class: 'qz-rv' },
-        h('div', { class: 'qz-rv-h' }, h('span', { class: 'ui-ki-w', html: MC.kindIcon(q.kind) }), h('span', { class: 'qz-dim', text: dirLabel(q) }), scoreBadge(MC.Scores.get(q.id))),
+        h('div', { class: 'qz-rv-h' }, h('span', { class: 'qz-dim', text: dirLabel(q) }), scoreBadge(MC.Scores.get(q.id))),
         h('div', { class: 'qz-rv-q' }, slotView(q.qSlot || q.q, q.item), speakBtn(q.item.zh)),
         h('div', { class: 'qz-right' }, 'الإجابة الصحيحة: ', slotView(q.aSlot || q.a, q.item, 'qz-b')),
         q.type === 'write' && q.input ? h('div', { class: 'qz-typed' }, 'كتبت: ', h('span', { dir: 'auto', text: q.input })) : null,
@@ -5606,7 +5606,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       box.appendChild(h('div', { class: 'bk-sec-h' }, h('b', { text: '📚 الموجود الآن في «' + pad2(c.sort) + '_' + c.name + '» (' + list.length + ' عنصر)' }),
         h('span', { class: 'hint', text: 'للاطلاع فقط — عند الحفظ سيسألك التطبيق: إضافة العناصر الجديدة أم استبدال هذه.' })));
       if (!list.length) { box.appendChild(h('div', { class: 'hint', text: 'المجموعة فارغة.' })); return; }
-      const rows = list.slice(0, CAP).map((it, i) => '<tr' + (MC.isHidden(it.id) ? ' class="bk-off"' : '') + '><td class="bk-c-n">' + (i + 1) + '</td>' + COLS.map((k, ci) => '<td class="bk-c bk-' + k.k + '">' + (ci === 0 ? MC.kindIcon(MC.view(it).kind) : '') + esc(it[k.k]) + '</td>').join('') + '<td class="bk-c-ty">' + MC.kindIcon(MC.view(it).kind) + ' ' + (MC.typeLabel[MC.view(it).kind] || '') + '</td></tr>').join('');
+      const rows = list.slice(0, CAP).map((it, i) => '<tr' + (MC.isHidden(it.id) ? ' class="bk-off"' : '') + '><td class="bk-c-n">' + (i + 1) + '</td>' + COLS.map((k) => '<td class="bk-c bk-' + k.k + '">' + esc(it[k.k]) + '</td>').join('') + '<td class="bk-c-ty">' + (MC.typeLabel[MC.view(it).kind] || '') + '</td></tr>').join('');
       box.appendChild(h('div', { class: 'bk-tblwrap scroll-y bk-extwrap', html: '<table class="tbl bk-tbl"><thead><tr><th class="bk-c-n">#</th>' + COLS.map((k) => '<th>' + k.t + '</th>').join('') + '<th>النوع</th></tr></thead><tbody>' + rows + '</tbody></table>' }));
       if (list.length > CAP) box.appendChild(h('div', { class: 'hint', text: 'تُعرض أول ' + CAP + ' من ' + list.length + '.' }));
     }
@@ -5763,7 +5763,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     function rowHtml(x, i) {
       return '<tr data-i="' + i + '"' + (x.inc ? '' : ' class="bk-off"') + '><td class="bk-c-chk"><input type="checkbox" data-act="inc"' + (x.inc ? ' checked' : '') + '></td>'
         + '<td class="bk-c-n">' + (i + 1) + '</td><td class="bk-c-st">' + statusHtml(S.an[i]) + '</td>'
-        + COLS.map((c, ci) => '<td class="bk-c bk-' + c.k + '" data-k="' + c.k + '">' + (ci === 0 ? MC.kindIcon(S.type) : '') + esc(x[c.k]) + '</td>').join('') + '<td class="bk-c-ty">' + MC.kindIcon(S.type) + ' ' + (MC.typeLabel[S.type] || '') + '</td></tr>';
+        + COLS.map((c) => '<td class="bk-c bk-' + c.k + '" data-k="' + c.k + '">' + esc(x[c.k]) + '</td>').join('') + '<td class="bk-c-ty">' + (MC.typeLabel[S.type] || '') + '</td></tr>';
     }
     function renderTable() {
       S.an = analyze(S.items, curC2());
@@ -7146,7 +7146,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   }
   function itemHTML(v, reorder, cards) {
     if (T && T.ids) return typeRowHTML(v, cards);
-    const sel = S.sel.has(v.id); const cells = MC.visibleLangs().map((k, i) => '<div class="t-' + k + '"' + (k === 'zh' ? ' lang="zh-CN"' : '') + '>' + (i === 0 ? MC.kindIcon(v.kind) : '') + esc(v[k]) + '</div>').join('');
+    const sel = S.sel.has(v.id); const cells = MC.visibleLangs().map((k) => '<div class="t-' + k + '"' + (k === 'zh' ? ' lang="zh-CN"' : '') + '>' + esc(v[k]) + '</div>').join('');
     const chk = '<label class="ui-sel"><input type="checkbox" data-act="sel"' + (sel ? ' checked' : '') + ' aria-label="تحديد"></label>';
     const no = (MC.settings.showSort ? '<span class="ui-no">' + Math.round(v.sort) + '</span>' : '');
     const open = (S.openId === v.id ? ' open' : '') + (S.focusId === v.id ? ' focus' : '') + (S.gear.has(v.id) ? ' gear-on' : '');
@@ -7165,7 +7165,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     let fb = '';
     if (review) fb = r ? '<div class="tp-fb ' + (r.ok ? 'ok' : 'bad') + '">' + (r.ok ? '✓ ' : '✗ الصحيح: ') + '<b>' + esc(v[lang]) + '</b>' + (r.ok && T.pts ? ' (' + (T.pts > 0 ? '+' : '') + fmtPts(T.pts) + ')' : '') + '</div>' : '<div class="tp-fb skip">لم تُجب — الصحيح: <b>' + esc(v[lang]) + '</b></div>';
     const box = '<div class="t-ans"><input class="inp tp-in' + (r ? (r.ok ? ' ok' : ' bad') : '') + '" type="text" data-id="' + v.id + '" autocomplete="off" autocapitalize="off" spellcheck="false" dir="' + (lang === 'ar' ? 'rtl' : 'ltr') + '"' + (lang === 'zh' ? ' lang="zh-CN"' : '') + ' placeholder="اكتب ' + esc(label) + '" value="' + esc(ans) + '"' + (review ? ' readonly' : '') + '>' + fb + '</div>';
-    let first = true; const cells = MC.LANGS.map((l) => (l.key === lang ? box : T.show.indexOf(l.key) >= 0 ? '<div class="t-' + l.key + '"' + (l.key === 'zh' ? ' lang="zh-CN"' : '') + '>' + (first ? (first = false, MC.kindIcon(v.kind)) : '') + esc(v[l.key]) + '</div>' : '')).join('');
+    const cells = MC.LANGS.map((l) => (l.key === lang ? box : T.show.indexOf(l.key) >= 0 ? '<div class="t-' + l.key + '"' + (l.key === 'zh' ? ' lang="zh-CN"' : '') + '>' + esc(v[l.key]) + '</div>' : '')).join('');
     const attrs = ' data-id="' + v.id + '" data-c1="' + v.c1 + '" data-c2="' + v.c2 + '" style="' + groupColors(v.group) + '"';
     const sc = review ? '<div class="ui-acts tp-sc">' + scBtns() + '</div>' : '';
     if (cards) return '<div class="ui-cd tp-row"' + attrs + '><div class="ui-cd-top"><span class="ui-sp"></span>' + tagsHTML(v) + '</div>' + cells + sc + '</div>';

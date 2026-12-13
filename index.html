@@ -766,6 +766,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .ui-h2 .ui-plb .pl-m { background: var(--pl-m); } .ui-h2 .ui-plb .pl-r { background: var(--pl-r); }
 .ui-h1 .ui-plb { background: rgba(255, 255, 255, .28); } .ui-h1 .ui-plb .pl-m { background: rgba(255, 255, 255, .9); } .ui-h1 .ui-plb .pl-r { background: rgba(0, 0, 0, .5); }
 
+/* phones: the «today» row stays at the top of the plan screen while it scrolls */
+@media (max-width: 720px) { .pl-row.pl-today { position: sticky; top: -14px; border-radius: 0 0 var(--r) var(--r); z-index: 3; box-shadow: 0 2px 6px rgba(0, 0, 0, .12); } }
+
 /* ===== print.css ===== */
 /* ============================================================
    print.css — print dialog (.pr-o*, .pr-wrap, .pr-pv*) and the printable document (.pr-*, #mc-print-root).
@@ -4515,7 +4518,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
         card('أيام المراجعة المطلوبة', r.days.rev, 'من أصل ' + r.days.total + ' يوم')));
       if (!saved) out.appendChild(h('div', { class: 'qz-note', text: 'الخطة غير مفعّلة بعد — اضغط «حفظ الخطة» ليبدأ قياس إنجاز اليوم ويظهر في الشاشة الرئيسية.' }));
       out.appendChild(legend());
-      if (saved && r.today) out.appendChild(line('pl-main', h('span', { class: 'pl-name', text: '📅 إنجاز اليوم' }), null, { mPct: r.today.mPct, rPct: r.today.rPct }, todayLabel(r.today)));
+      if (saved && r.today) out.appendChild(line('pl-main pl-today', h('span', { class: 'pl-name', text: '📅 إنجاز اليوم' }), null, { mPct: r.today.mPct, rPct: r.today.rPct }, todayLabel(r.today)));
       out.appendChild(line('pl-main', h('span', { class: 'pl-name', text: '📊 الإنجاز الكلي' }), r.all.n, r.all, labelOf(r.all)));
       lastTree = r.tree;
       if (first) { first = false; const w = (nd) => { if (sg.has(nd.key) || sc1.has(nd.key)) openKeys.add(nd.key); nd.kids.forEach(w); }; r.tree.forEach(w); }

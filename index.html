@@ -6584,7 +6584,8 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     return 'كل العناصر';
   };
   // Rows used by print / quiz: the selection if any, otherwise everything currently shown.
-  UI.shownRows = () => S.views;
+  // what the study plan screen opens: with a filter / search = the groups of what is listed; with the full classified list = only the main group on screen now
+  UI.shownRows = () => (S.c1 || S.c2.length || S.q || S.dupOnly ? S.views : (NV.cur.c1 != null ? S.views.filter((v) => v.c1 === NV.cur.c1) : []));
   UI.scopeRows = () => (S.sel.size ? MC.query({ ids: Array.from(S.sel) }) : S.views);
   // starting point of the quiz pickers = what the main screen shows: the source, and the filtered lessons, or else the lesson on screen (level / main group / sub-group)
   UI.scopeState = () => {

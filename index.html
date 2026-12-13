@@ -5546,7 +5546,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       // default: ADD A NEW sub-group (the next lesson) inside the main group that is selected on the main screen
       // (if a sub-group was selected there, its main group is used and the default is still a new sub-group)
       S.c1 = c1 != null ? c1 : ''; S.c2 = c1 != null ? NEW : ''; S.n2 = c1 != null ? suggestFor(c1) : '';
-      if (!S.type) { const gr = MC.getGroup(S.group); S.type = (gr && MC.kindByLabel(gr.label_ar)) || 'word'; }
+      S.type = 'sentence';   // the record type always starts as «جملة» (and goes back to it after every save)
     }
 
     function mkSel(options, val, cb, cls) {
@@ -5880,6 +5880,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       // keep the screen open for the next batch
       // next batch = next lesson: the sub-group defaults to "➕ new" (same main group), with the next number suggested when the name ends in one ("الدرس 3" → "الدرس 4")
       S.c1 = c1o.c1; S.c2 = NEW; S.n1 = { name: '', level: 1, link: '' }; S.n2 = nextName(c2o.name);
+      S.type = 'sentence';
       el.ta.value = ''; S.text = ''; S.rows = []; S.dataRows = []; S.items = []; S.an = []; S.hdr = false; S.hdrManual = false;
       renderDest(); renderMap(); renderTable();
       if (S.closeAfter) { if (rawClose) rawClose(); } else el.ta.focus();

@@ -504,7 +504,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .ui-kd { font-size: 11px; border-radius: 999px; padding: 0 7px; border: 1px solid var(--bd); color: var(--dm); white-space: nowrap; }
 .ui-kd.k-sentence { color: #b45309; border-color: #f59e0b; } .ui-kd.k-word { color: #0f766e; border-color: #14b8a6; }
-.ui-rkind { padding: 3px 2px; } .ui-rkind .seg button { min-height: 30px; padding: 3px 14px; font-size: 12.5px; }
+.ui-rkind[hidden] { display: none; } .ui-rkind { padding: 3px 2px; } .ui-rkind .seg button { min-height: 30px; padding: 3px 14px; font-size: 12.5px; }
 
 /* scope picker (source / level / main group / sub-group / lesson range) in the quiz windows */
 .sp-box { margin-bottom: 10px; padding: 8px; border: 1px solid var(--bd, #ddd); border-radius: 10px; }
@@ -6299,7 +6299,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     //  1) logo + title | source tabs   (lesson navigator right under it)   2) add | print | quiz | settings + data   3) search | view buttons
     const top = h('header', { class: 'ui-top' },
       h('div', { class: 'ui-row ui-r1' }, cluster('ui-c-brand', h('div', { class: 'ui-brand' }, h('div', { class: 'logo', text: '字' }), h('span', { class: 't', text: 'قاموس الصينية' })))),
-      (el.pin = h('div', { class: 'ui-pin' }, (el.srcRow = h('div', { class: 'ui-row ui-rsrc' }, el.ord)), h('div', { class: 'ui-row ui-rnav' }, el.nav), h('div', { class: 'ui-row ui-rkind' }, el.kindSeg), h('div', { class: 'ui-row ui-rsearch' }, cluster('ui-c-search', h('div', { class: 'ui-search' }, el.search, el.clear), el.scope)))),
+      (el.pin = h('div', { class: 'ui-pin' }, (el.srcRow = h('div', { class: 'ui-row ui-rsrc' }, el.ord)), h('div', { class: 'ui-row ui-rnav' }, el.nav), (el.kindRow = h('div', { class: 'ui-row ui-rkind' }, el.kindSeg)), h('div', { class: 'ui-row ui-rsearch' }, cluster('ui-c-search', h('div', { class: 'ui-search' }, el.search, el.clear), el.scope)))),
       h('div', { class: 'ui-row ui-r2' }, cluster('', addBtn, bulkBtn, editBtn, delBtn), sepEl(), cluster('', printBtn, testsBtn, mgrBtn), sepEl(), cluster('', xferBtn, setBtn, refreshBtn)),
       h('div', { class: 'ui-row ui-r3' }, cluster('ui-c-view', el.dup, el.hid, el.langs, el.fnt, el.view, el.grp), sepEl(), cluster('ui-c-info', el.info)));
     el.top = top;
@@ -6311,6 +6311,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     el.tshort = h('button', { class: 'ui-tshort', type: 'button', title: 'اختبار الكتابة المباشرة', 'aria-label': 'اختبار الكتابة المباشرة', html: MC.icon('keyboard'), onclick: () => (T ? cancelTyping() : UI.openTests('type')) });
     root.append(top, el.banner, el.list, el.more, el.selbar, el.totop, el.tshort, el.mute, el.tbar); renderMute();
     g.addEventListener('resize', syncTypeBarHeight);
+    if (g.matchMedia) { const mq = g.matchMedia('(max-width: 720px)'); const re = () => renderNav(); if (mq.addEventListener) mq.addEventListener('change', re); }
     // delegated events for the list
     el.list.addEventListener('click', onListClick);
     el.list.addEventListener('dblclick', (e) => {   // double-click a word -> edit it (not on the buttons / tick boxes / links, not inside a typing test)
@@ -6586,6 +6587,10 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
         onclick: () => { NV.tab = NV.tab === key ? '' : key; NV.pop = false; renderNav(); } }, h('span', { class: 'k', text: label }), v);
     };
     const row = h('div', { class: 'ui-cl ui-navtabs' }, tab('src', 'المصدر'), tab('lvl', 'المستوى'), tab('c1', 'المجموعة الرئيسية'), tab('c2', 'المجموعة الفرعية', !o.ctx));
+    // on a computer the all / words / sentences switch sits right after the sub-group button; on a phone it keeps its own row
+    const wide = !(g.matchMedia && g.matchMedia('(max-width: 720px)').matches);
+    if (wide) row.appendChild(el.kindSeg); else if (el.kindSeg.parentNode !== el.kindRow) el.kindRow.appendChild(el.kindSeg);
+    el.kindRow.hidden = wide;
     // beside the sub-group button: «multi-select» opens a normal list with a check box beside every lesson
     if (NV.tab === 'c2' && o.ctx) {
       const btn = h('button', { class: 'ui-gchip ui-multi' + (NV.pop || S.c2.length ? ' on' : ''), type: 'button', 'aria-expanded': NV.pop ? 'true' : 'false', title: 'اختيار أكثر من درس من قائمة (يُفلتر العرض)',

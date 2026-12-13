@@ -1491,7 +1491,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
 
   /* ---------- settings (display) ---------- */
   const SKEY = 'mc.settings.v1';
-  const DEF = { view: 'list', hidden: { zh: false, pin: false, ar: false, en: false }, font: { all: 100, zh: 100, pin: 100, ar: 100, en: 100 }, group: 'all', theme: 'light', showSort: true, grouped: true };
+  const DEF = { view: 'list', hidden: { zh: false, pin: false, ar: false, en: false }, font: { all: 100, zh: 100, pin: 100, ar: 100, en: 100 }, group: 'all', theme: 'light', showSort: true, grouped: true, order: '' };   // order: '' = by groups, 'new' = newest registered first, 'old' = oldest first
   const merge = (a, b) => { const o = Array.isArray(a) ? a.slice() : Object.assign({}, a); Object.keys(b || {}).forEach((k) => { o[k] = (a[k] && typeof a[k] === 'object' && !Array.isArray(a[k]) && b[k] && typeof b[k] === 'object') ? merge(a[k], b[k]) : b[k]; }); return o; };
   MC.settings = merge(JSON.parse(JSON.stringify(DEF)), MC.store.get(SKEY, {}));
   // path like 'font.zh' or 'view'
@@ -6289,6 +6289,9 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       h('button', { type: 'button', dataset: { v: 'list' }, title: 'قائمة', onclick: () => MC.setSetting('view', 'list') }, MC.ico('list'), ' قائمة'),
       h('button', { type: 'button', dataset: { v: 'cards' }, title: 'بطاقات', onclick: () => MC.setSetting('view', 'cards') }, MC.ico('grid'), ' بطاقات'));
     el.grp = h('button', { class: 'chip', type: 'button', title: 'عرض العناصر تحت عناوين المجموعات', onclick: () => MC.setSetting('grouped', !MC.settings.grouped) }, MC.ico('layers'), 'بالمجموعات');
+    const ORD = { '': ['بالترتيب العادي', 'ترتيب العرض: حسب المجموعات (اضغط للأحدث أولًا)'], new: ['الأحدث أولًا', 'ترتيب التسجيل: من الأحدث إلى الأقدم (اضغط للأقدم أولًا)'], old: ['الأقدم أولًا', 'ترتيب التسجيل: من الأقدم إلى الأحدث (اضغط للعودة للترتيب العادي)'] };
+    el.ord = h('button', { class: 'chip', type: 'button', onclick: () => MC.setSetting('order', MC.settings.order === 'new' ? 'old' : MC.settings.order === 'old' ? '' : 'new') });
+    el.ordSet = () => { const o = ORD[MC.settings.order || '']; el.ord.textContent = '⇅ ' + o[0]; el.ord.title = o[1]; el.ord.classList.toggle('on', !!MC.settings.order); };
     el.info = h('div', { class: 'ui-info' });
     el.src = h('button', { class: 'chip', type: 'button', onclick: () => UI.openSource(), style: { padding: '1px 10px', fontSize: '12px' } });
     el.banner = h('div');
@@ -6298,7 +6301,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       h('div', { class: 'ui-row ui-r1' }, cluster('ui-c-brand', h('div', { class: 'ui-brand' }, h('div', { class: 'logo', text: '字' }), h('span', { class: 't', text: 'قاموس الصينية' })))),
       (el.pin = h('div', { class: 'ui-pin' }, (el.srcRow = h('div', { class: 'ui-row ui-rsrc' })), h('div', { class: 'ui-row ui-rnav' }, el.nav), h('div', { class: 'ui-row ui-rkind' }, el.kindSeg), h('div', { class: 'ui-row ui-rsearch' }, cluster('ui-c-search', h('div', { class: 'ui-search' }, el.search, el.clear), el.scope)))),
       h('div', { class: 'ui-row ui-r2' }, cluster('', addBtn, bulkBtn, editBtn, delBtn), sepEl(), cluster('', printBtn, testsBtn, mgrBtn), sepEl(), cluster('', xferBtn, setBtn, refreshBtn)),
-      h('div', { class: 'ui-row ui-r3' }, cluster('ui-c-view', el.dup, el.hid, el.langs, el.fnt, el.view, el.grp), sepEl(), cluster('ui-c-info', el.info)));
+      h('div', { class: 'ui-row ui-r3' }, cluster('ui-c-view', el.dup, el.hid, el.langs, el.fnt, el.view, el.grp, el.ord), sepEl(), cluster('ui-c-info', el.info)));
     el.top = top;
     el.list = h('main', { class: 'ui-list', id: 'list' });
     el.more = h('div', { class: 'ui-more' });
@@ -6428,6 +6431,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     if (S.group !== 'all' && (!MC.getGroup(S.group) || MC.isSourceHidden(S.group))) { S.group = 'all'; S.c1 = ''; S.c2 = []; MC.setSetting('group', 'all'); }   // the chosen source was deleted / hidden on this device
     const all = S.searchAll && S.q.trim();   // search everything: no data-source / sub-group filter, hidden words included
     S.views = MC.query(all ? { level: '', c1: '', c2: [], q: S.q, dupOnly: S.dupOnly, hidden: 'all' } : { group: S.group, level: '', c1: '', c2: S.c2, q: S.q, dupOnly: S.dupOnly, kind: S.kind, hidden: S.hiddenMode });
+    if (MC.settings.order) { const d = MC.settings.order === 'new' ? -1 : 1; S.views = S.views.slice().sort((a, b) => d * (a.id - b.id)); }   // registration order (ids grow with every new record)
     if (T && T.ids) S.views = S.views.filter((v) => T.ids.has(v.id));   // typing test: only the words taken into the test
   }
 
@@ -6618,7 +6622,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     el.hid.classList.toggle('on', S.hiddenMode === 'only'); el.hid.hidden = !MC.hiddenCount() && S.hiddenMode !== 'only';
     MC.$$('button', el.langs).forEach((b) => { const hid = MC.settings.hidden[b.dataset.lang]; b.classList.toggle('on', !hid); b.classList.toggle('off', !!hid); });
     MC.$$('button', el.view).forEach((b) => b.classList.toggle('on', b.dataset.v === MC.settings.view));
-    el.grp.classList.toggle('on', !!MC.settings.grouped);
+    el.grp.classList.toggle('on', !!MC.settings.grouped && !MC.settings.order); el.ordSet();
   }
   function renderInfo() {
     const dups = S.views.reduce((n, v) => n + (MC.dupIds(v.id) ? 1 : 0), 0);
@@ -6822,7 +6826,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     });
   };
   function buildBlocks() {
-    const out = []; const grouped = MC.settings.grouped; let c1 = null; let c2 = null; const n1 = new Map(); const n2 = new Map();
+    const out = []; const grouped = MC.settings.grouped && !MC.settings.order; let c1 = null; let c2 = null; const n1 = new Map(); const n2 = new Map();
     grpIds = { c1: new Map(), c2: new Map() };
     S.views.forEach((v) => {
       n1.set(v.c1, (n1.get(v.c1) || 0) + 1); n2.set(v.c2, (n2.get(v.c2) || 0) + 1);
@@ -6945,7 +6949,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     });
     buildShell(); renderBanner(); render();
     MC.on('data', () => { const ids = new Set(MC.data.items.map((i) => i.id)); S.sel.forEach((id) => { if (!ids.has(id)) S.sel.delete(id); }); renderBanner(); render(); });
-    MC.on('settings', (p) => { if (/^(hidden|view|grouped|showSort)/.test(p)) render(); });
+    MC.on('settings', (p) => { if (/^(hidden|view|grouped|showSort|order)/.test(p)) render(); });
     MC.on('scores', () => { renderList(); });
     MC.on('hidden', () => { render(); });
     MC.on('sources', () => { if (S.group !== 'all' && MC.isSourceHidden(S.group)) { S.group = 'all'; MC.setSetting('group', 'all'); } render(); });   // order / hiding of the sources changed (kept in this browser only)

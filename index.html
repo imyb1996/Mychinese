@@ -6462,12 +6462,10 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     });
     const lvls = Array.from(lv).sort((a, b) => a - b).map((n) => ({ v: n, t: 'مستوى ' + n }));
     // the sub-groups offered belong to the main group on screen (or the filtered one while a filter is on)
-    const ctx = S.c2.length || S.c1 ? String(S.c1) : '';   // the main group that is chosen (filter); none chosen = the sub-groups of every main group are offered
+    const ctx = S.c2.length || S.c1 ? String(S.c1) : '';   // the main group that is chosen (filter)
     const ok = ctx !== '' && c1s.some((x) => String(x.v) === String(ctx));
-    const mc = ok ? ctx : (NV.cur.c1 != null ? String(NV.cur.c1) : ''); const mok = mc !== '' && c1s.some((x) => String(x.v) === mc);   // the «multi-select» list needs one main group
+    const mc = ctx; const mok = ok;   // the «multi-select» list needs the chosen main group
     let c2s = ok ? MC.class2Of(ctx).map((c) => ({ v: c.c2, n: pad2(c.sort), t: pad2(c.sort) + '_' + c.name })) : [];
-    // no main group chosen / on screen: offer the sub-groups of every main group in the current scope (the choice then filters by that sub-group)
-    if (!ok) { c2s = []; c1s.filter((x) => !S.level || x.level === +S.level).forEach((x) => MC.class2Of(x.v).forEach((c) => c2s.push({ v: c.c2, n: x.n + '›' + pad2(c.sort), t: x.t + ' › ' + pad2(c.sort) + '_' + c.name, color: x.color }))); }
     return { lvls, c1s, c2s, ctx: ok ? ctx : '', mctx: mok ? mc : '' };
   }
   // texts of the three buttons = the lesson currently on screen
@@ -6587,13 +6585,14 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   }
   function renderNav() {
     const o = calcOpts(); NV.v = {}; el.nav.innerHTML = '';
-    if (!o.c2s.length && NV.tab === 'c2') NV.tab = '';
+    const noSrc = S.group === 'all';   // cascade: level / main group need a chosen source, the sub-group needs a chosen main group
+    if ((noSrc || !o.ctx) && NV.tab === 'c2') NV.tab = ''; if (noSrc && (NV.tab === 'lvl' || NV.tab === 'c1')) NV.tab = '';
     const tab = (key, label, disabled) => {
       const v = h('span', { class: 'v' }); NV.v[key] = v;
-      return h('button', { class: 'ui-navtab has' + (NV.tab === key ? ' on' : ''), type: 'button', disabled: !!disabled, 'aria-expanded': NV.tab === key ? 'true' : 'false', title: disabled ? 'لا يوجد درس ظاهر بعد' : label,
+      return h('button', { class: 'ui-navtab has' + (NV.tab === key ? ' on' : ''), type: 'button', disabled: !!disabled, 'aria-expanded': NV.tab === key ? 'true' : 'false', title: disabled ? (key === 'c2' ? 'اختر المجموعة الرئيسية أولًا' : 'اختر المصدر أولًا') : label,
         onclick: () => { NV.tab = NV.tab === key ? '' : key; NV.pop = false; renderNav(); } }, h('span', { class: 'k', text: label }), v);
     };
-    const row = h('div', { class: 'ui-cl ui-navtabs' }, el.ord, tab('src', 'المصدر'), tab('lvl', 'المستوى'), tab('c1', 'المجموعة الرئيسية'), tab('c2', 'المجموعة الفرعية', !o.c2s.length));
+    const row = h('div', { class: 'ui-cl ui-navtabs' }, el.ord, tab('src', 'المصدر'), tab('lvl', 'المستوى', noSrc), tab('c1', 'المجموعة الرئيسية', noSrc), tab('c2', 'المجموعة الفرعية', noSrc || !o.ctx));
     // on a computer the all / words / sentences switch sits right after the sub-group button; on a phone it keeps its own row
     const wide = !(g.matchMedia && g.matchMedia('(max-width: 720px)').matches);
     if (wide) row.appendChild(el.kindSeg); else if (el.kindSeg.parentNode !== el.kindRow) el.kindRow.appendChild(el.kindSeg);
@@ -6616,11 +6615,11 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       const mk = (code, label, n, color) => { const b = h('button', { class: 'ui-gchip' + (S.group === code ? ' on' : ''), type: 'button', 'aria-pressed': S.group === code ? 'true' : 'false', title: label, onclick: () => pickSrc(code) }, h('i'), label, ' ', h('span', { class: 'n', text: n })); b.style.setProperty('--gc', color); return b; };
       opts.appendChild(mk('all', 'الكل', st.total, 'var(--tx)'));
       MC.groupsSorted().forEach((gr) => { if (!MC.isSourceHidden(gr.group)) opts.appendChild(mk(gr.group, gr.label_ar || gr.group, st.byGroup[gr.group] || 0, MC.groupStyle(gr.group).color)); });
-    } else if (NV.tab === 'lvl') o.lvls.forEach((x) => opts.appendChild(navOpt(String(x.v), cL === x.v, 'var(--bl)', () => pick('lvl', x.v), x.t)));
-    else if (NV.tab === 'c1') o.c1s.forEach((x) => opts.appendChild(navOpt(x.t, String(NV.cur.c1) === String(x.v), x.color, () => pick('c1', x.v), x.t)));
+    } else if (NV.tab === 'lvl') o.lvls.forEach((x) => opts.appendChild(navOpt(String(x.v), String(S.level) === String(x.v), 'var(--bl)', () => pick('lvl', x.v), x.t)));
+    else if (NV.tab === 'c1') o.c1s.filter((x) => !S.level || x.level === +S.level).forEach((x) => opts.appendChild(navOpt(x.t, String(S.c1) === String(x.v), x.color, () => pick('c1', x.v), x.t)));
     else {
       const color = (o.c1s.find((q) => String(q.v) === String(o.ctx)) || {}).color;
-      o.c2s.forEach((x) => opts.appendChild(navOpt(x.n, String(NV.cur.c2) === String(x.v), x.color || color, () => pick('c2', x.v), x.t)));
+      o.c2s.forEach((x) => opts.appendChild(navOpt(x.n, S.c2.length === 1 && String(S.c2[0]) === String(x.v), x.color || color, () => pick('c2', x.v), x.t)));
     }
     el.nav.appendChild(opts);
   }

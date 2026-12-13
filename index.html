@@ -6852,7 +6852,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     const st = { total: 0, byGroup: {} }; MC.query({ hidden: S.hiddenMode }).forEach((v) => { st.total++; st.byGroup[v.group] = (st.byGroup[v.group] || 0) + 1; });
     NV.src = st;
   }
-  const pickSrc = (code) => { S.group = code; S.c1 = ''; S.c2 = []; NV.chosen1 = false; NV.cur = { c1: null, c2: null }; NV.pop = false; S.limit = STEP; MC.setSetting('group', code); render(); g.scrollTo(0, 0); };
+  const pickSrc = (code) => { S.group = code; S.c1 = ''; S.c2 = []; NV.chosen1 = false; NV.cur = { c1: null, c2: null }; NV.pop = false; NV.tab = code === 'all' ? '' : 'c1'; S.limit = STEP; MC.setSetting('group', code); render(); g.scrollTo(0, 0); };
   /* ---------- lesson navigator ----------
      Three buttons (level / main group / sub-group) always visible. They show WHERE YOU ARE in the list (they follow the scroll) and clicking one
      opens its choices; choosing jumps to that lesson (no filtering) and folds the choices. Filtering happens only through «multi-select»
@@ -6975,6 +6975,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   }
   const pick = (kind, id) => {
     NV.pop = false;
+    if (kind === 'c1') NV.tab = 'c2';   // choosing a main group opens its sub-groups at once
     if (MC.settings.order) {   // «newest first» view: the buttons are FILTERS, only the chosen main group / sub-group stays on screen
       S.limit = STEP;
       if (kind === 'c1') { S.c1 = String(id); S.c2 = []; } else { const k = MC.getClass2(id); S.c1 = k ? String(k.c1) : ''; S.c2 = [id]; }

@@ -1275,6 +1275,14 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     const c = { c2: nextId('c2', MC.data.class2, 'c2'), c1: +f.c1, sort: n + 1, name: cleanText(f.name) };
     MC.data.class2.push(c); changed(); return c;
   };
+  // «Without classification»: a source / main group / sub-group all named like this, created on first use. Words saved quickly (no time to classify) go there; they are later moved with «تصنيف».
+  MC.UNCAT = 'بدون تصنيف';
+  MC.uncatC2 = () => {
+    let gr = MC.data.groups.find((x) => cleanText(x.label_ar) === MC.UNCAT) || MC.addGroup({ label_ar: MC.UNCAT });
+    let k1 = MC.class1Of(gr.group)[0] || MC.addClass1({ group: gr.group, name: MC.UNCAT, level: 1 });
+    let k2 = MC.class2Of(k1.c1)[0] || MC.addClass2({ c1: k1.c1, name: MC.UNCAT });
+    return k2.c2;
+  };
   MC.updateClass2 = (c2, patch) => {
     const c = MC.getClass2(c2); if (!c) return null; const oc = c.c1;
     if ('name' in patch) c.name = cleanText(patch.name);
@@ -5725,7 +5733,10 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       busy(pinBtn, true); try { const p = await MC.Translate.pinyin(zh.value); if (p) pin.value = p; else MC.toast('تعذّر توليد البينيين (تحقق من الاتصال)', 'err'); } finally { busy(pinBtn, false); }
     } });
 
-    const body = h('div', null, picker.el,
+    const quick = h('input', { type: 'checkbox', id: 'qa-uncat' });
+    const quickRow = mode === 'edit' ? null : h('label', { class: 'ui-quick', for: 'qa-uncat', style: { display: 'flex', gap: '8px', alignItems: 'center', margin: '0 0 8px', cursor: 'pointer' } }, quick, h('span', { text: 'تسجيل سريع بدون تصنيف (يمكن تصنيفها لاحقًا من المصدر «' + MC.UNCAT + '»)' }));
+    if (quickRow) quick.onchange = () => { picker.el.style.display = quick.checked ? 'none' : ''; };
+    const body = h('div', null, quickRow, picker.el,
       h('div', { class: 'ui-two' }, h('div', null, fld('中文 (الصيني)', zh), dupNote), fld('Pinyin (البينيين)', pin, 'pinwrap')),
       h('div', { class: 'ui-two' }, fld('العربي', ar), fld('English', en)),
       h('div', { class: 'row nogrow', style: { alignItems: 'center', marginBottom: '8px' } }, h('label', { class: 'lbl', text: 'نوع السجل' }), h('div', { style: { width: '140px' } }, typeSel)),
@@ -5736,7 +5747,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     setPos(); checkDup();
 
     const read = () => ({ zh: zh.value.trim(), pin: pin.value.trim(), ar: ar.value.trim(), en: en.value.trim(), type: typeSel.value });
-    const valid = () => { const v = read(); if (!picker.c2) { MC.toast('اختر المجموعة الفرعية (أو أنشئ مجموعة بزر ＋)', 'err'); return null; } if (!v.zh) { MC.toast('النص الصيني مطلوب', 'err'); zh.focus(); return null; } return v; };
+    const valid = () => { const v = read(); if (!picker.c2 && !quick.checked) { MC.toast('اختر المجموعة الفرعية (أو أنشئ مجموعة بزر ＋)', 'err'); return null; } if (!v.zh) { MC.toast('النص الصيني مطلوب', 'err'); zh.focus(); return null; } return v; };
     const save = (again) => (close) => {
       const v = valid(); if (!v) return;
       const position = Math.max(1, +pos.value || 0) || null;
@@ -5745,7 +5756,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
           const same = picker.c2 === src.c2; const opts = (!same || (position && position !== Math.round(src.sort))) ? { position } : {};
           MC.updateItem(src.id, Object.assign({ c2: picker.c2 }, v), opts); MC.toast('تم الحفظ', 'ok'); close();
         } else {
-          MC.addItem(Object.assign({ c2: picker.c2 }, v), { position }); MC.toast('تمت الإضافة', 'ok');
+          MC.addItem(Object.assign({ c2: quick.checked ? MC.uncatC2() : picker.c2 }, v), quick.checked ? {} : { position }); MC.toast('تمت الإضافة', 'ok');
           if (again) { zh.value = pin.value = ar.value = en.value = ''; status.textContent = ''; checkDup(); mode === 'dup' ? (o.mode = 'add') : 0; setPos(); zh.focus(); } else close();
         }
       } catch (e) { MC.toast('تعذّر الحفظ: ' + e.message, 'err'); }
@@ -5759,12 +5770,26 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     setTimeout(() => zh.focus(), 60);
   };
 
-  /* ---------- move selected items to another class ---------- */
+  /* ---------- classify the selected items at once: source / main group / sub-group / record type ---------- */
+  const LCKEY = 'mc.lastclass.v1';
   UI.openMoveDialog = (ids) => {
-    const picker = classPicker(initialClass({}, null));
+    const last = MC.store.get(LCKEY, null) || {};
+    const lastOk = last.c2 && MC.getClass2(last.c2);
+    const picker = classPicker(lastOk ? initialClass({ c2: last.c2 }, null) : initialClass({}, null));   // default = the last classification that was saved
+    const typeSel = h('select', { class: 'sel' }, h('option', { value: '', text: 'بدون تغيير' }), h('option', { value: 'word', text: 'كلمة' }), h('option', { value: 'sentence', text: 'جملة' }));
+    typeSel.value = last.type === 'word' || last.type === 'sentence' ? last.type : '';
     MC.modal.open({
-      title: '📂 نقل ' + ids.length + ' عنصرًا إلى مجموعة', width: '640px', body: h('div', null, picker.el, h('div', { class: 'hint', text: 'تُضاف العناصر في نهاية التصنيف الهدف بنفس ترتيبها، ويُعاد ترقيم التصنيفين.' })),
-      footer: [{ label: 'نقل', cls: 'pri', onClick: (close) => { if (!picker.c2) return MC.toast('اختر المجموعة الفرعية', 'err'); MC.moveItemsToC2(ids, picker.c2); MC.toast('تم النقل', 'ok'); close(); } }, { label: 'إلغاء', onClick: (c) => c() }],
+      title: '🏷 تصنيف ' + ids.length + ' عنصرًا دفعة واحدة', width: '640px',
+      body: h('div', null, picker.el,
+        h('div', { class: 'row nogrow', style: { alignItems: 'center', margin: '8px 0' } }, h('label', { class: 'lbl', text: 'نوع العنصر' }), h('div', { style: { width: '160px' } }, typeSel)),
+        h('div', { class: 'hint', text: 'اختر التصنيف كله ثم اضغط حفظ: يُصنَّف كل المحدد معًا. تُضاف العناصر في نهاية المجموعة الفرعية بنفس ترتيبها.' })),
+      footer: [{ label: 'حفظ', cls: 'pri', onClick: (close) => {
+        if (!picker.c2) return MC.toast('اختر المجموعة الفرعية', 'err');
+        const t = typeSel.value;
+        MC.batch(() => { MC.moveItemsToC2(ids, picker.c2); if (t) ids.forEach((id) => MC.updateItem(id, { type: t })); });
+        MC.store.set(LCKEY, { c2: picker.c2, type: t });
+        MC.toast('تم تصنيف ' + ids.length + ' عنصرًا', 'ok'); close();
+      } }, { label: 'إلغاء', onClick: (c) => c() }],
     });
   };
 
@@ -6862,7 +6887,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     el.selbar.append(
       h('div', { class: 'sb-row' }, h('b', { text: 'محدد: ' + n }),
         h('button', { class: 'btn', onclick: () => { S.views.forEach((v) => S.sel.add(v.id)); renderList(); renderSelbar(); renderInfo(); } }, MC.ico('check'), 'تحديد الظاهر (' + S.views.length + ')'),
-        h('button', { class: 'btn', onclick: () => UI.openMoveDialog(Array.from(S.sel)) }, MC.ico('folder'), 'نقل إلى مجموعة'),
+        h('button', { class: 'btn', onclick: () => UI.openMoveDialog(Array.from(S.sel)) }, MC.ico('folder'), 'تصنيف'),
         h('button', { class: 'btn', title: showMode ? 'إظهار المحدد' : 'إخفاء المحدد', onclick: () => { const ids = Array.from(S.sel); S.sel.clear(); MC.setHidden(ids, !showMode); MC.toast((showMode ? 'أُعيد عرض ' : 'أُخفي ') + ids.length + ' عنصرًا', 'ok'); } }, MC.ico(showMode ? 'show' : 'hide'), showMode ? 'إظهار' : 'إخفاء'),
         h('button', { class: 'btn dng', onclick: deleteSelected }, MC.ico('del'), 'حذف'),
         h('button', { class: 'btn', onclick: () => { S.sel.clear(); renderList(); renderSelbar(); renderInfo(); } }, MC.ico('x'), 'إلغاء')),

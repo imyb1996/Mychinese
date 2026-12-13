@@ -951,6 +951,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .bk-c-ty { white-space: nowrap; color: var(--dm); font-size: 12.5px; }
 .bk-navrow { display: flex; gap: 4px; align-items: stretch; } .bk-navrow .sel { flex: 1; min-width: 0; } .bk-nav { padding: 0 10px; min-width: 36px; } .bk-nav:disabled { opacity: .4; cursor: not-allowed; }
 
+.bk-dest .bk-f-c2 { flex: 2.4 1 260px; } .bk-dest .bk-f-ty { flex: 0.6 1 100px; }
+
 </style>
 </head>
 <body>
@@ -5645,7 +5647,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       const delBtn = h('button', { class: 'btn dng bk-nav', type: 'button', title: 'حذف المجموعة الفرعية المختارة مع عناصرها', 'aria-label': 'حذف المجموعة الفرعية', disabled: typeof S.c2 === 'number' ? null : true, onclick: () => delC2(S.c2), text: '🗑' });
       const c2Row = h('div', { class: 'bk-navrow' }, nav('▶', 'المجموعة الفرعية السابقة', -1, !(at > 0)), c2Sel, nav('◀', 'المجموعة الفرعية التالية', 1, !(at >= 0 && at < seq.length - 1)), delBtn);
       el.dest.textContent = '';
-      el.dest.appendChild(h('div', { class: 'row bk-dest' }, fld('القسم', gSel), fld('المجموعة الرئيسية', c1Sel), fld('المجموعة الفرعية', c2Row), fld('نوع الإدخال', mkSel([{ v: 'word', t: 'كلمة' }, { v: 'sentence', t: 'جملة' }], S.type, (v) => { S.type = v; if (el.tbody) renderTable(); }, 'bk-type'))));
+      el.dest.appendChild(h('div', { class: 'row bk-dest' }, fld('القسم', gSel), fld('المجموعة الرئيسية', c1Sel), fld('المجموعة الفرعية', c2Row, 'bk-f-c2'), fld('نوع الإدخال', mkSel([{ v: 'word', t: 'كلمة' }, { v: 'sentence', t: 'جملة' }], S.type, (v) => { S.type = v; if (el.tbody) renderTable(); }, 'bk-type'), 'bk-f-ty')));
 
       if (S.c1 === NEW) {
         const num1 = h('span', { class: 'bk-num' }); const upd1 = () => { const q = seq1(); num1.textContent = pad(q.n) + '_'; num1.title = q.exists ? 'موجودة بهذا الاسم: العناصر ستذهب إليها' : 'رقم التسلسل الجديد'; };

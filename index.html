@@ -963,6 +963,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .bk-c-n .ui-ki { margin: 0 0 0 4px; vertical-align: middle; } .bk-tylbl .ui-ki { margin: 0; vertical-align: middle; }
 
+/* type selector: the kind icon sits right beside the selected word */
+.bk-type { text-align: start; padding-inline-start: 30px; background-repeat: no-repeat; background-position: right 9px center; background-size: 16px 16px; }
+.bk-type.k-word { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230f766e' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M5 6h14M12 6v13'/%3E%3C/svg%3E"); }
+.bk-type.k-sentence { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b45309' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M4 7h16M4 12h16M4 17h10'/%3E%3C/svg%3E"); }
+
 </style>
 </head>
 <body>
@@ -5660,7 +5665,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       const delBtn = h('button', { class: 'btn dng bk-nav', type: 'button', title: 'حذف المجموعة الفرعية المختارة مع عناصرها', 'aria-label': 'حذف المجموعة الفرعية', disabled: typeof S.c2 === 'number' ? null : true, onclick: () => delC2(S.c2), text: '🗑' });
       const c2Row = h('div', { class: 'bk-navrow' }, nav('▶', 'المجموعة الفرعية السابقة', -1, !(at > 0)), c2Sel, nav('◀', 'المجموعة الفرعية التالية', 1, !(at >= 0 && at < seq.length - 1)), delBtn);
       el.dest.textContent = '';
-      el.dest.appendChild(h('div', { class: 'row bk-dest' }, fld('القسم', gSel), fld('المجموعة الرئيسية', c1Sel), fld('المجموعة الفرعية', c2Row, 'bk-f-c2'), fld(h('span', { class: 'bk-tylbl', html: MC.kindIcon(S.type) + ' نوع الإدخال' }), mkSel([{ v: 'word', t: 'كلمة' }, { v: 'sentence', t: 'جملة' }], S.type, (v) => { S.type = v; renderDest(); if (el.tbody) renderTable(); }, 'bk-type'), 'bk-f-ty')));
+      el.dest.appendChild(h('div', { class: 'row bk-dest' }, fld('القسم', gSel), fld('المجموعة الرئيسية', c1Sel), fld('المجموعة الفرعية', c2Row, 'bk-f-c2'), fld('نوع الإدخال', mkSel([{ v: 'word', t: 'كلمة' }, { v: 'sentence', t: 'جملة' }], S.type, (v) => { S.type = v; renderDest(); if (el.tbody) renderTable(); }, 'bk-type k-' + S.type), 'bk-f-ty')));
 
       if (S.c1 === NEW) {
         const num1 = h('span', { class: 'bk-num' }); const upd1 = () => { const q = seq1(); num1.textContent = pad(q.n) + '_'; num1.title = q.exists ? 'موجودة بهذا الاسم: العناصر ستذهب إليها' : 'رقم التسلسل الجديد'; };

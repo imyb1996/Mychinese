@@ -527,6 +527,14 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .tr-desc { font-size: 12.5px; color: var(--dm); line-height: 1.5; }
 @media (max-width: 560px) { .tr-row { grid-template-columns: 1fr; gap: 4px; } }
 
+/* floating shortcut to the study plan: next to the typing-test shortcut, the «to top» button moves one place further */
+.ui-pshort { position: fixed; z-index: 45; inset-inline-end: 118px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid var(--bl); background: var(--card); color: var(--bl); cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+.ui-pshort .ic { width: 20px; height: 20px; }
+.has-selbar .ui-pshort { bottom: calc(118px + env(safe-area-inset-bottom, 0px)); }
+.typing-on .ui-pshort { bottom: calc(var(--tbar-h, 0px) + 14px); }
+.ui-totop { inset-inline-end: 170px; }
+@media print { .ui-pshort { display: none !important; } }
+
 /* ===== quiz.css ===== */
 /* ============================================================
    quiz.css — quiz wizard + scores statistics. All classes prefixed qz-.
@@ -6651,7 +6659,8 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     el.totop = h('button', { class: 'ui-totop', type: 'button', hidden: true, onclick: toggleTop });
     el.mute = h('button', { class: 'ui-mute', type: 'button', onclick: () => { MUTE.on = !MUTE.on; renderMute(); MC.toast(MUTE.on ? 'تم كتم الصوت' : 'تم تفعيل الصوت', 'ok'); } });
     el.tshort = h('button', { class: 'ui-tshort', type: 'button', title: 'اختبار الكتابة المباشرة', 'aria-label': 'اختبار الكتابة المباشرة', html: MC.icon('keyboard'), onclick: () => (T ? cancelTyping() : UI.openTests('type')) });
-    root.append(top, el.banner, el.list, el.more, el.selbar, el.totop, el.tshort, el.mute, el.tbar); renderMute();
+    el.pshort = h('button', { class: 'ui-pshort', type: 'button', title: 'خطة المذاكرة', 'aria-label': 'خطة المذاكرة', html: MC.icon('plan'), onclick: () => (MC.Plan ? MC.Plan.open() : MC.toast('وحدة الخطة غير متاحة', 'err')) });
+    root.append(top, el.banner, el.list, el.more, el.selbar, el.totop, el.pshort, el.tshort, el.mute, el.tbar); renderMute();
     if (MC.Plan && MC.Plan.mountBar) MC.Plan.mountBar(el.plan);
     g.addEventListener('resize', syncTypeBarHeight);
     if (g.matchMedia) { const mq = g.matchMedia('(max-width: 720px)'); const re = () => renderNav(); if (mq.addEventListener) mq.addEventListener('change', re); }

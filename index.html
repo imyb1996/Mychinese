@@ -505,7 +505,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .ui-kd { font-size: 11px; border-radius: 999px; padding: 0 7px; border: 1px solid var(--bd); color: var(--dm); white-space: nowrap; }
 .ui-kd.k-sentence { color: #b45309; border-color: #f59e0b; } .ui-kd.k-word { color: #0f766e; border-color: #14b8a6; }
 .ui-lvl { display: inline-flex; align-items: center; gap: 6px; } .ui-lvl[hidden] { display: none; } .ui-lvl-k { font-size: 12.5px; color: var(--dm); font-weight: 600; }
-.ui-rkind[hidden] { display: none; } .ui-rkind { padding: 3px 2px; } .ui-rkind .seg button { min-height: 30px; padding: 3px 14px; font-size: 12.5px; }
+.ui-rkind[hidden] { display: none; }
+/* phone: all / words / sentences and the level filter share ONE line, a thin divider between them */
+.ui-rkind { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; } .ui-rkind > * { min-width: 0; }
+.ui-rkind .ui-lvl { flex: none; gap: 4px; padding-inline-start: 8px; border-inline-start: 1px solid var(--bd); } .ui-rkind .ui-lvl-k { font-size: 10.5px; white-space: nowrap; }
+@media (max-width: 720px) { .ui-rkind .seg button { padding: 3px 9px; } } .ui-rkind { padding: 3px 2px; } .ui-rkind .seg button { min-height: 30px; padding: 3px 14px; font-size: 12.5px; }
 
 /* scope picker (source / level / main group / sub-group / lesson range) in the quiz windows */
 .sp-box { margin-bottom: 10px; padding: 8px; border: 1px solid var(--bd, #ddd); border-radius: 10px; }

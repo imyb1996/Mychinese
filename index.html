@@ -958,6 +958,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .bk-dest .bk-f-c2 { flex: 2.4 1 260px; } .bk-dest .bk-f-ty { flex: 0.6 1 100px; }
 
+.bk-c-n .ui-ki { margin: 0 0 0 4px; vertical-align: middle; } .bk-tylbl .ui-ki { margin: 0; vertical-align: middle; }
+
 </style>
 </head>
 <body>
@@ -5567,7 +5569,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       s.value = String(val);
       return s;
     }
-    const fld = (label, ctl, cls) => h('div', { class: 'fld ' + (cls || '') }, h('label', { text: label }), ctl);
+    const fld = (label, ctl, cls) => h('div', { class: 'fld ' + (cls || '') }, h('label', typeof label === 'string' ? { text: label } : {}, typeof label === 'string' ? null : label), ctl);
     const toast = (m, t) => MC.toast(m, t);
 
     /* ---------- destination ---------- */
@@ -5596,7 +5598,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       box.appendChild(h('div', { class: 'bk-sec-h' }, h('b', { text: '📚 الموجود الآن في «' + pad2(c.sort) + '_' + c.name + '» (' + list.length + ' عنصر)' }),
         h('span', { class: 'hint', text: 'للاطلاع فقط — عند الحفظ سيسألك التطبيق: إضافة العناصر الجديدة أم استبدال هذه.' })));
       if (!list.length) { box.appendChild(h('div', { class: 'hint', text: 'المجموعة فارغة.' })); return; }
-      const rows = list.slice(0, CAP).map((it, i) => '<tr' + (MC.isHidden(it.id) ? ' class="bk-off"' : '') + '><td class="bk-c-n">' + (i + 1) + '</td>' + COLS.map((k) => '<td class="bk-c bk-' + k.k + '">' + esc(it[k.k]) + '</td>').join('') + '<td class="bk-c-ty">' + MC.kindIcon(MC.view(it).kind) + ' ' + (MC.typeLabel[MC.view(it).kind] || '') + '</td></tr>').join('');
+      const rows = list.slice(0, CAP).map((it, i) => '<tr' + (MC.isHidden(it.id) ? ' class="bk-off"' : '') + '><td class="bk-c-n">' + MC.kindIcon(MC.view(it).kind) + (i + 1) + '</td>' + COLS.map((k) => '<td class="bk-c bk-' + k.k + '">' + esc(it[k.k]) + '</td>').join('') + '<td class="bk-c-ty">' + MC.kindIcon(MC.view(it).kind) + ' ' + (MC.typeLabel[MC.view(it).kind] || '') + '</td></tr>').join('');
       box.appendChild(h('div', { class: 'bk-tblwrap scroll-y bk-extwrap', html: '<table class="tbl bk-tbl"><thead><tr><th class="bk-c-n">#</th>' + COLS.map((k) => '<th>' + k.t + '</th>').join('') + '<th>النوع</th></tr></thead><tbody>' + rows + '</tbody></table>' }));
       if (list.length > CAP) box.appendChild(h('div', { class: 'hint', text: 'تُعرض أول ' + CAP + ' من ' + list.length + '.' }));
     }
@@ -5655,7 +5657,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       const delBtn = h('button', { class: 'btn dng bk-nav', type: 'button', title: 'حذف المجموعة الفرعية المختارة مع عناصرها', 'aria-label': 'حذف المجموعة الفرعية', disabled: typeof S.c2 === 'number' ? null : true, onclick: () => delC2(S.c2), text: '🗑' });
       const c2Row = h('div', { class: 'bk-navrow' }, nav('▶', 'المجموعة الفرعية السابقة', -1, !(at > 0)), c2Sel, nav('◀', 'المجموعة الفرعية التالية', 1, !(at >= 0 && at < seq.length - 1)), delBtn);
       el.dest.textContent = '';
-      el.dest.appendChild(h('div', { class: 'row bk-dest' }, fld('القسم', gSel), fld('المجموعة الرئيسية', c1Sel), fld('المجموعة الفرعية', c2Row, 'bk-f-c2'), fld('نوع الإدخال', mkSel([{ v: 'word', t: 'كلمة' }, { v: 'sentence', t: 'جملة' }], S.type, (v) => { S.type = v; if (el.tbody) renderTable(); }, 'bk-type'), 'bk-f-ty')));
+      el.dest.appendChild(h('div', { class: 'row bk-dest' }, fld('القسم', gSel), fld('المجموعة الرئيسية', c1Sel), fld('المجموعة الفرعية', c2Row, 'bk-f-c2'), fld(h('span', { class: 'bk-tylbl', html: MC.kindIcon(S.type) + ' نوع الإدخال' }), mkSel([{ v: 'word', t: 'كلمة' }, { v: 'sentence', t: 'جملة' }], S.type, (v) => { S.type = v; renderDest(); if (el.tbody) renderTable(); }, 'bk-type'), 'bk-f-ty')));
 
       if (S.c1 === NEW) {
         const num1 = h('span', { class: 'bk-num' }); const upd1 = () => { const q = seq1(); num1.textContent = pad(q.n) + '_'; num1.title = q.exists ? 'موجودة بهذا الاسم: العناصر ستذهب إليها' : 'رقم التسلسل الجديد'; };
@@ -5752,7 +5754,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     }
     function rowHtml(x, i) {
       return '<tr data-i="' + i + '"' + (x.inc ? '' : ' class="bk-off"') + '><td class="bk-c-chk"><input type="checkbox" data-act="inc"' + (x.inc ? ' checked' : '') + '></td>'
-        + '<td class="bk-c-n">' + (i + 1) + '</td><td class="bk-c-st">' + statusHtml(S.an[i]) + '</td>'
+        + '<td class="bk-c-n">' + MC.kindIcon(S.type) + (i + 1) + '</td><td class="bk-c-st">' + statusHtml(S.an[i]) + '</td>'
         + COLS.map((c) => '<td class="bk-c bk-' + c.k + '" data-k="' + c.k + '">' + esc(x[c.k]) + '</td>').join('') + '<td class="bk-c-ty">' + MC.kindIcon(S.type) + ' ' + (MC.typeLabel[S.type] || '') + '</td></tr>';
     }
     function renderTable() {

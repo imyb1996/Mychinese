@@ -759,6 +759,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .ui-pl { font-size: 11.5px; font-weight: 500; white-space: nowrap; padding: 1px 8px; border-radius: 999px; background: rgba(255, 255, 255, .22); }
 .ui-h2 .ui-pl { background: none; color: var(--dm); padding: 0; }
 
+@media (max-width: 720px) { .ui-pl { display: none; } }   /* no room for the memorise / review percents in the list headers on phones */
+
 /* ===== print.css ===== */
 /* ============================================================
    print.css — print dialog (.pr-o*, .pr-wrap, .pr-pv*) and the printable document (.pr-*, #mc-print-root).

@@ -5693,7 +5693,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     const zh = area('zh', '中文', src && src.zh); zh.setAttribute('lang', 'zh-CN');
     const pin = area('pin', 'pīnyīn', src && src.pin); const ar = area('ar', 'العربي', src && src.ar); ar.setAttribute('dir', 'rtl'); const en = area('en', 'English', src && src.en);
     const pos = h('input', { class: 'inp', type: 'number', min: 1, step: 1 });
-    const typeSel = h('select', { class: 'sel' }, h('option', { value: 'word', text: 'كلمة' }), h('option', { value: 'sentence', text: 'جملة' }));
+    const typeSel = h('select', { class: 'sel' }, h('option', { value: '', text: '— (تلقائي)' }), h('option', { value: 'word', text: 'كلمة' }), h('option', { value: 'sentence', text: 'جملة' }));
     const dupNote = h('div', { class: 'ui-dupnote', hidden: true });
     const status = h('span', { class: 'hint' });
     let picker;
@@ -5704,7 +5704,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       posHint.textContent = '(من 1 إلى ' + pos.max + ')';
     };
     const posHint = h('span', { class: 'hint' });
-    picker = classPicker(initialClass(o, src), () => { setPos(); if (mode !== 'edit' && !typeTouched) typeSel.value = MC.view({ c2: picker.c2, zh: zh.value, type: '' }).kind; });
+    picker = classPicker(initialClass(o, src), () => { setPos(); if (mode !== 'edit' && !typeTouched && !quick.checked) typeSel.value = MC.view({ c2: picker.c2, zh: zh.value, type: '' }).kind; });
     let typeTouched = mode === 'edit' || !!UI.state.kind; typeSel.onchange = () => { typeTouched = true; };
     typeSel.value = src ? MC.view(src).kind : (UI.state.kind || MC.view({ c2: picker.c2, zh: '', type: '' }).kind);
     const checkDup = MC.debounce(() => {
@@ -5735,7 +5735,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
 
     const quick = h('input', { type: 'checkbox', id: 'qa-uncat' });
     const quickRow = mode === 'edit' ? null : h('label', { class: 'ui-quick', for: 'qa-uncat', style: { display: 'flex', gap: '8px', alignItems: 'center', margin: '0 0 8px', cursor: 'pointer' } }, quick, h('span', { text: 'تسجيل سريع بدون تصنيف (يمكن تصنيفها لاحقًا من المصدر «' + MC.UNCAT + '»)' }));
-    if (quickRow) quick.onchange = () => { picker.el.style.display = quick.checked ? 'none' : ''; };
+    if (quickRow) quick.onchange = () => { picker.el.style.display = quick.checked ? 'none' : ''; if (quick.checked) { typeSel.value = ''; typeTouched = false; } };   // quick add: the record type starts empty (auto) and can be changed before saving
     const body = h('div', null, quickRow, picker.el,
       h('div', { class: 'ui-two' }, h('div', null, fld('中文 (الصيني)', zh), dupNote), fld('Pinyin (البينيين)', pin, 'pinwrap')),
       h('div', { class: 'ui-two' }, fld('العربي', ar), fld('English', en)),
@@ -5766,7 +5766,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
           MC.updateItem(src.id, Object.assign({ c2: picker.c2 }, v), opts); MC.toast('تم الحفظ', 'ok'); close();
         } else {
           MC.addItem(Object.assign({ c2: quick.checked ? MC.uncatC2() : picker.c2 }, v), quick.checked ? {} : { position }); MC.toast('تمت الإضافة', 'ok');
-          if (again) { zh.value = pin.value = ar.value = en.value = ''; status.textContent = ''; checkDup(); mode === 'dup' ? (o.mode = 'add') : 0; setPos(); zh.focus(); } else close();
+          if (again) { zh.value = pin.value = ar.value = en.value = ''; if (quick.checked) typeSel.value = ''; status.textContent = ''; checkDup(); mode === 'dup' ? (o.mode = 'add') : 0; setPos(); zh.focus(); } else close();
         }
       } catch (e) { MC.toast('تعذّر الحفظ: ' + e.message, 'err'); }
     };
@@ -6462,16 +6462,22 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     });
     const lvls = Array.from(lv).sort((a, b) => a - b).map((n) => ({ v: n, t: 'مستوى ' + n }));
     // the sub-groups offered belong to the main group on screen (or the filtered one while a filter is on)
-    const ctx = S.c2.length ? S.c1 : (NV.cur.c1 != null ? String(NV.cur.c1) : '');
+    const ctx = S.c2.length || S.c1 ? String(S.c1) : '';   // the main group that is chosen (filter); none chosen = the sub-groups of every main group are offered
     const ok = ctx !== '' && c1s.some((x) => String(x.v) === String(ctx));
-    const c2s = ok ? MC.class2Of(ctx).map((c) => ({ v: c.c2, n: pad2(c.sort), t: pad2(c.sort) + '_' + c.name })) : [];
-    return { lvls, c1s, c2s, ctx: ok ? ctx : '' };
+    const mc = ok ? ctx : (NV.cur.c1 != null ? String(NV.cur.c1) : ''); const mok = mc !== '' && c1s.some((x) => String(x.v) === mc);   // the «multi-select» list needs one main group
+    let c2s = ok ? MC.class2Of(ctx).map((c) => ({ v: c.c2, n: pad2(c.sort), t: pad2(c.sort) + '_' + c.name })) : [];
+    // no main group chosen / on screen: offer the sub-groups of every main group in the current scope (the choice then filters by that sub-group)
+    if (!ok) { c2s = []; c1s.filter((x) => !S.level || x.level === +S.level).forEach((x) => MC.class2Of(x.v).forEach((c) => c2s.push({ v: c.c2, n: x.n + '›' + pad2(c.sort), t: x.t + ' › ' + pad2(c.sort) + '_' + c.name, color: x.color }))); }
+    return { lvls, c1s, c2s, ctx: ok ? ctx : '', mctx: mok ? mc : '' };
   }
   // texts of the three buttons = the lesson currently on screen
+  // the three buttons are FILTERS: they show what is chosen (الكل = no filter), not where the scroll position is
   function curTexts() {
-    const k1 = NV.cur.c1 != null ? MC.getClass1(NV.cur.c1) : null; const k2 = NV.cur.c2 != null ? MC.getClass2(NV.cur.c2) : null;
     const gr = S.group !== 'all' ? MC.getGroup(S.group) : null;
-    return { src: gr ? (gr.label_ar || gr.group) : 'الكل', lvl: k1 && clsLevel(k1.c1) != null ? 'مستوى ' + clsLevel(k1.c1) : '—', c1: k1 ? pad2(k1.sort) + '_' + k1.name : '—', c2: k2 ? pad2(k2.sort) + '_' + k2.name : '—' };
+    const k1 = S.c1 ? MC.getClass1(S.c1) : null; const lv = S.level ? +S.level : (k1 ? clsLevel(k1.c1) : null);
+    const nm = (k, id) => { const x = k(id); return x ? pad2(x.sort) + '_' + x.name : ''; };
+    const c2 = S.c2.length === 1 ? nm(MC.getClass2, S.c2[0]) : S.c2.length > 1 ? S.c2.length + ' دروس' : 'الكل';
+    return { src: gr ? (gr.label_ar || gr.group) : 'الكل', lvl: lv != null && lv !== '' ? 'مستوى ' + lv : 'الكل', c1: k1 ? nm(MC.getClass1, k1.c1) : 'الكل', c2 };
   }
   function updateNavLabels() { const t = curTexts(); ['src', 'lvl', 'c1', 'c2'].forEach((k) => { if (NV.v[k]) NV.v[k].textContent = t[k]; }); }
   const navOpt = (label, on, color, fn, title) => {
@@ -6552,19 +6558,19 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   function buildPop(o) {
     const pop = h('div', { class: 'ui-ms-pop', onclick: (e) => e.stopPropagation() });
     const on = new Set(S.c2.map(String));
-    const setFilter = (ids, live) => { S.c2 = ids; S.c1 = ids.length ? String(o.ctx) : ''; S.limit = STEP; NV.popDirty = true; if (live) { NV.ls = pop.scrollTop; } render(); };
+    const setFilter = (ids, live) => { S.c2 = ids; S.c1 = ids.length ? String(o.mctx) : ''; S.limit = STEP; NV.popDirty = true; if (live) { NV.ls = pop.scrollTop; } render(); };
     pop.appendChild(h('div', { class: 'ui-ms-head' },
       h('button', { class: 'btn sm', type: 'button', onclick: () => setFilter(o.c2s.map((x) => x.v), true) }, 'تحديد الكل'),
       h('button', { class: 'btn sm', type: 'button', onclick: () => setFilter([], true) }, 'مسح التحديد')));
     // automatic selection by order number: «from lesson 3 to 7»
     if (o.c2s.length) {
-      const nums = MC.class2Of(o.ctx).map((c) => Math.round(c.sort)); const lo = Math.min(...nums); const hi = Math.max(...nums);
+      const nums = MC.class2Of(o.mctx).map((c) => Math.round(c.sort)); const lo = Math.min(...nums); const hi = Math.max(...nums);
       const mkN = (key, ph) => { const i = h('input', { class: 'inp ui-ms-n', type: 'number', inputmode: 'numeric', min: String(lo), max: String(hi), placeholder: ph, 'aria-label': ph }); i.value = rng[key]; i.addEventListener('input', () => { rng[key] = i.value; }); return i; };
       const fromI = mkN('from', String(lo)); const toI = mkN('to', String(hi));
       const apply = () => {
-        const ids = MC.c2Range(o.ctx, rng.from, rng.to);
+        const ids = MC.c2Range(o.mctx, rng.from, rng.to);
         if (!ids.length) { MC.toast('لا توجد مجموعة فرعية بهذه الأرقام (من ' + lo + ' إلى ' + hi + ')', 'err'); return; }
-        S.c2 = ids; S.c1 = String(o.ctx); S.limit = STEP; NV.popDirty = true; render(); scrollListTop();   // the lesson list stays open: it closes only by pressing the sub-group button again
+        S.c2 = ids; S.c1 = String(o.mctx); S.limit = STEP; NV.popDirty = true; render(); scrollListTop();   // the lesson list stays open: it closes only by pressing the sub-group button again
         MC.toast('تم تحديد ' + ids.length + ' مجموعة فرعية', 'ok');
       };
       [fromI, toI].forEach((i) => i.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); apply(); } }));
@@ -6581,19 +6587,19 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   }
   function renderNav() {
     const o = calcOpts(); NV.v = {}; el.nav.innerHTML = '';
-    if (!o.ctx && NV.tab === 'c2') NV.tab = '';
+    if (!o.c2s.length && NV.tab === 'c2') NV.tab = '';
     const tab = (key, label, disabled) => {
       const v = h('span', { class: 'v' }); NV.v[key] = v;
       return h('button', { class: 'ui-navtab has' + (NV.tab === key ? ' on' : ''), type: 'button', disabled: !!disabled, 'aria-expanded': NV.tab === key ? 'true' : 'false', title: disabled ? 'لا يوجد درس ظاهر بعد' : label,
         onclick: () => { NV.tab = NV.tab === key ? '' : key; NV.pop = false; renderNav(); } }, h('span', { class: 'k', text: label }), v);
     };
-    const row = h('div', { class: 'ui-cl ui-navtabs' }, el.ord, tab('src', 'المصدر'), tab('lvl', 'المستوى'), tab('c1', 'المجموعة الرئيسية'), tab('c2', 'المجموعة الفرعية', !o.ctx));
+    const row = h('div', { class: 'ui-cl ui-navtabs' }, el.ord, tab('src', 'المصدر'), tab('lvl', 'المستوى'), tab('c1', 'المجموعة الرئيسية'), tab('c2', 'المجموعة الفرعية', !o.c2s.length));
     // on a computer the all / words / sentences switch sits right after the sub-group button; on a phone it keeps its own row
     const wide = !(g.matchMedia && g.matchMedia('(max-width: 720px)').matches);
     if (wide) row.appendChild(el.kindSeg); else if (el.kindSeg.parentNode !== el.kindRow) el.kindRow.appendChild(el.kindSeg);
     el.kindRow.hidden = wide;
     // beside the sub-group button: «multi-select» opens a normal list with a check box beside every lesson
-    if (NV.tab === 'c2' && o.ctx) {
+    if (NV.tab === 'c2' && o.mctx) {
       const btn = h('button', { class: 'ui-gchip ui-multi' + (NV.pop || S.c2.length ? ' on' : ''), type: 'button', 'aria-expanded': NV.pop ? 'true' : 'false', title: 'اختيار أكثر من درس من قائمة (يُفلتر العرض)',
         onclick: (e) => { e.stopPropagation(); if (NV.pop) closePop(); else { NV.pop = true; renderNav(); } } }, MC.ico('check'), 'اختيار متعدد' + (S.c2.length ? ' (' + S.c2.length + ')' : '') + ' ▾');
       row.appendChild(h('div', { class: 'ui-ms' }, btn, NV.pop ? buildPop(o) : null));
@@ -6614,7 +6620,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     else if (NV.tab === 'c1') o.c1s.forEach((x) => opts.appendChild(navOpt(x.t, String(NV.cur.c1) === String(x.v), x.color, () => pick('c1', x.v), x.t)));
     else {
       const color = (o.c1s.find((q) => String(q.v) === String(o.ctx)) || {}).color;
-      o.c2s.forEach((x) => opts.appendChild(navOpt(x.n, String(NV.cur.c2) === String(x.v), color, () => pick('c2', x.v), x.t)));
+      o.c2s.forEach((x) => opts.appendChild(navOpt(x.n, String(NV.cur.c2) === String(x.v), x.color || color, () => pick('c2', x.v), x.t)));
     }
     el.nav.appendChild(opts);
   }

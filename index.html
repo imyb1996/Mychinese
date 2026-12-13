@@ -52,7 +52,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* icons (inline SVG): one colour per meaning, so actions are recognisable at a glance */
 .ic { width: 1.25em; height: 1.25em; vertical-align: -.25em; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .ico { display: inline-flex; align-items: center; }
-.ic-add { color: #2d6cdf; } .ic-bulk { color: #0ea5e9; } .ic-print { color: #0284c7; } .ic-quiz { color: #db2777; } .ic-stats { color: #7c3aed; }
+.ic-add { color: #2d6cdf; } .ic-bulk { color: #0ea5e9; } .ic-print { color: #0284c7; } .ic-quiz { color: #db2777; } .ic-stats { color: #7c3aed; } .ic-plan { color: #0d9488; }
 .ic-settings { color: #475569; } .ic-data { color: #0f766e; } .ic-edit { color: #2563eb; } .ic-keyboard { color: #0d9488; } .ic-dup { color: #7c3aed; } .ic-del { color: #dc2626; }
 .ic-speak { color: #16a34a; } .ic-hide { color: #d97706; } .ic-show { color: #0891b2; } .ic-up, .ic-down { color: #64748b; } .ic-cloud { color: #0ea5e9; }
 .ic-layers { color: #6d4ad8; } .ic-link { color: #2563eb; } .ic-search { color: #64748b; } .ic-repeat { color: #7c3aed; } .ic-folder { color: #ca8a04; }
@@ -698,6 +698,53 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .qz-prompt .qz-zsub { font-size: calc(22px * var(--f-all) * var(--f-pin)); opacity: 1; color: var(--pu); }
 .qz-prompt.long .qz-zsub { font-size: calc(15px * var(--f-all) * var(--f-pin)); }
 .qz-choice .qz-zsub { font-size: .6em; }
+
+/* ===== plan.css ===== */
+/* ============================================================
+   plan.css — study plan screen + the «today» bar of the main screen. Prefix .pl-
+   Light layer = memorising, dark layer (drawn over it) = review.
+   ============================================================ */
+:root { --pl-m: #86d1a9; --pl-r: #12703f; }
+:root[data-theme="dark"] { --pl-m: #5fbf8f; --pl-r: #1a7f4d; }
+
+.pl-set { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.pl-f { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--dm); }
+.pl-f .inp { width: 100%; text-align: center; font-size: 17px; font-weight: 700; color: var(--tx); }
+.pl-err { color: var(--acc); font-size: 13px; min-height: 22px; margin: 6px 0 2px; }
+
+.pl-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 0 12px; }
+.pl-card { background: var(--sf); border: 1px solid var(--bd); border-radius: var(--r); padding: 8px 12px; }
+.pl-card span { display: block; font-size: 12px; color: var(--dm); }
+.pl-card b { font-size: 22px; line-height: 1.3; }
+.pl-card small { display: block; font-size: 11.5px; color: var(--ft); }
+
+.pl-legend { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 12px; color: var(--dm); margin: 0 0 6px; }
+.pl-sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; }
+.pl-sw.pl-m { background: var(--pl-m); } .pl-sw.pl-r { background: var(--pl-r); }
+
+.pl-bar { position: relative; height: 12px; border-radius: 6px; background: var(--bdl); border: 1px solid var(--bd); overflow: hidden; min-width: 60px; }
+.pl-bar i { position: absolute; top: 0; bottom: 0; inset-inline-start: 0; border-radius: 6px; transition: width .25s; }
+.pl-bar .pl-m { background: var(--pl-m); } .pl-bar .pl-r { background: var(--pl-r); }
+
+.pl-row { display: grid; grid-template-columns: minmax(130px, 1.3fr) 44px minmax(110px, 2fr) 150px; gap: 8px; align-items: center; padding: 6px 4px; border-bottom: 1px solid var(--bdl); font-size: 13.5px; }
+.pl-row.pl-main { font-weight: 700; background: var(--sf); border-radius: var(--r); margin-bottom: 4px; padding: 8px 8px; }
+.pl-name { text-align: start; background: none; border: 0; color: inherit; font: inherit; padding: 0; }
+.pl-tog { cursor: pointer; } .pl-tog:hover { color: var(--bl); }
+.pl-l1 .pl-name { padding-inline-start: 18px; } .pl-l2 .pl-name { padding-inline-start: 36px; }
+.pl-n { text-align: center; color: var(--dm); font-size: 12px; }
+.pl-t { font-size: 12px; color: var(--dm); white-space: nowrap; }
+
+.pl-top { display: flex; align-items: center; gap: 10px; width: 100%; background: var(--card); border: 1px solid var(--bd); border-radius: var(--r); padding: 6px 12px; margin: 4px 0; cursor: pointer; text-align: start; font-size: 13px; }
+.pl-top:hover { background: var(--hov); }
+.pl-top .pl-bar { flex: 1; }
+.pl-top-t { font-weight: 700; white-space: nowrap; }
+
+@media (max-width: 720px) {
+  .pl-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .pl-row .pl-bar, .pl-row .pl-t { grid-column: 1 / -1; }
+  .pl-f .inp { font-size: 15px; }
+  .pl-top { padding: 5px 10px; gap: 8px; font-size: 12px; }
+}
 
 /* ===== print.css ===== */
 /* ============================================================
@@ -1382,7 +1429,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   // the page also saves its working copy when it is closed / reloaded, which would otherwise bring the old data straight back.
   MC.wipeBrowserData = (opts) => {
     opts = opts || {}; MC.wiped = true; clearTimeout(saveTimer); saveTimer = null;
-    const keep = new Set([].concat(opts.keepDevice ? ['mc.device.v1', 'mc.access.v1'] : [], opts.keepScores ? ['mc.scores.v1', 'mc.quiz.v1'] : []));
+    const keep = new Set([].concat(opts.keepDevice ? ['mc.device.v1', 'mc.access.v1'] : [], opts.keepScores ? ['mc.scores.v1', 'mc.quiz.v1', 'mc.plan.v1', 'mc.plansnap.v1'] : []));
     const keys = MC.store.keys();
     const gone = keys.filter((k) => k && k.indexOf('mc.') === 0 && !keep.has(k)); gone.forEach((k) => MC.store.del(k)); return gone;
   };
@@ -1554,6 +1601,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     print: '<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
     quiz: '<circle cx="12" cy="12" r="10"/><path d="M9 12l2 2 4-4"/>',
     stats: '<path d="M18 20V10M12 20V4M6 20v-6"/>',
+    plan: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 15l2.5 2.5L16 13"/>',
     sparkle: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>',
     settings: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
     data: '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>',
@@ -2880,7 +2928,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   const T = MC.Transfer = {};
 
   T.KEYS = [
-    ['mc.scores.v1', 'الدرجات ونتائج الاختبارات'], ['mc.quiz.v1', 'إعدادات اختبار التطبيق'], ['mc.aiq.v1', 'إعدادات اختبار AI'], ['mc.qscope.v1', 'آخر اختيار للدروس في الاختبارات'],
+    ['mc.scores.v1', 'الدرجات ونتائج الاختبارات'], ['mc.plan.v1', 'خطة المذاكرة'], ['mc.quiz.v1', 'إعدادات اختبار التطبيق'], ['mc.aiq.v1', 'إعدادات اختبار AI'], ['mc.qscope.v1', 'آخر اختيار للدروس في الاختبارات'],
     ['mc.typing.v1', 'إعدادات اختبار الكتابة'], ['mc.settings.v1', 'الإعدادات العامة'], ['mc.print.v1', 'إعدادات الطباعة'], ['mc.nav.v2', 'آخر موضع وتصفية للدروس'],
     ['mc.hidden.v1', 'الكلمات المخفية'], ['mc.hiddenSrc.v1', 'المصادر المخفية'], ['mc.cmcollapsed.v1', 'المجموعات المطويّة'], ['mc.bulk.prefs', 'اختيارات الإدخال الدفعي'],
   ];
@@ -4220,6 +4268,267 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   MC.Quiz.open = open;
   MC.Quiz.openStats = openStats;
 })(typeof globalThis !== 'undefined' ? globalThis : window);
+
+/* ===== plan.js ===== */
+/* ============================================================
+   plan.js — study plan: items per day, the score each item must reach to count as MEMORISED, and the (higher) score to count as REVIEWED,
+   with progress bars: today / overall / per source / per main group / per sub-group.
+   Depends on core.js (MC.store, MC.query, MC.on/emit, MC.getClass2) and quiz.js (MC.Scores); the UI part also on dom.js.
+   Loadable in Node (no DOM access at load time); the maths are pure functions prefixed with "_" for the tests.
+
+   An item's score s is split in two layers:   memorise  m = clamp(s, 0, mem)          (light bar)
+                                               review    r = clamp(s - mem, 0, rev - mem)   (dark bar, drawn over the light one)
+   Only the items SHOWN count (hidden items and hidden sources are left out, so showing / hiding re-computes the plan by itself).
+   Days still needed = points still missing / points one day gives (perDay items x the points of one item).
+   Today = what the scores gained since the snapshot taken at the first run of the day (kept on this device only), against what one day asks.
+
+   Public API
+     MC.Plan : get, save(raw), stop, ensureDay, compute(raw, {tree}), check(raw, scoreSettings), open(), mountBar(host)
+               (+ _parts, _sum, _days, _today, _tree, _normCfg, _reload)
+   Storage: 'mc.plan.v1' {version, on, perDay, mem, rev} (travels with «transfer»);  'mc.plansnap.v1' {day, s:{id:score}} (this device only)
+   ============================================================ */
+(function (g) {
+  'use strict';
+  const MC = (g.MC = g.MC || {});
+  const KEY = 'mc.plan.v1';
+  const SKEY = 'mc.plansnap.v1';
+  const DEF = { perDay: 20, mem: 3, rev: 5 };
+  const EPS = 1e-9;
+
+  const num = (v, d) => { if (v === '' || v == null) return d; const n = Number(v); return Number.isFinite(n) ? n : d; };
+  const round2 = (x) => Math.round(x * 100) / 100;
+  const pad2 = (n) => (n < 10 ? '0' : '') + n;
+  const ymd = (d) => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  const scoreSettings = () => (MC.Scores && MC.Scores.settings ? MC.Scores.settings() : null);
+
+  /* =====================================================================
+     1. Pure maths
+     ===================================================================== */
+  const normCfg = (o) => { o = o || {}; return { perDay: Math.max(1, Math.round(num(o.perDay, DEF.perDay))), mem: num(o.mem, DEF.mem), rev: num(o.rev, DEF.rev) }; };
+
+  // '' when the numbers are valid, else the reason (Arabic). st = MC.Scores.settings() (its upper limit must be able to reach the review score)
+  function check(raw, st) {
+    raw = raw || {};
+    const p = num(raw.perDay, NaN); const m = num(raw.mem, NaN); const r = num(raw.rev, NaN);
+    if (!Number.isInteger(p) || p < 1) return 'عدد العناصر في اليوم يجب أن يكون عددًا صحيحًا 1 أو أكثر';
+    if (!(m > 0)) return 'درجة الحفظ يجب أن تكون أكبر من صفر';
+    if (!(r > 0)) return 'درجة المراجعة يجب أن تكون أكبر من صفر';
+    if (m >= r) return 'درجة الحفظ يجب أن تكون أقل من درجة المراجعة';
+    if (st && st.clamp && r > st.smax) return 'درجة المراجعة أعلى من الحد الأقصى للدرجة في إعدادات الاختبار (' + st.smax + ')';
+    return '';
+  }
+
+  // what a score is worth: m = memorising points (0..mem), r = review points (0..rev-mem). A negative score is worth nothing.
+  function parts(s, c) {
+    s = Math.max(0, +s || 0);
+    return { m: Math.min(s, c.mem), r: Math.min(Math.max(s - c.mem, 0), c.rev - c.mem) };
+  }
+
+  function finish(a, c) {
+    a.m = round2(a.m); a.r = round2(a.r);
+    a.mMax = a.n * c.mem; a.rMax = a.n * (c.rev - c.mem);
+    a.mPct = a.mMax ? Math.min(1, a.m / a.mMax) : 0;   // 0..1
+    a.rPct = a.rMax ? Math.min(1, a.r / a.rMax) : 0;
+    a.done = a.n > 0 && a.mPct >= 1 - EPS && a.rPct >= 1 - EPS;
+    return a;
+  }
+  // rows: views. scoreOf(id) -> number
+  function sum(rows, scoreOf, c) {
+    const a = { n: rows.length, m: 0, r: 0, memDone: 0, revDone: 0 };
+    rows.forEach((v) => { const s = +scoreOf(v.id) || 0; const p = parts(s, c); a.m += p.m; a.r += p.r; if (s >= c.mem - EPS) a.memDone++; if (s >= c.rev - EPS) a.revDone++; });
+    return finish(a, c);
+  }
+
+  // days still needed (and in total) for memorising and for reviewing
+  function days(a, c) {
+    const dm = c.perDay * c.mem; const dr = c.perDay * (c.rev - c.mem);
+    const left = (rem, d) => Math.max(0, Math.ceil(round2(rem) / d - EPS));
+    return { mem: left(a.mMax - a.m, dm), rev: left(a.rMax - a.r, dr), total: Math.ceil(a.n / c.perDay - EPS) };
+  }
+
+  // today = net gain (per item, over the items shown now) of the memorise / review points since `before`, against what one day asks:
+  // perDay items' worth of points, but never more than what was still missing at the start of the day (review: only of the items already memorised then).
+  function today(rows, before, now, c) {
+    const R = c.rev - c.mem; let bm = 0; let br = 0; let nm = 0; let nr = 0; let remM = 0; let remR = 0;
+    rows.forEach((v) => {
+      const pb = parts(before(v.id), c); const pn = parts(now(v.id), c);
+      bm += pb.m; br += pb.r; nm += pn.m; nr += pn.r;
+      remM += c.mem - pb.m;
+      if (pb.m >= c.mem - EPS) remR += R - pb.r;
+    });
+    const needM = Math.min(c.perDay * c.mem, round2(remM)); const needR = Math.min(c.perDay * R, round2(remR));
+    const gM = Math.max(0, round2(nm - bm)); const gR = Math.max(0, round2(nr - br));
+    const none = needM <= EPS && needR <= EPS;   // everything is memorised and reviewed: nothing is asked
+    return { needM, needR, gM, gR, none, mPct: none ? 1 : needM > EPS ? Math.min(1, gM / needM) : 0, rPct: none ? 1 : needR > EPS ? Math.min(1, gR / needR) : 0 };
+  }
+
+  // source -> main group -> sub-group, each with its own totals. The order of first appearance = the display order (MC.query returns it so).
+  function tree(rows, scoreOf, c) {
+    const srcs = new Map();
+    rows.forEach((v) => {
+      const gk = String(v.group || '');
+      let s = srcs.get(gk); if (!s) { s = { key: 'g:' + gk, kind: 'src', name: v.groupLabel || gk || '—', rows: [], kids: new Map() }; srcs.set(gk, s); }
+      let m = s.kids.get(v.c1); if (!m) { m = { key: 'c1:' + v.c1, kind: 'c1', name: (v.c1name || '—') + (v.level ? ' · مستوى ' + v.level : ''), rows: [], kids: new Map() }; s.kids.set(v.c1, m); }
+      let u = m.kids.get(v.c2); if (!u) { const k2 = MC.getClass2 ? MC.getClass2(v.c2) : null; u = { key: 'c2:' + v.c2, kind: 'c2', name: (k2 && k2.sort != null ? pad2(Math.round(k2.sort)) + '_' : '') + (v.c2name || '—'), rows: [], kids: null }; m.kids.set(v.c2, u); }
+      s.rows.push(v); m.rows.push(v); u.rows.push(v);
+    });
+    const fin = (nd) => { nd.a = sum(nd.rows, scoreOf, c); nd.kids = nd.kids ? Array.from(nd.kids.values()).map(fin) : []; nd.rows = null; return nd; };
+    return Array.from(srcs.values()).map(fin);
+  }
+
+  /* =====================================================================
+     2. Storage: the plan and the snapshot of today's start
+     ===================================================================== */
+  let CFG; // undefined = not loaded, null = no plan
+  let SN;  // same, for the snapshot
+  function load() {
+    if (CFG === undefined) { const v = MC.store.get(KEY, null); CFG = v && typeof v === 'object' && v.on && !check(v, null) ? normCfg(v) : null; }
+    return CFG;
+  }
+  function snapLoad() {
+    if (SN === undefined) { const v = MC.store.get(SKEY, null); SN = v && v.day && v.s && typeof v.s === 'object' ? v : null; }
+    return SN;
+  }
+  // First call of a new day: remember every score as it is now (the start of the day). Returns true when a new snapshot was taken.
+  function ensureDay(now) {
+    if (!load() || !MC.Scores) return false;
+    const day = ymd(now || new Date()); const sn = snapLoad(); if (sn && sn.day === day) return false;
+    const all = MC.Scores.all(); const s = {}; Object.keys(all).forEach((id) => { s[id] = all[id].s; });
+    SN = { version: 1, day, s }; MC.store.set(SKEY, SN); return true;
+  }
+
+  // Everything the screens need. raw = the numbers to use (the saved plan, or the draft being edited).
+  function compute(raw, o) {
+    const c = normCfg(raw); const rows = MC.query({});   // shown items only: hidden items / hidden sources are not returned
+    const now = (id) => MC.Scores.get(id);
+    const all = sum(rows, now, c); const sn = snapLoad();
+    const r = { cfg: c, rows, all, days: days(all, c), today: sn ? today(rows, (id) => +sn.s[id] || 0, now, c) : null, day: sn ? sn.day : '' };
+    if (o && o.tree) r.tree = tree(rows, now, c);
+    return r;
+  }
+
+  const Plan = MC.Plan = {
+    DEFAULTS: Object.assign({}, DEF),
+    get() { const c = load(); return c ? Object.assign({}, c) : null; },
+    save(raw) {
+      const e = check(raw, scoreSettings()); if (e) return { ok: false, error: e };
+      CFG = normCfg(raw); MC.store.set(KEY, Object.assign({ version: 1, on: true }, CFG)); ensureDay(); MC.emit('plan');
+      return { ok: true };
+    },
+    stop() { CFG = null; SN = null; MC.store.del(KEY); MC.store.del(SKEY); MC.emit('plan'); },
+    ensureDay, compute, check,
+    _parts: parts, _sum: sum, _days: days, _today: today, _tree: tree, _normCfg: normCfg,
+    _reload() { CFG = undefined; SN = undefined; },
+  };
+
+  /* =====================================================================
+     3. UI (all DOM work is inside functions)
+     ===================================================================== */
+  const h = function () { return MC.h.apply(null, arguments); };
+  const clear = (el) => { while (el.firstChild) el.removeChild(el.firstChild); };
+  const pct = (p) => (p >= 1 - EPS ? 100 : Math.floor(p * 100 + EPS));
+  const labelOf = (a) => (a.done ? '✓ مكتمل' : 'حفظ ' + pct(a.mPct) + '% · مراجعة ' + pct(a.rPct) + '%');
+  const todayLabel = (t) => (t.none ? '✓ الخطة مكتملة' : 'حفظ ' + (t.needM > EPS ? pct(t.mPct) + '%' : '—') + ' · مراجعة ' + (t.needR > EPS ? pct(t.rPct) + '%' : '—'));
+
+  // two layers in one bar: the light one = memorising, the dark one = review (drawn over it)
+  function barEl(mp, rp, title) {
+    const w = (p) => Math.round(Math.max(0, Math.min(1, p)) * 1000) / 10 + '%';
+    return h('div', { class: 'pl-bar', role: 'img', title: title || '', 'aria-label': title || '' },
+      h('i', { class: 'pl-m', style: { width: w(mp) } }), h('i', { class: 'pl-r', style: { width: w(rp) } }));
+  }
+
+  /* The screen that manages the plan. */
+  function open() {
+    const draft = Object.assign({}, Plan.get() || DEF);
+    const openKeys = new Set();
+    const err = h('div', { class: 'pl-err', role: 'alert' });
+    const out = h('div', { class: 'pl-out' });
+    const field = (label, key) => h('label', { class: 'pl-f' }, h('span', { text: label }),
+      h('input', { class: 'inp', type: 'number', min: '1', step: '1', inputmode: 'numeric', value: String(draft[key]), oninput: (e) => { draft[key] = e.target.value; render(); } }));
+    const body = h('div', { class: 'pl-body' },
+      h('div', { class: 'pl-set' }, field('عدد العناصر في اليوم', 'perDay'), field('درجة الحفظ لكل عنصر', 'mem'), field('درجة المراجعة لكل عنصر', 'rev')), err, out);
+
+    const card = (label, val, sub) => h('div', { class: 'pl-card' }, h('span', { text: label }), h('b', { text: String(val) }), sub ? h('small', { text: sub }) : null);
+    const legend = () => h('div', { class: 'pl-legend' },
+      h('span', null, h('i', { class: 'pl-sw pl-m' }), ' حفظ (حتى درجة الحفظ)'), h('span', null, h('i', { class: 'pl-sw pl-r' }), ' مراجعة (من درجة الحفظ إلى درجة المراجعة)'));
+    const line = (cls, name, count, a, lab) => h('div', { class: 'pl-row ' + cls },
+      name, h('span', { class: 'pl-n', title: 'عدد العناصر', text: count == null ? '' : String(count) }), barEl(a.mPct, a.rPct, lab), h('span', { class: 'pl-t', text: lab }));
+
+    function nodes(list, level) {
+      list.forEach((nd) => {
+        const can = nd.kids && nd.kids.length; const on = openKeys.has(nd.key);
+        const name = can
+          ? h('button', { class: 'pl-name pl-tog', type: 'button', 'aria-expanded': on ? 'true' : 'false', onclick: () => { if (on) openKeys.delete(nd.key); else openKeys.add(nd.key); render(); } }, on ? '▾ ' : '◂ ', nd.name)
+          : h('span', { class: 'pl-name', text: nd.name });
+        out.appendChild(line('pl-l' + level, name, nd.a.n, nd.a, labelOf(nd.a)));
+        if (can && on) nodes(nd.kids, level + 1);
+      });
+    }
+
+    function render() {
+      const st = Plan.check(draft, scoreSettings());
+      err.textContent = st;
+      clear(out);
+      if (st) { out.appendChild(h('div', { class: 'qz-note', text: 'صحّح الأرقام أعلاه لتظهر الحسابات.' })); return; }
+      const saved = Plan.get(); if (saved) Plan.ensureDay();
+      const r = Plan.compute(draft, { tree: true });
+      if (!r.all.n) { out.appendChild(h('div', { class: 'qz-note', text: 'لا توجد عناصر ظاهرة — أظهر بعض العناصر أو المصادر لتُحسب الخطة.' })); return; }
+      out.appendChild(h('div', { class: 'pl-cards' },
+        card('العناصر الظاهرة', r.all.n, 'المخفية خارج الحساب'),
+        card('أيام الحفظ المطلوبة', r.days.mem, 'من أصل ' + r.days.total + ' يوم'),
+        card('أيام المراجعة المطلوبة', r.days.rev, 'من أصل ' + r.days.total + ' يوم')));
+      if (!saved) out.appendChild(h('div', { class: 'qz-note', text: 'الخطة غير مفعّلة بعد — اضغط «حفظ الخطة» ليبدأ قياس إنجاز اليوم ويظهر في الشاشة الرئيسية.' }));
+      out.appendChild(legend());
+      if (saved && r.today) out.appendChild(line('pl-main', h('span', { class: 'pl-name', text: '📅 إنجاز اليوم' }), null, { mPct: r.today.mPct, rPct: r.today.rPct }, todayLabel(r.today)));
+      out.appendChild(line('pl-main', h('span', { class: 'pl-name', text: '📊 الإنجاز الكلي' }), r.all.n, r.all, labelOf(r.all)));
+      out.appendChild(h('div', { class: 'qz-sub', text: 'حسب المصدر والتصنيف' }));
+      nodes(r.tree, 0);
+    }
+
+    const subs = [];
+    let t = null; const sched = () => { clearTimeout(t); t = setTimeout(render, 30); };
+    const m = MC.modal.open({ title: '🗓️ خطة المذاكرة', body, footer: [], className: 'pl-modal', width: '860px', onClose: () => { clearTimeout(t); subs.forEach((f) => f()); } });
+    ['scores', 'hidden', 'data', 'plan'].forEach((ev) => subs.push(MC.on(ev, sched)));
+    const stopBtn = h('button', { class: 'btn dng', type: 'button', onclick: async () => {
+      if (!(await MC.confirm('إيقاف الخطة؟ سيختفي شريط اليوم من الشاشة الرئيسية. الدرجات لا تتأثر.', { title: 'إيقاف الخطة', danger: true, okLabel: 'إيقاف' }))) return;
+      Plan.stop(); MC.toast('تم إيقاف الخطة', 'ok'); showStop();
+    } }, 'إيقاف الخطة');
+    const showStop = () => { stopBtn.hidden = !Plan.get(); };
+    clear(m.footer);
+    m.footer.append(
+      h('button', { class: 'btn pri', type: 'button', onclick: () => { const r = Plan.save(draft); if (!r.ok) { MC.toast(r.error, 'err'); return; } MC.toast('تم حفظ الخطة', 'ok'); showStop(); } }, '💾 حفظ الخطة'),
+      stopBtn, h('button', { class: 'btn ghost', type: 'button', onclick: () => m.close() }, 'إغلاق'));
+    showStop(); render();
+    return m;
+  }
+  Plan.open = open;
+
+  /* The slim «today» bar on the main screen (hidden while there is no plan). Click = open the plan screen. */
+  let barHost = null; let barSubs = false;
+  function mountBar(host) {
+    barHost = host;
+    const render = () => {
+      if (!barHost) return;
+      clear(barHost);
+      const cfg = Plan.get(); if (!cfg || !MC.Scores) { barHost.hidden = true; return; }
+      Plan.ensureDay();
+      const r = Plan.compute(cfg); if (!r.all.n || !r.today) { barHost.hidden = true; return; }
+      const lab = todayLabel(r.today);
+      barHost.hidden = false;
+      barHost.appendChild(h('button', { class: 'pl-top', type: 'button', title: 'افتح شاشة الخطة', onclick: () => open() },
+        h('span', { class: 'pl-top-t' }, MC.ico('plan'), ' إنجاز اليوم'), barEl(r.today.mPct, r.today.rPct, lab), h('span', { class: 'pl-t', text: lab })));
+    };
+    if (!barSubs) {
+      barSubs = true;
+      let t = null; const sched = () => { clearTimeout(t); t = setTimeout(render, 30); };
+      ['scores', 'hidden', 'data', 'plan'].forEach((ev) => MC.on(ev, sched));
+      // a new day starts while the page stays open: take the new snapshot (before any score of that day is written) and redraw
+      if (typeof g.setInterval === 'function') g.setInterval(() => { if (Plan.ensureDay()) MC.emit('plan'); }, 60000);
+    }
+    render();
+  }
+  Plan.mountBar = mountBar;
+})(typeof window !== 'undefined' ? window : globalThis);
 
 /* ===== typing.js ===== */
 /* ============================================================
@@ -6272,6 +6581,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     const bulkBtn = btn('bulk', 'إدخال دفعة', () => need('Bulk', 'open') && MC.Bulk.open({ group: S.group !== 'all' ? S.group : null, c1: S.c1 ? +S.c1 : NV.cur.c1, c2: S.c2.length === 1 ? S.c2[0] : NV.cur.c2 }));
     const printBtn = btn('print', 'طباعة', () => { const r = UI.scopeRows(); if (!r.length) return MC.toast('لا توجد عناصر للطباعة', 'err'); need('Print', 'open') && MC.Print.open(r, { title: UI.scopeTitle() }); });
     const testsBtn = btn('quiz', 'الاختبارات', () => UI.openTests(), '', 'الاختبارات والدرجات: اختبار، اختبار AI، اختبار كتابة، الدرجات');
+    const planBtn = btn('plan', 'الخطة', () => (MC.Plan ? MC.Plan.open() : MC.toast('وحدة الخطة غير متاحة', 'err')), '', 'خطة المذاكرة: عدد العناصر في اليوم ودرجتا الحفظ والمراجعة ومتابعة الإنجاز');
     const setBtn = btn('settings', 'الإعدادات', () => UI.openSettings(), '', 'الإعدادات العامة، البيانات، الربط والمزامنة');
     const xferBtn = btn('upload', 'نقل الدرجات', () => (MC.Transfer ? MC.Transfer.open() : MC.toast('وحدة النقل غير متاحة', 'err')), '', 'نقل الدرجات وبيانات المتصفح بين الأجهزة (عبر الشيت أو ملف Excel)');
     const mgrBtn = btn('layers', 'المجموعات', () => UI.openManage('groups', S.group), '', 'المجموعات والمصادر: إضافة وترتيب وتعديل وحذف وإخفاء/إظهار');
@@ -6301,12 +6611,13 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     el.info = h('div', { class: 'ui-info' });
     el.src = h('button', { class: 'chip', type: 'button', onclick: () => UI.openSource(), style: { padding: '1px 10px', fontSize: '12px' } });
     el.banner = h('div');
+    el.plan = h('div', { class: 'pl-host', hidden: true });   // the «today» bar of the study plan (MC.Plan.mountBar)
     // Three rows, each split into clusters separated by a divider:
     //  1) logo + title | source tabs   (lesson navigator right under it)   2) add | print | quiz | settings + data   3) search | view buttons
     const top = h('header', { class: 'ui-top' },
       h('div', { class: 'ui-row ui-r1' }, cluster('ui-c-brand', h('div', { class: 'ui-brand' }, h('div', { class: 'logo', text: '字' }), h('span', { class: 't', text: 'قاموس الصينية' })))),
       (el.pin = h('div', { class: 'ui-pin' }, (el.srcRow = h('div', { class: 'ui-row ui-rsrc', hidden: true })), h('div', { class: 'ui-row ui-rnav' }, el.nav), (el.kindRow = h('div', { class: 'ui-row ui-rkind' }, el.kindSeg)), h('div', { class: 'ui-row ui-rsearch' }, cluster('ui-c-search', h('div', { class: 'ui-search' }, el.search, el.clear), el.scope)))),
-      h('div', { class: 'ui-row ui-r2' }, cluster('', addBtn, bulkBtn, editBtn, delBtn), sepEl(), cluster('', printBtn, testsBtn, mgrBtn), sepEl(), cluster('', xferBtn, setBtn, refreshBtn)),
+      h('div', { class: 'ui-row ui-r2' }, cluster('', addBtn, bulkBtn, editBtn, delBtn), sepEl(), cluster('', printBtn, testsBtn, planBtn, mgrBtn), sepEl(), cluster('', xferBtn, setBtn, refreshBtn)),
       h('div', { class: 'ui-row ui-r3' }, cluster('ui-c-view', el.dup, el.hid, el.langs, el.fnt, el.view, el.grp), sepEl(), cluster('ui-c-info', el.info)));
     el.top = top;
     el.list = h('main', { class: 'ui-list', id: 'list' });
@@ -6315,7 +6626,8 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     el.totop = h('button', { class: 'ui-totop', type: 'button', hidden: true, onclick: toggleTop });
     el.mute = h('button', { class: 'ui-mute', type: 'button', onclick: () => { MUTE.on = !MUTE.on; renderMute(); MC.toast(MUTE.on ? 'تم كتم الصوت' : 'تم تفعيل الصوت', 'ok'); } });
     el.tshort = h('button', { class: 'ui-tshort', type: 'button', title: 'اختبار الكتابة المباشرة', 'aria-label': 'اختبار الكتابة المباشرة', html: MC.icon('keyboard'), onclick: () => (T ? cancelTyping() : UI.openTests('type')) });
-    root.append(top, el.banner, el.list, el.more, el.selbar, el.totop, el.tshort, el.mute, el.tbar); renderMute();
+    root.append(top, el.plan, el.banner, el.list, el.more, el.selbar, el.totop, el.tshort, el.mute, el.tbar); renderMute();
+    if (MC.Plan && MC.Plan.mountBar) MC.Plan.mountBar(el.plan);
     g.addEventListener('resize', syncTypeBarHeight);
     if (g.matchMedia) { const mq = g.matchMedia('(max-width: 720px)'); const re = () => renderNav(); if (mq.addEventListener) mq.addEventListener('change', re); }
     // delegated events for the list

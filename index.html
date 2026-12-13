@@ -745,6 +745,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .pl-f .inp { font-size: 15px; }
   .pl-top { padding: 5px 10px; gap: 8px; font-size: 12px; }
 }
+.pl-host { padding-bottom: 4px; } .pl-host .pl-top { margin: 2px 0 0; }
 
 /* ===== print.css ===== */
 /* ============================================================
@@ -6616,7 +6617,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     //  1) logo + title | source tabs   (lesson navigator right under it)   2) add | print | quiz | settings + data   3) search | view buttons
     const top = h('header', { class: 'ui-top' },
       h('div', { class: 'ui-row ui-r1' }, cluster('ui-c-brand', h('div', { class: 'ui-brand' }, h('div', { class: 'logo', text: '字' }), h('span', { class: 't', text: 'قاموس الصينية' })))),
-      (el.pin = h('div', { class: 'ui-pin' }, (el.srcRow = h('div', { class: 'ui-row ui-rsrc', hidden: true })), h('div', { class: 'ui-row ui-rnav' }, el.nav), (el.kindRow = h('div', { class: 'ui-row ui-rkind' }, el.kindSeg)), h('div', { class: 'ui-row ui-rsearch' }, cluster('ui-c-search', h('div', { class: 'ui-search' }, el.search, el.clear), el.scope)))),
+      (el.pin = h('div', { class: 'ui-pin' }, (el.srcRow = h('div', { class: 'ui-row ui-rsrc', hidden: true })), h('div', { class: 'ui-row ui-rnav' }, el.nav), (el.kindRow = h('div', { class: 'ui-row ui-rkind' }, el.kindSeg)), h('div', { class: 'ui-row ui-rsearch' }, cluster('ui-c-search', h('div', { class: 'ui-search' }, el.search, el.clear), el.scope)), el.plan)),
       h('div', { class: 'ui-row ui-r2' }, cluster('', addBtn, bulkBtn, editBtn, delBtn), sepEl(), cluster('', printBtn, testsBtn, planBtn, mgrBtn), sepEl(), cluster('', xferBtn, setBtn, refreshBtn)),
       h('div', { class: 'ui-row ui-r3' }, cluster('ui-c-view', el.dup, el.hid, el.langs, el.fnt, el.view, el.grp), sepEl(), cluster('ui-c-info', el.info)));
     el.top = top;
@@ -6626,7 +6627,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     el.totop = h('button', { class: 'ui-totop', type: 'button', hidden: true, onclick: toggleTop });
     el.mute = h('button', { class: 'ui-mute', type: 'button', onclick: () => { MUTE.on = !MUTE.on; renderMute(); MC.toast(MUTE.on ? 'تم كتم الصوت' : 'تم تفعيل الصوت', 'ok'); } });
     el.tshort = h('button', { class: 'ui-tshort', type: 'button', title: 'اختبار الكتابة المباشرة', 'aria-label': 'اختبار الكتابة المباشرة', html: MC.icon('keyboard'), onclick: () => (T ? cancelTyping() : UI.openTests('type')) });
-    root.append(top, el.plan, el.banner, el.list, el.more, el.selbar, el.totop, el.tshort, el.mute, el.tbar); renderMute();
+    root.append(top, el.banner, el.list, el.more, el.selbar, el.totop, el.tshort, el.mute, el.tbar); renderMute();
     if (MC.Plan && MC.Plan.mountBar) MC.Plan.mountBar(el.plan);
     g.addEventListener('resize', syncTypeBarHeight);
     if (g.matchMedia) { const mq = g.matchMedia('(max-width: 720px)'); const re = () => renderNav(); if (mq.addEventListener) mq.addEventListener('change', re); }

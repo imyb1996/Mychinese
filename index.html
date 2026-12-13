@@ -756,10 +756,15 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .pl-host { padding-bottom: 4px; } .pl-host .pl-top { margin: 2px 0 0; }
 .pl-sub { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .pl-acts { display: inline-flex; gap: 6px; }
-.ui-pl { font-size: 11.5px; font-weight: 500; white-space: nowrap; padding: 1px 8px; border-radius: 999px; background: rgba(255, 255, 255, .22); }
-.ui-h2 .ui-pl { background: none; color: var(--dm); padding: 0; }
 
-@media (max-width: 720px) { .ui-pl { display: none; } }   /* no room for the memorise / review percents in the list headers on phones */
+
+/* thin memorise / review bar under the name of a main group / sub-group in the list (light = memorise, dark = review) */
+.ui-h1, .ui-h2 { position: relative; }
+.ui-h1:has(.ui-plb) { padding-bottom: 13px; } .ui-h2:has(.ui-plb) { padding-bottom: 9px; }
+.ui-plb { position: absolute; inset-inline: 10px; bottom: 4px; height: 4px; border-radius: 3px; background: rgba(128, 128, 128, .28); overflow: hidden; pointer-events: none; }
+.ui-plb i { position: absolute; top: 0; bottom: 0; inset-inline-start: 0; border-radius: 3px; }
+.ui-h2 .ui-plb .pl-m { background: var(--pl-m); } .ui-h2 .ui-plb .pl-r { background: var(--pl-r); }
+.ui-h1 .ui-plb { background: rgba(255, 255, 255, .28); } .ui-h1 .ui-plb .pl-m { background: rgba(255, 255, 255, .9); } .ui-h1 .ui-plb .pl-r { background: rgba(0, 0, 0, .5); }
 
 /* ===== print.css ===== */
 /* ============================================================
@@ -7236,7 +7241,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     const out = []; const grouped = MC.settings.grouped && !MC.settings.order; let c1 = null; let c2 = null; const n1 = new Map(); const n2 = new Map();
     grpIds = { c1: new Map(), c2: new Map() };
     const pm = MC.Plan && MC.Plan.pctMap ? MC.Plan.pctMap() : new Map();
-    const pl = (key) => { const a = pm.get(key); return a ? '<span class="ui-pl" title="نسبة الحفظ والمراجعة حسب الخطة">' + (a.done ? '✓ مكتمل' : 'حفظ ' + Math.floor(a.mPct * 100 + 1e-9) + '% · مراجعة ' + Math.floor(a.rPct * 100 + 1e-9) + '%') + '</span>' : ''; };
+    const pl = (key) => { const a = pm.get(key); if (!a) return ''; const w = (x) => Math.round(Math.max(0, Math.min(1, x)) * 1000) / 10 + '%'; return '<span class="ui-plb" title="' + (a.done ? '✓ مكتمل' : 'حفظ ' + Math.floor(a.mPct * 100 + 1e-9) + '% · مراجعة ' + Math.floor(a.rPct * 100 + 1e-9) + '%') + '"><i class="pl-m" style="width:' + w(a.mPct) + '"></i><i class="pl-r" style="width:' + w(a.rPct) + '"></i></span>'; };
     S.views.forEach((v) => {
       n1.set(v.c1, (n1.get(v.c1) || 0) + 1); n2.set(v.c2, (n2.get(v.c2) || 0) + 1);
       if (!grpIds.c1.has(v.c1)) grpIds.c1.set(v.c1, []); grpIds.c1.get(v.c1).push(v.id);

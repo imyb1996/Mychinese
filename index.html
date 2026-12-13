@@ -5744,6 +5744,15 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       h('div', { class: 'row nogrow', style: { alignItems: 'center', marginTop: '10px' } }, h('label', { class: 'lbl', text: 'الترتيب داخل المجموعة الفرعية' }), h('div', { style: { width: '90px' } }, pos), posHint));
     // small pinyin helper button next to the pinyin label
     const pl = MC.$('.pinwrap > label', body); if (pl) { pl.style.display = 'flex'; pl.style.justifyContent = 'space-between'; pl.style.alignItems = 'center'; pl.appendChild(pinBtn); }
+    // a clear button in front of every language + «clear all»
+    [[zh, '中文 (الصيني)'], [pin, 'Pinyin (البينيين)'], [ar, 'العربي'], [en, 'English']].forEach(([ta]) => {
+      const lab = ta.closest('.fld') && ta.closest('.fld').querySelector('label'); if (!lab) return;
+      lab.style.display = 'flex'; lab.style.justifyContent = 'space-between'; lab.style.alignItems = 'center'; lab.style.gap = '6px';
+      const x = h('button', { class: 'btn sm', type: 'button', text: '✕ محو', title: 'محو هذا الحقل', onclick: () => { ta.value = ''; ta.focus(); if (ta === zh) checkDup(); } });
+      lab.appendChild(x);
+    });
+    const clearAll = h('button', { class: 'btn sm', type: 'button', text: '✕ محو الكل', title: 'محو الحقول الأربعة', onclick: () => { zh.value = pin.value = ar.value = en.value = ''; status.textContent = ''; checkDup(); zh.focus(); } });
+    trBtn.after(clearAll);
     setPos(); checkDup();
 
     const read = () => ({ zh: zh.value.trim(), pin: pin.value.trim(), ar: ar.value.trim(), en: en.value.trim(), type: typeSel.value });

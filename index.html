@@ -6681,10 +6681,10 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   const TPKEY = 'mc.typing.v1';
   function typePrefs() {
     const v = MC.store.get(TPKEY, null) || {}; const keys = MC.LANGS.map((l) => l.key);
-    const lang = keys.indexOf(v.lang) >= 0 ? v.lang : 'ar';
+    const lang = keys.indexOf(v.lang) >= 0 ? v.lang : 'pin';   // first run: hidden = pinyin, shown = Arabic, 1 point; afterwards the last choice is kept
     let show = Array.isArray(v.show) ? v.show.filter((k, i, a) => keys.indexOf(k) >= 0 && k !== lang && a.indexOf(k) === i) : null;
-    if (!show || (!show.length && !Array.isArray(v.show))) show = ['zh', 'pin'].filter((k) => k !== lang);
-    const pts = Number.isFinite(+v.pts) && v.pts !== '' && v.pts != null ? +v.pts : 2;
+    if (!show || (!show.length && !Array.isArray(v.show))) show = ['ar'].filter((k) => k !== lang);
+    const pts = Number.isFinite(+v.pts) && v.pts !== '' && v.pts != null ? +v.pts : 1;
     return { lang, show, pts };
   }
   const saveTypePrefs = () => { if (T) MC.store.set(TPKEY, { lang: T.lang, show: T.show.slice(), pts: T.pts }); };

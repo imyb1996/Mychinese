@@ -52,7 +52,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* icons (inline SVG): one colour per meaning, so actions are recognisable at a glance */
 .ic { width: 1.25em; height: 1.25em; vertical-align: -.25em; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .ico { display: inline-flex; align-items: center; }
-.ic-add { color: #2d6cdf; } .ic-bulk { color: #0ea5e9; } .ic-print { color: #0284c7; } .ic-quiz { color: #db2777; } .ic-stats { color: #7c3aed; } .ic-plan { color: #0d9488; }
+.ic-add { color: #2d6cdf; } .ic-bulk { color: #0ea5e9; } .ic-print { color: #0284c7; } .ic-quiz { color: #db2777; } .ic-stats { color: #7c3aed; } .ic-plan { color: #0d9488; } .ic-expand, .ic-collapse { color: #475569; }
 .ic-settings { color: #475569; } .ic-data { color: #0f766e; } .ic-edit { color: #2563eb; } .ic-keyboard { color: #0d9488; } .ic-dup { color: #7c3aed; } .ic-del { color: #dc2626; }
 .ic-speak { color: #16a34a; } .ic-hide { color: #d97706; } .ic-show { color: #0891b2; } .ic-up, .ic-down { color: #64748b; } .ic-cloud { color: #0ea5e9; }
 .ic-layers { color: #6d4ad8; } .ic-link { color: #2563eb; } .ic-search { color: #64748b; } .ic-repeat { color: #7c3aed; } .ic-folder { color: #ca8a04; }
@@ -1614,6 +1614,8 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     print: '<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
     quiz: '<circle cx="12" cy="12" r="10"/><path d="M9 12l2 2 4-4"/>',
     stats: '<path d="M18 20V10M12 20V4M6 20v-6"/>',
+    expand: '<path d="M7 9l5 5 5-5M7 4l5 5 5-5" transform="translate(0 6)"/>',
+    collapse: '<path d="M7 15l5-5 5 5M7 20l5-5 5 5" transform="translate(0 -6)"/>',
     plan: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 15l2.5 2.5L16 13"/>',
     sparkle: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>',
     settings: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
@@ -4512,8 +4514,8 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       if (first) { first = false; const w = (nd) => { if (sg.has(nd.key) || sc1.has(nd.key)) openKeys.add(nd.key); nd.kids.forEach(w); }; r.tree.forEach(w); }
       out.appendChild(h('div', { class: 'qz-sub pl-sub' }, h('span', { text: 'حسب المصدر والتصنيف' }),
         h('span', { class: 'pl-acts' },
-          h('button', { class: 'btn sm', type: 'button', onclick: () => { allKeys().forEach((k) => openKeys.add(k)); render(); } }, 'توسيع الكل'),
-          h('button', { class: 'btn sm', type: 'button', onclick: () => { openKeys.clear(); render(); } }, 'طي الكل'))));
+          h('button', { class: 'btn sm', type: 'button', onclick: () => { allKeys().forEach((k) => openKeys.add(k)); render(); } }, MC.ico('expand'), ' توسيع الكل'),
+          h('button', { class: 'btn sm', type: 'button', onclick: () => { openKeys.clear(); render(); } }, MC.ico('collapse'), ' طي الكل'))));
       nodes(r.tree, 0);
     }
 

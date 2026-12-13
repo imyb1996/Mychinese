@@ -746,6 +746,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .pl-top { padding: 5px 10px; gap: 8px; font-size: 12px; }
 }
 .pl-host { padding-bottom: 4px; } .pl-host .pl-top { margin: 2px 0 0; }
+.pl-sub { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.pl-acts { display: inline-flex; gap: 6px; }
+.ui-pl { font-size: 11.5px; font-weight: 500; white-space: nowrap; padding: 1px 8px; border-radius: 999px; background: rgba(255, 255, 255, .22); }
+.ui-h2 .ui-pl { background: none; color: var(--dm); padding: 0; }
 
 /* ===== print.css ===== */
 /* ============================================================
@@ -4408,7 +4412,16 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     return r;
   }
 
+  // text «حفظ x% · مراجعة y%» for every shown main group ('c1:id') and sub-group ('c2:id'), for the headers of the main list
+  function pctMap() {
+    const c = load() || DEF; const cc = normCfg(c); const m = new Map();
+    const walk = (nd) => { if (nd.kind !== 'src') m.set(nd.key, nd.a); nd.kids.forEach(walk); };
+    tree(MC.query({}), (id) => MC.Scores.get(id), cc).forEach(walk);
+    return m;
+  }
+
   const Plan = MC.Plan = {
+    pctMap,
     DEFAULTS: Object.assign({}, DEF),
     get() { const c = load(); return c ? Object.assign({}, c) : null; },
     save(raw) {
@@ -4441,7 +4454,12 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   /* The screen that manages the plan. */
   function open() {
     const draft = Object.assign({}, Plan.get() || DEF);
-    const openKeys = new Set();
+    const openKeys = new Set(); let lastTree = [];
+    // open the groups that are shown on the main screen
+    const shown = MC.UI && MC.UI.shownRows ? MC.UI.shownRows() : [];
+    const sg = new Set(shown.map((v) => 'g:' + (v.group || ''))); const sc1 = new Set(shown.map((v) => 'c1:' + v.c1));
+    const allKeys = () => { const k = []; const w = (nd) => { if (nd.kids && nd.kids.length) { k.push(nd.key); nd.kids.forEach(w); } }; lastTree.forEach(w); return k; };
+    let first = true;
     const err = h('div', { class: 'pl-err', role: 'alert' });
     const out = h('div', { class: 'pl-out' });
     const field = (label, key) => h('label', { class: 'pl-f' }, h('span', { text: label }),
@@ -4482,7 +4500,12 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       out.appendChild(legend());
       if (saved && r.today) out.appendChild(line('pl-main', h('span', { class: 'pl-name', text: '📅 إنجاز اليوم' }), null, { mPct: r.today.mPct, rPct: r.today.rPct }, todayLabel(r.today)));
       out.appendChild(line('pl-main', h('span', { class: 'pl-name', text: '📊 الإنجاز الكلي' }), r.all.n, r.all, labelOf(r.all)));
-      out.appendChild(h('div', { class: 'qz-sub', text: 'حسب المصدر والتصنيف' }));
+      lastTree = r.tree;
+      if (first) { first = false; const w = (nd) => { if (sg.has(nd.key) || sc1.has(nd.key)) openKeys.add(nd.key); nd.kids.forEach(w); }; r.tree.forEach(w); }
+      out.appendChild(h('div', { class: 'qz-sub pl-sub' }, h('span', { text: 'حسب المصدر والتصنيف' }),
+        h('span', { class: 'pl-acts' },
+          h('button', { class: 'btn sm', type: 'button', onclick: () => { allKeys().forEach((k) => openKeys.add(k)); render(); } }, 'توسيع الكل'),
+          h('button', { class: 'btn sm', type: 'button', onclick: () => { openKeys.clear(); render(); } }, 'طي الكل'))));
       nodes(r.tree, 0);
     }
 
@@ -6553,6 +6576,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     return 'كل العناصر';
   };
   // Rows used by print / quiz: the selection if any, otherwise everything currently shown.
+  UI.shownRows = () => S.views;
   UI.scopeRows = () => (S.sel.size ? MC.query({ ids: Array.from(S.sel) }) : S.views);
   // starting point of the quiz pickers = what the main screen shows: the source, and the filtered lessons, or else the lesson on screen (level / main group / sub-group)
   UI.scopeState = () => {
@@ -7197,6 +7221,8 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   function buildBlocks() {
     const out = []; const grouped = MC.settings.grouped && !MC.settings.order; let c1 = null; let c2 = null; const n1 = new Map(); const n2 = new Map();
     grpIds = { c1: new Map(), c2: new Map() };
+    const pm = MC.Plan && MC.Plan.pctMap ? MC.Plan.pctMap() : new Map();
+    const pl = (key) => { const a = pm.get(key); return a ? '<span class="ui-pl" title="نسبة الحفظ والمراجعة حسب الخطة">' + (a.done ? '✓ مكتمل' : 'حفظ ' + Math.floor(a.mPct * 100 + 1e-9) + '% · مراجعة ' + Math.floor(a.rPct * 100 + 1e-9) + '%') + '</span>' : ''; };
     S.views.forEach((v) => {
       n1.set(v.c1, (n1.get(v.c1) || 0) + 1); n2.set(v.c2, (n2.get(v.c2) || 0) + 1);
       if (!grpIds.c1.has(v.c1)) grpIds.c1.set(v.c1, []); grpIds.c1.get(v.c1).push(v.id);
@@ -7205,8 +7231,8 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     const reorder = grouped && !S.q && !S.dupOnly;
     S.views.forEach((v) => {
       if (grouped) {
-        if (v.c1 !== c1) { c1 = v.c1; c2 = null; out.push({ c1: v.c1, c2: v.c2, h: '<div class="ui-h1" data-c1="' + v.c1 + '" style="' + groupColors(v.group) + '">' + hsel('c1', v.c1, 'تحديد كل ما هو معروض في هذه المجموعة الرئيسية') + ord(MC.getClass1(v.c1), 'ترتيب المجموعة الرئيسية') + '<span>' + esc(v.groupLabel) + '</span><span class="sep">›</span><b>' + esc(v.c1name) + '</b>' + (v.level ? '<span class="tag">مستوى ' + v.level + '</span>' : '') + (v.link ? '<a href="' + esc(v.link) + '" target="_blank" rel="noopener">' + MC.icon('link') + ' فتح الرابط</a>' : '') + '<span class="n">' + n1.get(v.c1) + '</span></div>' }); }
-        if (v.c2 !== c2) { c2 = v.c2; out.push({ c1: v.c1, c2: v.c2, h: '<div class="ui-h2" data-c1="' + v.c1 + '" data-c2="' + v.c2 + '" style="' + groupColors(v.group) + '">' + hsel('c2', v.c2, 'تحديد كل ما هو معروض في هذه المجموعة الفرعية') + ord(MC.getClass2(v.c2), 'ترتيب المجموعة الفرعية') + esc(v.c2name) + ' <span class="n">' + n2.get(v.c2) + '</span><button class="btn sm" data-act="addc2" data-c2="' + v.c2 + '" title="إضافة عنصر في هذه المجموعة الفرعية">' + MC.icon('add') + ' إضافة هنا</button></div>' }); }
+        if (v.c1 !== c1) { c1 = v.c1; c2 = null; out.push({ c1: v.c1, c2: v.c2, h: '<div class="ui-h1" data-c1="' + v.c1 + '" style="' + groupColors(v.group) + '">' + hsel('c1', v.c1, 'تحديد كل ما هو معروض في هذه المجموعة الرئيسية') + ord(MC.getClass1(v.c1), 'ترتيب المجموعة الرئيسية') + '<span>' + esc(v.groupLabel) + '</span><span class="sep">›</span><b>' + esc(v.c1name) + '</b>' + (v.level ? '<span class="tag">مستوى ' + v.level + '</span>' : '') + pl('c1:' + v.c1) + (v.link ? '<a href="' + esc(v.link) + '" target="_blank" rel="noopener">' + MC.icon('link') + ' فتح الرابط</a>' : '') + '<span class="n">' + n1.get(v.c1) + '</span></div>' }); }
+        if (v.c2 !== c2) { c2 = v.c2; out.push({ c1: v.c1, c2: v.c2, h: '<div class="ui-h2" data-c1="' + v.c1 + '" data-c2="' + v.c2 + '" style="' + groupColors(v.group) + '">' + hsel('c2', v.c2, 'تحديد كل ما هو معروض في هذه المجموعة الفرعية') + ord(MC.getClass2(v.c2), 'ترتيب المجموعة الفرعية') + esc(v.c2name) + pl('c2:' + v.c2) + ' <span class="n">' + n2.get(v.c2) + '</span><button class="btn sm" data-act="addc2" data-c2="' + v.c2 + '" title="إضافة عنصر في هذه المجموعة الفرعية">' + MC.icon('add') + ' إضافة هنا</button></div>' }); }
       }
       out.push({ c1: v.c1, c2: v.c2, h: itemHTML(v, reorder, MC.settings.view === 'cards') });
     });
@@ -7321,6 +7347,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     MC.on('settings', (p) => { if (/^(hidden|view|grouped|showSort|order)/.test(p)) render(); });
     MC.on('scores', () => { renderList(); });
     MC.on('hidden', () => { render(); });
+    MC.on('plan', () => { renderList(); });
     MC.on('sources', () => { if (S.group !== 'all' && MC.isSourceHidden(S.group)) { S.group = 'all'; MC.setSetting('group', 'all'); } render(); });   // order / hiding of the sources changed (kept in this browser only)
     MC.on('source', () => {
       renderSrc(); renderBanner();

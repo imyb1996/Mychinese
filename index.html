@@ -5563,7 +5563,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       type: opts.type || (MC.UI && MC.UI.state && MC.UI.state.kind) || '', group: '', c1: '', c2: '', n1: { name: '', level: 1, link: '' }, n2: '',
       delim: 'auto', text: '', rows: [], dataRows: [], hdr: false, hdrManual: false,
       mapping: [], manualMap: [], mapMode: 'auto', items: [], an: [],
-      autofill: !!prefs.autofill, closeAfter: !!prefs.closeAfter, busy: false, last: null,
+      autofill: !!prefs.autofill, closeAfter: !!prefs.closeAfter, stay: false, busy: false, last: null,
     };
     let closed = false; let fillAbort = null; let rawClose = null;
     const el = {};
@@ -5932,7 +5932,8 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       toast(mode === 'replace' ? '✔ استُبدلت عناصر «' + c2o.name + '»: حُذف ' + (removed ? removed.length : 0) + ' وأُضيف ' + added.length + (skipped ? ' — استُبعد ' + skipped : '') : '✔ أُضيف ' + added.length + ' عنصرًا إلى «' + c2o.name + '»' + (skipped ? ' — استُبعد ' + skipped : ''), 'ok');
       // keep the screen open for the next batch
       // next batch = next lesson: the sub-group defaults to "➕ new" (same main group), with the next number suggested when the name ends in one ("الدرس 3" → "الدرس 4")
-      S.c1 = c1o.c1; S.c2 = NEW; S.n1 = { name: '', level: 1, link: '' }; S.n2 = nextName(c2o.name);
+      S.c1 = c1o.c1; S.n1 = { name: '', level: 1, link: '' };
+      if (S.stay) { S.c2 = c2o.c2; S.n2 = ''; } else { S.c2 = NEW; S.n2 = nextName(c2o.name); }   // «البقاء على نفس الدرس» (off at every open): stay on the lesson just saved
       S.type = 'sentence';
       el.ta.value = ''; S.text = ''; S.rows = []; S.dataRows = []; S.items = []; S.an = []; S.hdr = false; S.hdrManual = false;
       renderDest(); renderMap(); renderTable();
@@ -6020,7 +6021,9 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     el.saveBtn = h('button', { class: 'btn pri', type: 'button', text: '💾 حفظ', onclick: () => { save(); } });
     el.undoBtn = h('button', { class: 'btn', type: 'button', hidden: true, text: '↩ تراجع', title: 'حذف آخر دفعة أُضيفت', onclick: undo });
     el.closeChk = h('input', { type: 'checkbox', onchange: () => { S.closeAfter = el.closeChk.checked; savePrefs(); } }); el.closeChk.checked = S.closeAfter;
+    el.stayChk = h('input', { type: 'checkbox', onchange: () => { S.stay = el.stayChk.checked; } });
     const foot = h('div', { class: 'bk-foot' }, el.saveBtn, el.undoBtn,
+      h('label', { class: 'chk', title: 'بعد الحفظ يبقى الاختيار على نفس الدرس بدل الانتقال إلى درس جديد' }, el.stayChk, ' البقاء على نفس الدرس بعد الحفظ'),
       h('label', { class: 'chk' }, el.closeChk, ' إغلاق بعد الحفظ'),
       h('button', { class: 'btn ghost bk-close', type: 'button', text: 'إغلاق', onclick: () => m.close() }));
 

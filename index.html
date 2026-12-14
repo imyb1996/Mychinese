@@ -5913,7 +5913,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     // suggested name for the next sub-group of main group c1: the last one's name with its trailing number +1 (or '')
     function suggestFor(c1) { const k = MC.class2Of(c1); return k.length ? nextName(k[k.length - 1].name) : ''; }
     function commit(inc, mode) {
-      let c1o = null; let c2o = null; let made1 = false; let made2 = false; let added = null; let removed = null; let beforeList = [];
+      let c1o = null; let c2o = null; let made1 = false; let made2 = false; let added = null; let removed = null; let beforeList = []; let oldList = [];
       try {
         MC.batch(() => {
           if (S.c1 === NEW) {
@@ -5925,7 +5925,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
             c2o = MC.findOrAddClass2(c1o.c1, S.n2); made2 = !had2.has(c2o.c2);
           } else c2o = MC.getClass2(S.c2);
           if (mode === 'replace') {   // remember what is removed so «تراجع» can put it back (same ids -> same scores)
-            const old = MC.itemsOf(c2o.c2);
+            const old = sameKind(c2o.c2); oldList = old.slice();   // only the items of the batch's own kind are replaced (as the question says)
             removed = old.map((it) => ({ id: it.id, c2: it.c2, sort: it.sort, ar: it.ar, en: it.en, zh: it.zh, pin: it.pin, type: it.type, hidden: MC.isHidden(it.id) }));
             if (old.length) MC.deleteItems(old.map((it) => it.id));
           }
@@ -5935,18 +5935,17 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       } catch (e) { toast('تعذّر الحفظ: ' + (e && e.message ? e.message : e), 'err'); return; }
       S.last = { ids: added.map((it) => it.id), c1: made1 ? c1o.c1 : null, c2: made2 ? c2o.c2 : null, removed: removed && removed.length ? removed : null };
       const skipped = S.items.length - inc.length;
-      // other kind already there (words after sentences or the reverse): a popup with a «تم» button instead of a toast
-      const mixed = mode !== 'replace' && beforeList.length && !beforeList.some((it) => MC.view(it).kind === S.type);
-      if (mixed) {
-        MC.modal.open({
-          title: 'تمت الإضافة', width: '460px', className: 'md-sm',
-          body: h('div', { class: 'md-msg' },
-            h('div', null, 'في «' + c2o.name + '»:'),
-            h('div', { class: 'bk-ask' }, h('b', { text: '➕ أُضيف: ' }), kindsText(added) + (skipped ? ' (استُبعد ' + skipped + ')' : '')),
-            h('div', { class: 'bk-ask' }, h('b', { text: '📚 وكان موجودًا: ' }), kindsText(beforeList))),
-          footer: [{ label: 'تم', cls: 'pri', onClick: (close) => close() }],
-        });
-      } else toast(mode === 'replace' ? '✔ استُبدلت عناصر «' + c2o.name + '»: حُذف ' + (removed ? removed.length : 0) + ' وأُضيف ' + added.length + (skipped ? ' — استُبعد ' + skipped : '') : (beforeList.length ? '✔ في «' + c2o.name + '» كان: ' + kindsText(beforeList) + ' — أُضيف: ' + kindsText(added) : '✔ أُضيف ' + added.length + ' عنصرًا إلى «' + c2o.name + '»') + (skipped ? ' — استُبعد ' + skipped : ''), 'ok');
+      // after every save: a popup with a «تم» button saying what was deleted / added (by kind)
+      const lines = [];
+      if (mode === 'replace') lines.push(h('div', { class: 'bk-ask' }, h('b', { text: '🗑 تم حذف: ' }), oldList.length ? kindsText(oldList) : 'لا شيء'));
+      lines.push(h('div', { class: 'bk-ask' }, h('b', { text: '➕ تمت إضافة: ' }), kindsText(added) + (skipped ? ' (استُبعد ' + skipped + ')' : '')));
+      const keep = mode === 'replace' ? beforeList.filter((it) => !oldList.includes(it)) : beforeList;
+      if (keep.length) lines.push(h('div', { class: 'bk-ask' }, h('b', { text: '📚 وكان موجودًا ويبقى: ' }), kindsText(keep)));
+      MC.modal.open({
+        title: mode === 'replace' ? 'تم الاستبدال' : 'تمت الإضافة', width: '460px', className: 'md-sm',
+        body: h('div', { class: 'md-msg' }, h('div', null, 'في «' + c2o.name + '»:'), ...lines),
+        footer: [{ label: 'تم', cls: 'pri', onClick: (close) => close() }],
+      });
       // keep the screen open for the next batch
       // next batch = next lesson: the sub-group defaults to "➕ new" (same main group), with the next number suggested when the name ends in one ("الدرس 3" → "الدرس 4")
       S.c1 = c1o.c1; S.n1 = { name: '', level: 1, link: '' };

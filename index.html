@@ -5622,8 +5622,12 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       if (list.length > CAP) box.appendChild(h('div', { class: 'hint', text: 'تُعرض أول ' + CAP + ' من ' + list.length + '.' }));
     }
     // asks what to do with the items the sub-group already has -> 'add' | 'replace' | null (cancel)
+    // only items of the SAME type as the batch count: words added to a sentences lesson (or vice versa) are added without asking
+    const sameKind = (c2) => MC.itemsOf(c2).filter((it) => MC.view(it).kind === S.type);
+    // "3 كلمات و12 جملة" for a list of items
+    const kindsText = (list) => { const w = list.filter((it) => MC.view(it).kind === 'word').length; const s = list.length - w; const p = []; if (w) p.push(w + (w === 1 ? ' كلمة' : w === 2 ? ' كلمتان' : w <= 10 ? ' كلمات' : ' كلمة')); if (s) p.push(s + (s === 1 ? ' جملة' : s === 2 ? ' جملتان' : s <= 10 ? ' جمل' : ' جملة')); return p.length ? p.join(' و') : 'لا شيء'; };
     function askMode(c, n) {
-      const have = MC.itemsOf(c.c2).length;
+      const have = sameKind(c.c2).length;
       return new Promise((resolve) => {
         let done = false; const fin = (v) => { if (!done) { done = true; resolve(v); } };
         MC.modal.open({
@@ -5691,7 +5695,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
         el.dest.appendChild(h('div', { class: 'bk-new' }, h('div', { class: 'bk-new-t', text: '➕ مجموعة فرعية جديدة (يُنشأ عند الحفظ فقط)' }), fld('الرقم والاسم', h('div', { class: 'bk-numrow' }, num2, nm2))));
       }
       if (typeof S.c2 === 'number') {
-        el.dest.appendChild(h('div', { class: 'hint bk-info', text: 'فيها الآن ' + MC.itemsOf(S.c2).length + ' عنصر (تظهر في أسفل الشاشة). عند الحفظ يُسأل: إضافة أم استبدال.' }));
+        el.dest.appendChild(h('div', { class: 'hint bk-info', text: 'فيها الآن ' + MC.itemsOf(S.c2).length + ' عنصر (تظهر في أسفل الشاشة). عند الحفظ يُسأل: إضافة أم استبدال — فقط إن كان فيها عناصر من نفس النوع (' + (MC.typeLabel[S.type] || '') + ').' }));
       }
       renderExisting();
     }
@@ -5883,8 +5887,8 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       if (!inc.length) { toast('لا توجد صفوف للحفظ', 'err'); return; }
       if (!validateDest()) return;
       // the sub-group already has items: add to them or replace them?
-      let mode = 'add'; const tgt = existingC2();
-      if (tgt && MC.itemsOf(tgt.c2).length) { mode = await askMode(tgt, inc.length); if (!mode) return; }
+      let mode = 'add'; const tgt = existingC2(); const beforeList = tgt ? MC.itemsOf(tgt.c2).slice() : [];
+      if (tgt && sameKind(tgt.c2).length) { mode = await askMode(tgt, inc.length); if (!mode) return; }
       // when replacing, a duplicate that exists only in the sub-group being replaced is not a duplicate any more
       const onlyHere = (a) => a.existing.length > 0 && a.more === 0 && a.existing.every((e) => e.sameC2);
       let dup = 0; let miss = 0;
@@ -5929,7 +5933,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       } catch (e) { toast('تعذّر الحفظ: ' + (e && e.message ? e.message : e), 'err'); return; }
       S.last = { ids: added.map((it) => it.id), c1: made1 ? c1o.c1 : null, c2: made2 ? c2o.c2 : null, removed: removed && removed.length ? removed : null };
       const skipped = S.items.length - inc.length;
-      toast(mode === 'replace' ? '✔ استُبدلت عناصر «' + c2o.name + '»: حُذف ' + (removed ? removed.length : 0) + ' وأُضيف ' + added.length + (skipped ? ' — استُبعد ' + skipped : '') : '✔ أُضيف ' + added.length + ' عنصرًا إلى «' + c2o.name + '»' + (skipped ? ' — استُبعد ' + skipped : ''), 'ok');
+      toast(mode === 'replace' ? '✔ استُبدلت عناصر «' + c2o.name + '»: حُذف ' + (removed ? removed.length : 0) + ' وأُضيف ' + added.length + (skipped ? ' — استُبعد ' + skipped : '') : (beforeList.length ? '✔ في «' + c2o.name + '» كان: ' + kindsText(beforeList) + ' — أُضيف: ' + kindsText(added) : '✔ أُضيف ' + added.length + ' عنصرًا إلى «' + c2o.name + '»') + (skipped ? ' — استُبعد ' + skipped : ''), 'ok');
       // keep the screen open for the next batch
       // next batch = next lesson: the sub-group defaults to "➕ new" (same main group), with the next number suggested when the name ends in one ("الدرس 3" → "الدرس 4")
       S.c1 = c1o.c1; S.n1 = { name: '', level: 1, link: '' };

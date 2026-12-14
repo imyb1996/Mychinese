@@ -5605,13 +5605,6 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       const k2 = MC.norm(S.n2); if (!k2) return null;
       return MC.class2Of(c1).find((c) => MC.norm(c.name) === k2) || null;
     }
-    // default record type for the chosen lesson: «كلمة» when it holds sentences only (no words), «جملة» in every other case
-    function autoType() {
-      const c = typeof S.c2 === 'number' ? MC.getClass2(S.c2) : null; S.type = 'sentence';
-      if (!c) return;
-      const list = MC.itemsOf(c.c2);
-      if (list.length && !list.some((it) => MC.view(it).kind === 'word')) S.type = 'word';
-    }
     function curC2() { const c = existingC2(); return c ? c.c2 : null; }
     const pad2 = (n) => String(Math.round(n)).padStart(2, '0');
     // typing a name that matches an existing group changes what is shown below / how duplicates are labelled
@@ -5677,13 +5670,13 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       } else {
         const c2Opts = [{ v: '', t: typeof S.c1 === 'number' ? '— اختر المجموعة الفرعية —' : '— اختر المجموعة الرئيسية أولًا —' }]
           .concat(c2s.map((c) => ({ v: c.c2, t: String(Math.round(c.sort)).padStart(2, '0') + '_' + c.name })), typeof S.c1 === 'number' ? [{ v: NEW, t: '➕ ' + pad(c2s.length + 1) + '_جديدة…' }] : []);
-        c2Sel = mkSel(c2Opts, S.c2, (v) => { S.c2 = v === NEW ? NEW : (v === '' ? '' : +v); autoType(); renderDest(); recompute(); });
+        c2Sel = mkSel(c2Opts, S.c2, (v) => { S.c2 = v === NEW ? NEW : (v === '' ? '' : +v); renderDest(); recompute(); });
         if (typeof S.c1 !== 'number') c2Sel.disabled = true;
       }
       // previous / next sub-group (the «new» entry comes after the last one) and delete the chosen sub-group
       const seq = typeof S.c1 === 'number' ? c2s.map((c) => c.c2).concat([NEW]) : [];
       const at = S.c2 === NEW ? seq.length - 1 : typeof S.c2 === 'number' ? seq.indexOf(S.c2) : -1;
-      const go = (d) => { const v = seq[at + d]; if (v === undefined) return; S.c2 = v; if (v === NEW) S.n2 = suggestFor(S.c1); autoType(); renderDest(); recompute(); };
+      const go = (d) => { const v = seq[at + d]; if (v === undefined) return; S.c2 = v; if (v === NEW) S.n2 = suggestFor(S.c1); renderDest(); recompute(); };
       const nav = (txt, title, d, ok) => h('button', { class: 'btn bk-nav', type: 'button', title, 'aria-label': title, disabled: ok ? true : null, onclick: () => go(d), text: txt });
       const delBtn = h('button', { class: 'btn dng bk-nav', type: 'button', title: 'حذف المجموعة الفرعية المختارة مع عناصرها', 'aria-label': 'حذف المجموعة الفرعية', disabled: typeof S.c2 === 'number' ? null : true, onclick: () => delC2(S.c2), text: '🗑' });
       const renBtn = h('button', { class: 'btn bk-nav', type: 'button', title: 'تعديل اسم المجموعة الفرعية المختارة', 'aria-label': 'تعديل اسم المجموعة الفرعية', disabled: typeof S.c2 === 'number' ? null : true, onclick: () => renC2(S.c2), text: '✏' });
@@ -5934,6 +5927,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     // suggested name for the next sub-group of main group c1: the last one's name with its trailing number +1 (or '')
     function suggestFor(c1) { const k = MC.class2Of(c1); return k.length ? nextName(k[k.length - 1].name) : ''; }
     function commit(inc, mode) {
+      const savedType = S.type;
       let c1o = null; let c2o = null; let made1 = false; let made2 = false; let added = null; let removed = null; let beforeList = []; let oldList = [];
       try {
         MC.batch(() => {
@@ -5971,7 +5965,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       // next batch = next lesson: the sub-group defaults to "➕ new" (same main group), with the next number suggested when the name ends in one ("الدرس 3" → "الدرس 4")
       S.c1 = c1o.c1; S.n1 = { name: '', level: 1, link: '' };
       if (S.stay) { S.c2 = c2o.c2; S.n2 = ''; } else { S.c2 = NEW; S.n2 = nextName(c2o.name); }   // «البقاء على نفس الدرس» (remembered like the other options): stay on the lesson just saved
-      autoType();   // «جملة» unless the lesson we stay on holds sentences only
+      S.type = (S.stay && savedType === 'sentence') ? 'word' : 'sentence';   // sentences saved with «البقاء على نفس الدرس» on -> next is «كلمة»; every other case -> «جملة»
       el.ta.value = ''; S.text = ''; S.rows = []; S.dataRows = []; S.items = []; S.an = []; S.hdr = false; S.hdrManual = false;
       renderDest(); renderMap(); renderTable();
       if (S.closeAfter) { if (rawClose) rawClose(); } else el.ta.focus();

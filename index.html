@@ -5679,7 +5679,8 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       const go = (d) => { const v = seq[at + d]; if (v === undefined) return; S.c2 = v; if (v === NEW) S.n2 = suggestFor(S.c1); renderDest(); recompute(); };
       const nav = (txt, title, d, ok) => h('button', { class: 'btn bk-nav', type: 'button', title, 'aria-label': title, disabled: ok ? true : null, onclick: () => go(d), text: txt });
       const delBtn = h('button', { class: 'btn dng bk-nav', type: 'button', title: 'حذف المجموعة الفرعية المختارة مع عناصرها', 'aria-label': 'حذف المجموعة الفرعية', disabled: typeof S.c2 === 'number' ? null : true, onclick: () => delC2(S.c2), text: '🗑' });
-      const c2Row = h('div', { class: 'bk-navrow' }, nav('▶', 'المجموعة الفرعية السابقة', -1, !(at > 0)), c2Sel, nav('◀', 'المجموعة الفرعية التالية', 1, !(at >= 0 && at < seq.length - 1)), delBtn);
+      const renBtn = h('button', { class: 'btn bk-nav', type: 'button', title: 'تعديل اسم المجموعة الفرعية المختارة', 'aria-label': 'تعديل اسم المجموعة الفرعية', disabled: typeof S.c2 === 'number' ? null : true, onclick: () => renC2(S.c2), text: '✏' });
+      const c2Row = h('div', { class: 'bk-navrow' }, nav('▶', 'المجموعة الفرعية السابقة', -1, !(at > 0)), c2Sel, nav('◀', 'المجموعة الفرعية التالية', 1, !(at >= 0 && at < seq.length - 1)), renBtn, delBtn);
       el.dest.textContent = '';
       el.dest.appendChild(h('div', { class: 'row bk-dest' }, fld('القسم', gSel), fld('المجموعة الرئيسية', c1Sel), fld('المجموعة الفرعية', c2Row, 'bk-f-c2'), fld('نوع الإدخال', mkSel([{ v: 'word', t: 'كلمة' }, { v: 'sentence', t: 'جملة' }], S.type, (v) => { S.type = v; renderDest(); if (el.tbody) renderTable(); }, 'bk-type k-' + S.type), 'bk-f-ty')));
 
@@ -5699,6 +5700,19 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
         el.dest.appendChild(h('div', { class: 'hint bk-info', text: 'فيها الآن ' + MC.itemsOf(S.c2).length + ' عنصر (تظهر في أسفل الشاشة). عند الحفظ يُسأل: إضافة أم استبدال — فقط إن كان فيها عناصر من نفس النوع (' + (MC.typeLabel[S.type] || '') + ').' }));
       }
       renderExisting();
+    }
+
+    // rename the selected sub-group
+    async function renC2(id) {
+      const c = MC.getClass2(id); if (!c || S.busy) return;
+      const v = await MC.prompt('اسم المجموعة الفرعية', c.name, { title: 'تعديل اسم المجموعة الفرعية' });
+      if (v == null) return;
+      const name = String(v).trim(); if (!name || name === c.name) return;
+      const k = MC.norm(name);
+      if (MC.class2Of(c.c1).some((x) => x.c2 !== c.c2 && MC.norm(x.name) === k)) { toast('يوجد مجموعة فرعية بهذا الاسم في نفس المجموعة الرئيسية', 'err'); return; }
+      try { MC.updateClass2(id, { name }); } catch (e) { toast('تعذّر التعديل: ' + e.message, 'err'); return; }
+      toast('✔ تم تعديل الاسم', 'ok');
+      renderDest(); recompute();
     }
 
     // delete a sub-group together with its items, after telling how many items go with it

@@ -5894,7 +5894,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       let dup = 0; let miss = 0;
       S.items.forEach((x, i) => { if (!x.inc) return; const a = S.an[i]; if (a.missing) miss++; else if (a.dupPaste || (a.dupDb && !(mode === 'replace' && onlyHere(a)))) dup++; });
       const warn = [];
-      if (dup) warn.push(dup + ' صفًا مكررًا');
+      // duplicates no longer ask for confirmation (they are still marked in the table)
       if (miss && !S.autofill) warn.push(miss + ' صفًا بلا صيني');
       if (warn.length) {
         const ok = await MC.confirm('بين الصفوف المحددة ' + warn.join(' و') + '.\nهل تريد الحفظ على أي حال؟', { okLabel: 'حفظ', cancelLabel: 'رجوع' });

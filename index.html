@@ -968,7 +968,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .bk-type.k-word { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230f766e' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M5 6h14M12 6v13'/%3E%3C/svg%3E"); }
 .bk-type.k-sentence { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b45309' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M4 7h16M4 12h16M4 17h10'/%3E%3C/svg%3E"); }
 
-.bk-addnote { display: flex; align-items: center; gap: 10px; justify-content: space-between; padding: 8px 12px; margin-bottom: 8px; border-radius: 8px; background: #ecfdf5; border: 1px solid #6ee7b7; color: #065f46; font-size: 14px; line-height: 1.7; }
 
 </style>
 </head>
@@ -5614,13 +5613,8 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     function renderExisting() {
       const c = existingC2(); const box = el.exist; if (!box) return;
       box.textContent = ''; S.ex = c ? c.c2 : null;
-      if (!c) {
-        box.hidden = !S.note;
-        if (S.note) box.appendChild(h('div', { class: 'bk-addnote' }, h('span', { text: S.note.text }), h('button', { class: 'btn sm pri', type: 'button', text: 'تم', onclick: () => { S.note = null; renderExisting(); } })));
-        return;
-      }
+      if (!c) { box.hidden = true; return; }
       const list = MC.itemsOf(c.c2); const CAP = 500; box.hidden = false;
-      if (S.note) box.appendChild(h('div', { class: 'bk-addnote' }, h('span', { text: S.note.text }), h('button', { class: 'btn sm pri', type: 'button', text: 'تم', onclick: () => { S.note = null; renderExisting(); } })));
       box.appendChild(h('div', { class: 'bk-sec-h' }, h('b', { text: '📚 الموجود الآن في «' + pad2(c.sort) + '_' + c.name + '» (' + list.length + ' عنصر)' }),
         h('span', { class: 'hint', text: 'للاطلاع فقط — عند الحفظ سيسألك التطبيق: إضافة العناصر الجديدة أم استبدال هذه.' })));
       if (!list.length) { box.appendChild(h('div', { class: 'hint', text: 'المجموعة فارغة.' })); return; }
@@ -5919,7 +5913,6 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     // suggested name for the next sub-group of main group c1: the last one's name with its trailing number +1 (or '')
     function suggestFor(c1) { const k = MC.class2Of(c1); return k.length ? nextName(k[k.length - 1].name) : ''; }
     function commit(inc, mode) {
-      S.note = null;
       let c1o = null; let c2o = null; let made1 = false; let made2 = false; let added = null; let removed = null; let beforeList = [];
       try {
         MC.batch(() => {
@@ -5942,10 +5935,18 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       } catch (e) { toast('تعذّر الحفظ: ' + (e && e.message ? e.message : e), 'err'); return; }
       S.last = { ids: added.map((it) => it.id), c1: made1 ? c1o.c1 : null, c2: made2 ? c2o.c2 : null, removed: removed && removed.length ? removed : null };
       const skipped = S.items.length - inc.length;
-      // other kind already there (words after sentences or the reverse): a message with a «تم» button in the existing-items part instead of a toast
-      S.note = (mode !== 'replace' && beforeList.length && !beforeList.some((it) => MC.view(it).kind === S.type))
-        ? { c2: c2o.c2, text: '✔ تمت الإضافة إلى «' + c2o.name + '»: أُضيف ' + kindsText(added) + ' — وكان موجودًا: ' + kindsText(beforeList) + (skipped ? ' — استُبعد ' + skipped : '') } : null;
-      if (!S.note) toast(mode === 'replace' ? '✔ استُبدلت عناصر «' + c2o.name + '»: حُذف ' + (removed ? removed.length : 0) + ' وأُضيف ' + added.length + (skipped ? ' — استُبعد ' + skipped : '') : (beforeList.length ? '✔ في «' + c2o.name + '» كان: ' + kindsText(beforeList) + ' — أُضيف: ' + kindsText(added) : '✔ أُضيف ' + added.length + ' عنصرًا إلى «' + c2o.name + '»') + (skipped ? ' — استُبعد ' + skipped : ''), 'ok');
+      // other kind already there (words after sentences or the reverse): a popup with a «تم» button instead of a toast
+      const mixed = mode !== 'replace' && beforeList.length && !beforeList.some((it) => MC.view(it).kind === S.type);
+      if (mixed) {
+        MC.modal.open({
+          title: 'تمت الإضافة', width: '460px', className: 'md-sm',
+          body: h('div', { class: 'md-msg' },
+            h('div', null, 'في «' + c2o.name + '»:'),
+            h('div', { class: 'bk-ask' }, h('b', { text: '➕ أُضيف: ' }), kindsText(added) + (skipped ? ' (استُبعد ' + skipped + ')' : '')),
+            h('div', { class: 'bk-ask' }, h('b', { text: '📚 وكان موجودًا: ' }), kindsText(beforeList))),
+          footer: [{ label: 'تم', cls: 'pri', onClick: (close) => close() }],
+        });
+      } else toast(mode === 'replace' ? '✔ استُبدلت عناصر «' + c2o.name + '»: حُذف ' + (removed ? removed.length : 0) + ' وأُضيف ' + added.length + (skipped ? ' — استُبعد ' + skipped : '') : (beforeList.length ? '✔ في «' + c2o.name + '» كان: ' + kindsText(beforeList) + ' — أُضيف: ' + kindsText(added) : '✔ أُضيف ' + added.length + ' عنصرًا إلى «' + c2o.name + '»') + (skipped ? ' — استُبعد ' + skipped : ''), 'ok');
       // keep the screen open for the next batch
       // next batch = next lesson: the sub-group defaults to "➕ new" (same main group), with the next number suggested when the name ends in one ("الدرس 3" → "الدرس 4")
       S.c1 = c1o.c1; S.n1 = { name: '', level: 1, link: '' };
@@ -5953,7 +5954,6 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       S.type = 'sentence';
       el.ta.value = ''; S.text = ''; S.rows = []; S.dataRows = []; S.items = []; S.an = []; S.hdr = false; S.hdrManual = false;
       renderDest(); renderMap(); renderTable();
-      if (S.note && el.exist) el.exist.scrollIntoView({ block: 'nearest' });
       if (S.closeAfter) { if (rawClose) rawClose(); } else el.ta.focus();
     }
     function undo() {

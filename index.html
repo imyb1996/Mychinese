@@ -6808,7 +6808,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       if (row) { const id = +row.dataset.id; const it = MC.canSpeak() ? MC.getItem(id) : null; speakItem(it, false); if (S.openId != null && S.openId !== id) closeActs(); focusRow(row); return; }
     }
     if (!isPhone() && !(T && T.ids) && !e.target.closest('[data-act], a, label, input, button, select, textarea')) {   // desktop: one click on a word (anywhere except the tick box / buttons) highlights it, without ticking it
-      const hr = e.target.closest('.ui-it, .ui-cd'); if (hr && !hr.classList.contains('tp-row')) { focusRow(hr); return; }
+      const hr = e.target.closest('.ui-it, .ui-cd'); if (hr && !hr.classList.contains('tp-row')) { speakItem(MC.canSpeak() ? MC.getItem(+hr.dataset.id) : null, false); focusRow(hr); return; }   // like the phone: focusing a word plays it
     }
     const b = e.target.closest('[data-act]'); if (!b || b.matches('input')) return;
     const row = b.closest('[data-id]'); const id = row ? +row.dataset.id : null; const act = b.dataset.act;

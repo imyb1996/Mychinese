@@ -2857,7 +2857,15 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     if (r && (r.ok || r.held) && !r.locked) { if (MC.toast) MC.toast('تم تحديث رابط الشيت تلقائيًا (من ورقة Config)', 'ok'); return r; }
     setPtr(prevPtr); return null;   // the new link is not usable: stay on the old one
   }
+  // how long the last import from the sheet took (request + parsing + applying), kept for the «البيانات» screen: it grows with the data size
+  const IMPKEY = 'mc.import.v1';
+  S.lastImport = () => MC.store.get(IMPKEY, null);
   S.refresh = async (opts) => {
+    const t0 = Date.now(); const r = await refreshInner(opts);
+    if (r && r.ok && !r.disabled && !(opts && opts._hops)) MC.store.set(IMPKEY, { ms: Date.now() - t0, items: MC.data.items.length, at: Date.now() });
+    return r;
+  };
+  const refreshInner = async (opts) => {
     opts = opts || {}; const cfg = S.config(); if (!cfg.enabled) return { ok: false, disabled: true };
     setState({ status: 'loading', message: '' });
     let remote;
@@ -6470,6 +6478,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       h('dt', { text: 'العناصر' }), h('dd', { text: st.total + ' (' + MC.groupsSorted().map((gr) => gr.label_ar + ' ' + (st.byGroup[gr.group] || 0)).join(' · ') + ')' }),
       h('dt', { text: 'المجموعات' }), h('dd', { text: st.class1 + ' مجموعة رئيسية · ' + st.class2 + ' مجموعة فرعية' }),
       h('dt', { text: 'النصوص المكررة' }), h('dd', { text: st.dupGroups + ' مجموعة (محفوظة كما هي)' }),
+      h('dt', { text: 'زمن استيراد البيانات' }), h('dd', { text: (() => { const li = MC.Source && MC.Source.lastImport && MC.Source.lastImport(); return li ? (li.ms / 1000).toFixed(1) + ' ثانية (لـ ' + li.items + ' عنصرًا · آخر استيراد ' + new Date(li.at).toLocaleString('ar') + ')' : 'لم تُستورد بيانات من الشيت بعد على هذا الجهاز'; })() }),
       h('dt', { text: 'الحالة' }), h('dd', { text: m.working ? '💾 نسخة معدّلة محفوظة في هذا المتصفح' : 'البيانات المضمّنة كما هي' }));
     const bt = (icon, t, fn, cls) => h('button', { class: 'btn ' + (cls || ''), type: 'button', onclick: fn }, MC.ico(icon), h('span', { text: t }));
     // opens the data file (the Google Sheet) directly in a new tab
@@ -6680,7 +6689,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     const refreshBtn = btn('refresh', 'تحديث', () => UI.refreshData(), '', 'تحديث البيانات من الشيت (تعديلات الأجهزة الأخرى) دون إعادة تحميل الصفحة'); refreshBtn.dataset.refresh = '1';
     el.tbar = h('div', { class: 'ui-row ui-rtype', hidden: true });   // direct typing test bar
     el.nav = h('div', { class: 'ui-nav' });   // lesson navigator: level / main group / sub-group buttons (see renderNav)
-    el.kindSeg = h('div', { class: 'seg ui-kind', role: 'group', 'aria-label': 'نوع السجل' }, [['', 'الكل'], ['word', 'كلمات'], ['sentence', 'جمل']].map(([v, t]) => h('button', { type: 'button', dataset: { v }, title: v === 'word' ? 'إظهار الكلمات فقط' : v === 'sentence' ? 'إظهار الجمل فقط' : 'إظهار الكلمات والجمل', onclick: () => { S.kind = v; S.limit = STEP; render(); } }, t)));
+    el.kindSeg = h('div', { class: 'seg ui-kind', role: 'group', 'aria-label': 'نوع السجل' }, [['', 'الكل'], ['word', 'كلمات'], ['sentence', 'جمل']].map(([v, t]) => h('button', { type: 'button', dataset: { v }, title: v === 'word' ? 'إظهار الكلمات فقط' : v === 'sentence' ? 'إظهار الجمل فقط' : 'إظهار الكلمات والجمل', onclick: () => { if (S.kind === v) return; updateCur(); const at = { c1: NV.cur.c1, c2: NV.cur.c2 }; S.kind = v; S.limit = STEP; render(); keepLesson(at); } }, t)));
     el.dup = h('button', { class: 'chip', type: 'button', title: 'إظهار العناصر المكررة فقط', onclick: () => { S.dupOnly = !S.dupOnly; S.limit = STEP; render(); } }, MC.ico('repeat'), 'مكررات');
     el.hid = h('button', { class: 'chip', type: 'button', title: 'عرض الكلمات المخفية فقط (للتراجع عن الإخفاء)', onclick: () => { S.hiddenMode = S.hiddenMode === 'only' ? 'exclude' : 'only'; S.limit = STEP; S.sel.clear(); render(); } });
     el.langs = h('div', { class: 'ui-lang', role: 'group', 'aria-label': 'إظهار اللغات' });
@@ -6905,11 +6914,20 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   function navTo(kind, id, retry) {
     const hit = (b) => (kind === 'c2' ? b.c2 === id : kind === 'c1' ? b.c1 === id : clsLevel(b.c1) === id);
     const idx = blocks.findIndex(hit);
-    if (idx < 0) { if (S.c2.length && !retry) { S.c2 = []; S.c1 = ''; S.limit = STEP; render(); return navTo(kind, id, true); } return false; }
+    if (idx < 0) { if ((S.c2.length || S.c1) && !retry) { S.c2 = []; S.c1 = ''; S.limit = STEP; render(); return navTo(kind, id, true); } return false; }
     if (idx >= shown) { appendBlocks(idx + 30); S.limit = shown; }
     const t = el.list.querySelector(kind === 'c2' ? '[data-c2="' + id + '"]' : '[data-c1="' + blocks[idx].c1 + '"]'); if (!t) return false;
     g.scrollTo(0, Math.max(0, t.getBoundingClientRect().top + g.scrollY - stickyBottom() - 6));
     updateCur(); return true;
+  }
+  // after the list was rebuilt (e.g. words / sentences switch) put the same lesson back at the top; when it has no rows any more, the nearest following
+  // (then preceding) lesson of the same main group
+  function keepLesson(at) {
+    if (!at || at.c2 == null) return;
+    if (navTo('c2', at.c2, true)) return;
+    const sibs = at.c1 != null ? MC.class2Of(at.c1) : []; const i = sibs.findIndex((c) => c.c2 === at.c2);
+    const order = i < 0 ? [] : sibs.slice(i + 1).concat(sibs.slice(0, i).reverse());
+    for (const c of order) { if (navTo('c2', c.c2, true)) return; }
   }
   // which lesson is on screen? (the first row below the pinned bar)
   function updateCur() {
@@ -6976,9 +6994,10 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   const pick = (kind, id) => {
     NV.pop = false;
     if (kind === 'c1') NV.tab = 'c2';   // choosing a main group opens its sub-groups at once
-    if (MC.settings.order) {   // «newest first» view: the buttons are FILTERS, only the chosen main group / sub-group stays on screen
+    // a source and a main group are always FILTERS (classified and «newest first» views); a sub-group is a filter only in «newest first», in the classified view it only moves
+    if (MC.settings.order || kind === 'c1') {
       S.limit = STEP;
-      if (kind === 'c1') { S.c1 = String(id); S.c2 = []; } else { const k = MC.getClass2(id); S.c1 = k ? String(k.c1) : ''; S.c2 = [id]; }
+      if (kind === 'c1') { S.c1 = String(id); S.c2 = []; const kids = MC.class2Of(id); if (!MC.settings.order) NV.cur = { c1: id, c2: kids.length ? kids[0].c2 : null }; } else { const k = MC.getClass2(id); S.c1 = k ? String(k.c1) : ''; S.c2 = [id]; }
       NV.chosen1 = true; render(); scrollListTop(); return;
     }
     // classified view: the buttons only MOVE to the lesson; show the choice at once (highlight + button texts)
@@ -7049,7 +7068,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
         onclick: (e) => { e.stopPropagation(); if (NV.pop) closePop(); else { NV.pop = true; renderNav(); } } }, MC.ico('check'), 'اختيار متعدد' + (S.c2.length ? ' (' + S.c2.length + ')' : '') + ' ▾');
       row.appendChild(h('div', { class: 'ui-ms' }, btn, NV.pop ? buildPop(o) : null));
     }
-    if (S.c2.length || (MC.settings.order && S.c1)) row.appendChild(h('button', { class: 'ui-gchip on ui-flt', type: 'button', title: 'إلغاء التصفية وعرض كل الدروس', onclick: clearFilter }, h('i'), S.c2.length ? 'مصفّى: ' + S.c2.length + ' ✕' : 'مصفّى ✕'));
+    if (S.c2.length || S.c1) row.appendChild(h('button', { class: 'ui-gchip on ui-flt', type: 'button', title: 'إلغاء التصفية وعرض كل الدروس', onclick: clearFilter }, h('i'), S.c2.length ? 'مصفّى: ' + S.c2.length + ' ✕' : 'مصفّى ✕'));
     el.nav.appendChild(row); updateNavLabels();
     if (NV.pop) { const p = MC.$('.ui-ms-pop', el.nav); if (p) { p.scrollTop = NV.ls || 0; NV.ls = 0; placePop(); } }
     if (!NV.tab) return;

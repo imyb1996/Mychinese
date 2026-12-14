@@ -4534,6 +4534,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       });
     }
 
+    const num2 = (x) => String(Math.round(x * 100) / 100);
     function render() {
       const st = Plan.check(draft, scoreSettings());
       err.textContent = st;
@@ -4545,7 +4546,9 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       out.appendChild(h('div', { class: 'pl-cards' },
         card('العناصر الظاهرة', r.all.n, 'المخفية خارج الحساب'),
         card('أيام الحفظ المطلوبة', r.days.mem, 'من أصل ' + r.days.total + ' يوم'),
-        card('أيام المراجعة المطلوبة', r.days.rev, 'من أصل ' + r.days.total + ' يوم')));
+        card('أيام المراجعة المطلوبة', r.days.rev, 'من أصل ' + r.days.total + ' يوم'),
+        card('درجات الحفظ اليومية', num2(r.cfg.perDay * r.cfg.mem), r.cfg.perDay + ' عنصرًا × ' + num2(r.cfg.mem) + ' درجة'),
+        card('درجات المراجعة اليومية', num2(r.cfg.perDay * (r.cfg.rev - r.cfg.mem)), r.cfg.perDay + ' عنصرًا × ' + num2(r.cfg.rev - r.cfg.mem) + ' درجة (' + num2(r.cfg.rev) + ' − ' + num2(r.cfg.mem) + ')')));
       if (!saved) out.appendChild(h('div', { class: 'qz-note', text: 'الخطة غير مفعّلة بعد — اضغط «حفظ الخطة» ليبدأ قياس إنجاز اليوم ويظهر في الشاشة الرئيسية.' }));
       out.appendChild(legend());
       if (saved && r.today) out.appendChild(line('pl-main pl-today', h('span', { class: 'pl-name', text: '📅 إنجاز اليوم' }), null, { mPct: r.today.mPct, rPct: r.today.rPct }, todayLabel(r.today)));

@@ -5254,7 +5254,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     { id: 'tf', label: '⚖️ صح أم خطأ', line: 'صح أم خطأ: يُعرض نص ومعه إجابة مقترحة وأحكم أنا على صحتها (اجعل نصف الأسئلة خاطئة).' },
     { id: 'fill', label: '🧩 إكمال الفراغ', line: 'إكمال الفراغ: جملة أو عبارة بلغة السؤال حُذفت منها كلمة واحدة، وأكتب أنا الكلمة الناقصة بلغة الإجابة.' },
   ];
-  const DEFAULTS = { q: ['zhp'], a: ['ar'], types: ['mc'], count: 10, answers: 'end', review: true, format: 'interactive', maxItems: 300 };
+  const DEFAULTS = { q: ['zhp'], a: ['ar'], types: ['mc'], count: 10, answers: 'end', review: true, format: 'interactive', level: 'normal', maxItems: 300 };
   AIQ.TYPES = TYPES; AIQ.DEFAULTS = DEFAULTS;
   AIQ.COUNTS = [2, 3, 5, 10, 15, 20, 30, 50];
   AIQ.countLabel = (n) => (n === 2 ? 'سؤالان' : n <= 10 ? n + ' أسئلة' : n + ' سؤالًا');
@@ -5268,6 +5268,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     if (!x.types.length) x.types = ['mc'];
     x.count = Math.max(1, Math.min(100, parseInt(x.count, 10) || DEFAULTS.count));
     x.answers = ['end', 'each', 'none'].indexOf(x.answers) >= 0 ? x.answers : 'end';
+    x.level = x.level === 'advanced' ? 'advanced' : 'normal';   // normal / advanced (understanding questions)
     x.format = x.format === 'text' ? 'text' : 'interactive';   // interactive chat (one question at a time) or a full written exam
     x.review = x.review !== false && x.review !== 'false' && x.review !== 0;   // «list the words I may get wrong and review them with me» (on by default)
     return x;
@@ -5294,6 +5295,26 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     if (w && s) return ['- نوع العناصر: كلمات وجمل (نوع كل عنصر مكتوب بين قوسين في البيانات)، فاسأل عن الكلمات والجمل معًا.', '- عند السؤال عن جملة: ' + SENT_RULE];
     return [];
   };
+
+  // advanced level: understanding, not memorising the Arabic translation
+  const ADV_RULES = [
+    '',
+    'مستوى صعوبة الاختبار – متقدم',
+    'أريد اختبارًا يقيس الفهم الحقيقي للغة الصينية، وليس مجرد حفظ الجمل وترجمتها. التزم بالقواعد التالية:',
+    '1. ممنوع استخدام الجملة الصينية الأصلية كسؤال ترجمة مباشر بنفس صورتها الموجودة في البيانات.',
+    '2. استخدم الجمل الموجودة في البيانات لبناء أسئلة تتطلب الفهم والاستنتاج، مثل: ما المقصود من العبارة في هذا السياق؟ ماذا يفهم من كلام المتحدث؟ ما الموقف الذي يناسب هذه العبارة؟ ما الفرق بين عبارتين متشابهتين؟ أي معنى يعبّر عنه الجزء المحدد من الجملة؟',
+    '3. استخدم أجزاء من الجمل الأصلية، أو اقتبس تعبيرًا منها، بدلًا من عرض الجملة كاملة وترجمتها مباشرة.',
+    '4. اجعل الخيارات الأربعة متقاربة في المعنى، بحيث يحتاج المتعلم إلى فهم دقيق للتمييز بينها.',
+    '5. استخدم المشتتات من الجمل والمفردات الموجودة في الدروس نفسها فقط، ولا تضف أي مفردات أو تراكيب صينية من خارج البيانات.',
+    '6. تجنب الخيارات العشوائية أو السهلة الاستبعاد. يجب أن تكون جميع الخيارات منطقية ومحتملة للمتعلم الذي لم يتقن الدرس جيدًا.',
+    '7. لا تجعل الإجابة الصحيحة دائمًا أطول أو أكثر تفصيلًا من الإجابات الخاطئة.',
+    '8. وزّع الإجابات الصحيحة على الاختيارات الأربعة بشكل متوازن، ولا تجعل هناك نمطًا متوقعًا لمكان الإجابة الصحيحة.',
+    '9. لا تكرر نفس الفكرة أو المعنى في أكثر من سؤال.',
+    '10. اجعل مستوى الصعوبة متوسطًا إلى مرتفع، بحيث لا يستطيع المتعلم الحصول على درجة مرتفعة بمجرد تذكّر الترجمة العربية للجمل.',
+    '11. يجب أن يكون لكل سؤال إجابة صحيحة واحدة فقط، وأن تكون الإجابة مستندة حصرًا إلى البيانات.',
+    '12. احتفظ بالرموز الصينية والبينيين معًا في كل سؤال، واكتب الاختيارات باللغة العربية وفق اتجاه الاختبار المحدد.',
+    'معيار الجودة: إذا استطاع المتعلم الإجابة عن السؤال دون أن يفهم الجملة الصينية، فالسؤال سهل ويجب إعادة صياغته.',
+  ];
 
   AIQ.buildPrompt = (rows, opts) => {
     rows = rows || []; const o = AIQ.normOpts(opts); const L = LS();
@@ -5326,6 +5347,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       '- اكتب التعليمات بالعربية، ولا تغيّر نص البيانات.',
       '- ' + ans,
       ...(o.review ? ['- في النهاية اذكر الكلمات التي يُحتمل أن أخطئ فيها وراجعها معي.'] : []),
+      ...(o.level === 'advanced' ? ADV_RULES : []),
       '',
       'البيانات (' + blk.used + ' عنصرًا' + (blk.skipped ? '، وتم اقتصار الاختبار على أول ' + blk.used + ' من ' + rows.length : '') + ') بصيغة: ' + cols.map((k) => COLS[k]).join(' | '),
       blk.text,
@@ -5333,7 +5355,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   };
 
   AIQ.loadOpts = () => { try { return AIQ.normOpts(MC.store.get('mc.aiq.v1', {}) || {}); } catch (e) { return AIQ.normOpts({}); } };
-  AIQ.saveOpts = (o) => { try { MC.store.set('mc.aiq.v1', { q: o.q, a: o.a, types: o.types, count: o.count, answers: o.answers, review: o.review, format: o.format }); } catch (e) { /* storage unavailable */ } };
+  AIQ.saveOpts = (o) => { try { MC.store.set('mc.aiq.v1', { q: o.q, a: o.a, types: o.types, count: o.count, answers: o.answers, review: o.review, format: o.format, level: o.level }); } catch (e) { /* storage unavailable */ } };
 
   const SITES = [
     { name: 'ChatGPT', url: 'https://chatgpt.com/' },
@@ -5370,6 +5392,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
         ...(lw.help ? [lw.help] : []),
         ...notes.map((n) => h('div', { class: 'qz-note' + (n[0] === 'warn' ? ' warn' : n[0] === 'ok' ? ' ok' : ''), text: n[1] })),
         sec('🧩 أنواع الأسئلة', h('div', { class: 'qz-chips' }, ...TYPES.map((t) => chip((o.types.indexOf(t.id) >= 0 ? '☑ ' : '☐ ') + t.label, o.types.indexOf(t.id) >= 0, () => set({ types: o.types.indexOf(t.id) >= 0 ? o.types.filter((x) => x !== t.id) : o.types.concat([t.id]) }))))),
+        sec('🎚 مستوى الصعوبة', h('div', { class: 'qz-chips' }, ...[['normal', 'عادي'], ['advanced', 'متقدم (فهم واستنتاج لا حفظ الترجمة)']].map((p) => chip(p[1], o.level === p[0], () => set({ level: p[0] })))), h('div', { class: 'qz-note' }, o.level === 'advanced' ? 'يضيف للنص شروط الاختبار المتقدم: لا ترجمة مباشرة للجملة، خيارات متقاربة من دروسك فقط، وأسئلة فهم وسياق.' : 'أسئلة مباشرة من البيانات.')),
         sec('💬 شكل الاختبار', h('div', { class: 'qz-chips' }, ...[['interactive', 'تفاعلي (سؤال بسؤال في المحادثة)'], ['text', 'نص مكتوب كامل']].map((p) => chip(p[1], o.format === p[0], () => set({ format: p[0] }))))),
         sec('🔢 عدد الأسئلة', h('div', { class: 'qz-chips' }, ...AIQ.COUNTS.map((n) => chip(String(n), o.count === n, () => set({ count: n }))))),
         ...([sec('✅ الإجابات', h('div', { class: 'qz-chips' }, ...[['end', 'في النهاية'], ['each', 'بعد كل سؤال'], ['none', 'أرسل إجاباتي لتصحّحها']].map((p) => chip(p[1], o.answers === p[0], () => set({ answers: p[0] })))))]),

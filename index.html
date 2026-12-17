@@ -1712,6 +1712,40 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     clearTimeout(toastT); toastT = setTimeout(() => { toastEl.className = 'toast ' + (type || ''); }, type === 'err' ? 4500 : 2400);
   };
 
+  /* ---------- back button ----------
+     The phone's «back» button (browser history) closes the top-most open layer — a pop-up window, or the open lesson choices — instead of leaving the app.
+     MC.Back.push({ back }) -> token; the layer is dismissed by calling back() (it must end by releasing its own token); MC.Back.release(token) when it closed another way.
+     Every open layer owns one history entry whose state is { mcDepth: n }. */
+  const BK = (MC.Back = {}); const layers = []; let histDepth = 0; let bkOff = false; let flushT = 0;
+  try { if (g.history && g.history.state && g.history.state.mcDepth) g.history.replaceState(null, ''); } catch (e) { bkOff = true; }
+  const bkFlush = () => {   // entries no layer owns any more are dropped with ONE history.go (a layer that opens in the same moment reuses its entry)
+    flushT = 0; if (bkOff || histDepth <= layers.length) return;
+    const n = histDepth - layers.length; histDepth = layers.length;
+    try { g.history.go(-n); } catch (e) { bkOff = true; }
+  };
+  BK.push = (layer) => {
+    const tok = { layer }; layers.push(tok);
+    if (!bkOff && histDepth < layers.length) { try { g.history.pushState({ mcDepth: ++histDepth }, ''); } catch (e) { bkOff = true; } }
+    return tok;
+  };
+  BK.release = (tok) => {
+    const i = layers.indexOf(tok); if (i < 0) return;
+    layers.splice(i, 1);
+    if (!bkOff && histDepth > layers.length && !flushT) flushT = g.setTimeout(bkFlush, 0);
+  };
+  if (g.addEventListener) g.addEventListener('popstate', (e) => {
+    if (bkOff) return;
+    histDepth = (e.state && e.state.mcDepth) || 0;
+    let guard = 0;
+    while (layers.length > histDepth && guard++ < 30) {
+      const top = layers[layers.length - 1]; const before = layers.length;
+      try { top.layer.back(); } catch (er) { console.error(er); }
+      if (layers.length >= before) break;   // it did not close (asks first / needs time): keep it, restore its history entry below
+    }
+    while (histDepth < layers.length) { try { g.history.pushState({ mcDepth: ++histDepth }, ''); } catch (er) { bkOff = true; break; } }
+    if (histDepth > layers.length && !flushT) flushT = g.setTimeout(bkFlush, 0);
+  });
+
   /* ---------- modal ----------
      MC.modal.open({title, body:Node|string, footer:Node|string|[{label,cls,onClick(close,btn)}], width:'720px', className:'', persistent:false, onClose})
      returns {el, body, footer, close(), setTitle(t)} ; Esc / backdrop click close it unless persistent. */
@@ -1734,13 +1768,14 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       const box = MC.h('div', { class: 'md-box ' + (o.className || ''), role: 'dialog', 'aria-modal': 'true' }, MC.h('div', { class: 'md-head' }, title, closeBtn), body);
       if (o.width) box.style.maxWidth = o.width;
       const back = MC.h('div', { class: 'md-back' }, box);
-      let closed = false;
+      let closed = false; let bkTok = null;
       const api = {
         el: box, body, footer, title,
         setTitle(t) { title.textContent = t; },
         close() {
           if (closed) return; closed = true;
           const i = stack.indexOf(api); if (i >= 0) stack.splice(i, 1);
+          if (bkTok) { BK.release(bkTok); bkTok = null; }
           back.remove(); if (!stack.length) doc.documentElement.classList.remove('md-open');
           if (o.onClose) { try { o.onClose(); } catch (e) { console.error(e); } }
         },
@@ -1753,6 +1788,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
         box.appendChild(footer);
       }
       stack.push(api); doc.body.appendChild(back); doc.documentElement.classList.add('md-open');
+      bkTok = BK.push({ back: () => api.close() });   // the phone's back button closes this window
       return api;
     },
     closeAll() { stack.slice().forEach((m) => m.close()); },
@@ -3332,6 +3368,10 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       const btn = h('button', { class: 'ui-gchip ui-multi' + (st.pop || st.c2.length ? ' on' : ''), type: 'button', 'aria-expanded': st.pop ? 'true' : 'false',
         onclick: (e) => { e.stopPropagation(); st.pop = !st.pop; done(); } }, MC.ico('check'), 'اختيار متعدد' + (st.c2.length ? ' (' + st.c2.length + ')' : ' (الكل)') + ' ▾');
       const box = h('div', { class: 'ui-ms' }, btn);
+      if (MC.Back) {   // the phone's back button closes the open lesson list first
+        if (st.pop && !st._bk) st._bk = MC.Back.push({ back: () => { MC.Back.release(st._bk); st._bk = null; st.pop = false; done(); } });
+        else if (!st.pop && st._bk) { MC.Back.release(st._bk); st._bk = null; }
+      }
       if (st.pop) {
         const pop = h('div', { class: 'ui-ms-pop', onclick: (e) => e.stopPropagation() });
         pop.appendChild(h('div', { class: 'ui-ms-head' },
@@ -7200,7 +7240,17 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     });
     return pop;
   }
-  function renderNav() {
+  // the phone's back button folds the open sub-group list (multi-select list first, then the lesson choices) before anything else
+  let bkTab = null; let bkPop = null;
+  function syncNavBack() {
+    if (!MC.Back) return;
+    if (NV.tab && !bkTab) bkTab = MC.Back.push({ back: () => { if (bkPop) { MC.Back.release(bkPop); bkPop = null; } MC.Back.release(bkTab); bkTab = null; NV.pop = false; NV.tab = ''; renderNav(); } });
+    else if (!NV.tab && bkTab) { MC.Back.release(bkTab); bkTab = null; }
+    if (NV.pop && !bkPop) bkPop = MC.Back.push({ back: () => { MC.Back.release(bkPop); bkPop = null; NV.pop = false; renderNav(); } });
+    else if (!NV.pop && bkPop) { MC.Back.release(bkPop); bkPop = null; }
+  }
+  function renderNav() { renderNavInner(); syncNavBack(); }
+  function renderNavInner() {
     const o = calcOpts(); NV.v = {}; el.nav.innerHTML = '';
     const noSrc = S.group === 'all';   // cascade: the main group needs a chosen source, the sub-group needs a chosen main group
     if ((noSrc || !o.ctx) && NV.tab === 'c2') NV.tab = ''; if (noSrc && NV.tab === 'c1') NV.tab = ''; if (NV.tab === 'lvl') NV.tab = '';
@@ -7596,6 +7646,15 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     });
     if (MC.Source) MC.Source.init();
     MC.on('storage-error', () => MC.toast('تعذّر حفظ التعديلات في المتصفح (المساحة ممتلئة؟). صدّر الملف الآن للاحتفاظ بها.', 'err'));
+    // computer shortcuts: ArrowUp = previous word, ArrowDown = next word (not while typing in a field, a list or a window; the typing test answer boxes use them to move between answers)
+    g.addEventListener('keydown', (e) => {
+      if ((e.key !== 'ArrowUp' && e.key !== 'ArrowDown') || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented) return;
+      if (MC.modal.top() || NV.pop) return;
+      const t = e.target || document.activeElement || {}; const tag = t.tagName || '';
+      if (tag === 'TEXTAREA' || tag === 'SELECT' || t.isContentEditable) return;
+      if (tag === 'INPUT' && !(t.classList && t.classList.contains('tp-in')) && !/^(checkbox|radio|button)$/.test(t.type)) return;
+      e.preventDefault(); stepFocus(e.key === 'ArrowUp' ? -1 : 1);
+    });
     g.addEventListener('keydown', (e) => { if (e.key === '/' && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName) && !MC.modal.top()) { e.preventDefault(); el.search.focus(); } });
     g.addEventListener('beforeunload', () => { try { MC.persistNow(); } catch (e) { /* ignore */ } });
   };

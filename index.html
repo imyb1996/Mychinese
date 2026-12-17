@@ -733,6 +733,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .qz-prompt.long .qz-zsub { font-size: calc(15px * var(--f-all) * var(--f-pin)); }
 .qz-choice .qz-zsub { font-size: .6em; }
 
+.qz-swaprow { display: flex; justify-content: center; margin: -2px 0 4px; }
+.qz-swap { padding: 3px 12px; font-size: 12.5px; }
+
 /* ===== plan.css ===== */
 /* ============================================================
    plan.css — study plan screen + the «today» bar of the main screen. Prefix .pl-
@@ -3284,7 +3287,9 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       return wrap;
     };
     // explanation of the four forms, shown once under both sides while Chinese is used on either side
-    return { q: side('q'), a: side('a'), help: null };
+    // swap: the question languages become the answer languages and the reverse (one language alone on both sides is fine to swap; overlapping sides are fixed by normalising)
+    const swap = h('button', { class: 'btn qz-swap', type: 'button', title: 'تبديل لغة السؤال بلغة الإجابة', onclick: () => { const q = state.q; state.q = state.a; state.a = q; const n = LS.norm(state.q, state.a); state.q = n.q; state.a = n.a; onChange(); } }, '⇅ تبديل لغة السؤال بلغة الإجابة');
+    return { q: side('q'), a: side('a'), swap, help: null };
   };
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -4083,6 +4088,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
         nSent ? h('span', { class: 'qz-dim', text: ' (' + (rows.length - nSent) + ' كلمة، ' + nSent + ' جملة)' }) : null));
       if (MC.ScopePick && MC.ScopePick.bumpBox) body.appendChild(MC.ScopePick.bumpBox(() => rows));
       body.appendChild(sec('❓ لغة السؤال', lw.q, h('span', { class: 'qz-dim', text: 'يمكن اختيار أكثر من لغة' })));
+      body.appendChild(h('div', { class: 'qz-swaprow' }, lw.swap));
       body.appendChild(sec('✍️ لغة الإجابة', lw.a, h('span', { class: 'qz-dim', text: 'يمكن اختيار أكثر من لغة' })));
       if (lw.help) body.appendChild(lw.help);
       const dirHolder = h('div'); body.appendChild(dirHolder);   // the possible directions, right under the language choices
@@ -5388,6 +5394,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
         ...(!(ui && ui.scope) && MC.ScopePick && MC.ScopePick.kindField ? [h('div', { class: 'sp-box' }, h('div', { class: 'sp-grid' }, MC.ScopePick.kindField(kindSel, () => { rows = kindSel.kind ? baseRows.filter((r) => r.kind === kindSel.kind) : baseRows; render(); })))] : []),
         ...(MC.ScopePick && MC.ScopePick.bumpBox ? [MC.ScopePick.bumpBox(() => rows)] : []),
         sec('❓ لغة السؤال (يمكن اختيار أكثر من لغة)', lw.q),
+        h('div', { class: 'qz-swaprow' }, lw.swap),
         sec('✍️ لغة الإجابة (يمكن اختيار أكثر من لغة)', lw.a),
         ...(lw.help ? [lw.help] : []),
         ...notes.map((n) => h('div', { class: 'qz-note' + (n[0] === 'warn' ? ' warn' : n[0] === 'ok' ? ' ok' : ''), text: n[1] })),

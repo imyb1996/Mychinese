@@ -3271,7 +3271,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   SP.fromUI = (S) => ({ group: S.group || 'all', level: S.level === '' || S.level == null ? '' : +S.level, c1: S.c1 ? +S.c1 : '', c2: (S.c2 || []).slice(), from: '', to: '', kind: S.kind || '', hidden: S.hiddenMode });
   // The last choice is remembered (shared by both quiz windows). It is used again only while the main screen's own selection is unchanged:
   // `sig` = the main screen's selection when it was saved; a different selection outside means «start again from the outside».
-  const KEY = 'mc.qscope.v1'; const FIELDS = ['group', 'level', 'c1', 'c2', 'from', 'to'];
+  const KEY = 'mc.qscope.v1'; const FIELDS = ['group', 'level', 'c1', 'c2', 'from', 'to', 'kind'];
   const sigOf = (st) => JSON.stringify([st.group, st.level, st.c1, st.c2, st.kind, st.hidden]);
   SP.sigOf = sigOf;
   SP.start = (outside, sig) => {
@@ -3290,27 +3290,28 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   SP.levels = (st) => { const s = new Set(); groups(st).forEach((gr) => MC.class1Of(gr.group).forEach((c) => { if (c.level != null && c.level !== '' && Number.isFinite(+c.level)) s.add(+c.level); })); return Array.from(s).sort((a, b) => a - b); };
   SP.c1s = (st) => { const out = []; groups(st).forEach((gr) => MC.class1Of(gr.group).forEach((c) => { if (st.level === '' || +c.level === +st.level) out.push(c); })); return out; };
 
-  // «+1 / -1» for the chosen items of a quiz window: kind = all / words / sentences. holder = { kind } kept by the caller between redraws; getRows() = the items now chosen
-  SP.bumpBox = (getRows, holder) => {
+  // «+1 / -1» for the chosen items of a quiz window (the kind — all / words / sentences — is already part of the chosen source). getRows() = the items now chosen
+  SP.bumpBox = (getRows) => {
     const h = MC.h; const box = h('div', { class: 'sp-bump' });
-    const pick = () => { const all = getRows() || []; return holder.kind ? all.filter((r) => r.kind === holder.kind) : all; };
     const apply = (d) => {
       if (!MC.Scores || !MC.Scores.applyDeltas) return MC.toast('وحدة الدرجات غير متاحة', 'err');
-      const rows = pick(); if (!rows.length) return MC.toast('لا توجد عناصر من هذا النوع في المحدد', 'err');
+      const rows = getRows() || []; if (!rows.length) return MC.toast('لا توجد عناصر محددة', 'err');
       MC.Scores.applyDeltas(rows.map((r) => [r.id, d, 0]));
       const w = rows.filter((r) => r.kind === 'word').length; const s = rows.length - w;
       MC.toast((d > 0 ? 'أُضيفت درجة (+1) إلى ' : 'نُقصت درجة (−1) من ') + rows.length + ' عنصرًا' + (w && s ? ' (' + w + ' كلمة، ' + s + ' جملة)' : w ? ' (كلمات)' : ' (جمل)'), 'ok');
     };
-    const draw = () => {
-      box.textContent = '';
-      box.append(
-        h('span', { class: 'qz-dim', text: 'تعديل درجات العناصر المحددة:' }),
-        h('div', { class: 'seg' }, [['', 'الكل'], ['word', 'كلمات'], ['sentence', 'جمل']].map((p) => h('button', { type: 'button', class: holder.kind === p[0] ? 'on' : '', onclick: () => { holder.kind = p[0]; draw(); } }, p[1]))),
-        h('button', { class: 'btn sc-up', type: 'button', title: 'إضافة درجة (+1) لكل العناصر المحددة من النوع المختار', onclick: () => apply(1) }, '+1'),
-        h('button', { class: 'btn sc-dn', type: 'button', title: 'إنقاص درجة (−1) من كل العناصر المحددة من النوع المختار', onclick: () => apply(-1) }, '−1'),
-        h('span', { class: 'qz-dim', text: '(' + pick().length + ' عنصرًا)' }));
-    };
-    draw(); return box;
+    box.append(
+      h('span', { class: 'qz-dim', text: 'تعديل درجات العناصر المحددة (' + (getRows() || []).length + '):' }),
+      h('button', { class: 'btn sc-up', type: 'button', title: 'إضافة درجة (+1) لكل العناصر المحددة', onclick: () => apply(1) }, '+1'),
+      h('button', { class: 'btn sc-dn', type: 'button', title: 'إنقاص درجة (−1) من كل العناصر المحددة', onclick: () => apply(-1) }, '−1'));
+    return box;
+  };
+  // the item-type choice (all / words / sentences) for a window that has no source picker (a ticked selection): holder = { kind }
+  const KINDS = [['', 'الكل'], ['word', 'كلمات'], ['sentence', 'جمل']];
+  SP.kindField = (holder, onChange) => {
+    const h = MC.h;
+    return h('label', { class: 'sp-f' }, h('span', { class: 'qz-dim', text: 'نوع العنصر' }),
+      h('select', { class: 'inp', onchange: (e) => { holder.kind = e.target.value; onChange(); } }, ...KINDS.map((o) => h('option', { value: o[0], selected: o[0] === (holder.kind || '') ? true : null }, o[1]))));
   };
 
   SP.widget = (st, onChange) => {
@@ -3374,7 +3375,8 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
         sel('المصدر', [['all', 'الكل']].concat(MC.groupsVisible().map((x) => [x.group, x.label_ar || x.group])), st.group, (v) => { st.group = v; st.level = ''; st.c1 = ''; st.c2 = []; st.pop = false; done(); }),
         sel('المستوى', [['', 'الكل']].concat(SP.levels(st).map((n) => [n, 'مستوى ' + n])), st.level, (v) => { st.level = v === '' ? '' : +v; st.c1 = ''; st.c2 = []; st.from = st.to = ''; done(); }),
         sel('المجموعة الرئيسية', [['', 'الكل']].concat(c1list.map((c) => [c.c1, pad2(c.sort) + '_' + c.name])), st.c1, (v) => { st.c1 = v === '' ? '' : +v; st.c2 = []; st.from = st.to = ''; done(); }),
-        subPicker()));
+        subPicker(),
+        sel('نوع العنصر', KINDS, st.kind || '', (v) => { st.kind = v; done(); })));
     return el;
   };
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -3931,9 +3933,9 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
      ------------------------------------------------------------------ */
   function open(rows, opts) {
     opts = opts || {};
-    rows = (rows || []).filter(Boolean);
+    rows = (rows || []).filter(Boolean); const baseRows = rows; const kindSel = { kind: '' };   // baseRows / kindSel: the item-type choice when there is no source picker (ticked selection)
     if (!rows.length && !opts.scope) { MC.toast('لا توجد عناصر للاختبار', 'err'); return null; }
-    const ui = { rows, cfg: defaultCfg(rows), phase: 'setup', session: null, scoreOpen: false, reviewing: false, bump: { kind: (opts.scope && opts.scope.kind) || '' } };
+    const ui = { rows, cfg: defaultCfg(rows), phase: 'setup', session: null, scoreOpen: false, reviewing: false };
     const m = MC.modal.open({
       title: opts.title || 'اختبار', body: h('div', { class: 'qz-root' }), footer: [], className: 'qz-modal', width: '720px', persistent: true,
       onClose: () => {
@@ -4034,11 +4036,12 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       const nChips = [2, 3, 5, 10, 20, 50, 0].map((n) => chip(n === 0 ? 'الكل' : String(n), cfg.count === n, () => { cfg.count = n; renderSetup(); }));
       const mChips = MODES.map((k) => chip(MODE_LABEL[k] + (k === 'untested' ? ' (' + untested + ')' : ''), cfg.mode === k, () => { cfg.mode = k; renderSetup(); }));
 
+      if (!opts.scope && MC.ScopePick && MC.ScopePick.kindField) body.appendChild(h('div', { class: 'sp-box' }, h('div', { class: 'sp-grid' }, MC.ScopePick.kindField(kindSel, () => { rows = kindSel.kind ? baseRows.filter((r) => r.kind === kindSel.kind) : baseRows; ui.rows = rows; renderSetup(); }))));
       if (opts.scope && MC.ScopePick) body.appendChild(MC.ScopePick.widget(opts.scope, () => { rows = MC.ScopePick.rows(opts.scope); ui.rows = rows; opts.scopeTouched = true; renderSetup(); }));
       if (opts.noSelection && !opts.scopeTouched) body.appendChild(h('div', { class: 'qz-note warn', text: '⚠ لم يتم اختيار أي كلمة: سيتم الاختبار في كل كلمات الاختيار الحالي أدناه (' + rows.length + ') ويُختار منها عدد الأسئلة المحدد أدناه. لاختبار كلمات معينة حدّدها أولًا بمربع التحديد.' }));
       body.appendChild(h('div', { class: 'qz-sum' }, h('b', { text: String(rows.length) }), ' عنصرًا مُحددًا',
         nSent ? h('span', { class: 'qz-dim', text: ' (' + (rows.length - nSent) + ' كلمة، ' + nSent + ' جملة)' }) : null));
-      if (MC.ScopePick && MC.ScopePick.bumpBox) body.appendChild(MC.ScopePick.bumpBox(() => rows, ui.bump));
+      if (MC.ScopePick && MC.ScopePick.bumpBox) body.appendChild(MC.ScopePick.bumpBox(() => rows));
       body.appendChild(sec('❓ لغة السؤال', lw.q, h('span', { class: 'qz-dim', text: 'يمكن اختيار أكثر من لغة' })));
       body.appendChild(sec('✍️ لغة الإجابة', lw.a, h('span', { class: 'qz-dim', text: 'يمكن اختيار أكثر من لغة' })));
       if (lw.help) body.appendChild(lw.help);
@@ -5211,7 +5214,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     { id: 'tf', label: '⚖️ صح أم خطأ', line: 'صح أم خطأ: يُعرض نص ومعه إجابة مقترحة وأحكم أنا على صحتها (اجعل نصف الأسئلة خاطئة).' },
     { id: 'fill', label: '🧩 إكمال الفراغ', line: 'إكمال الفراغ: جملة أو عبارة بلغة السؤال حُذفت منها كلمة واحدة، وأكتب أنا الكلمة الناقصة بلغة الإجابة.' },
   ];
-  const DEFAULTS = { q: ['zhp'], a: ['ar'], types: ['mc'], count: 10, answers: 'end', review: true, format: 'interactive', focus: 'all', maxItems: 300 };
+  const DEFAULTS = { q: ['zhp'], a: ['ar'], types: ['mc'], count: 10, answers: 'end', review: true, format: 'interactive', maxItems: 300 };
   AIQ.TYPES = TYPES; AIQ.DEFAULTS = DEFAULTS;
   AIQ.COUNTS = [2, 3, 5, 10, 15, 20, 30, 50];
   AIQ.countLabel = (n) => (n === 2 ? 'سؤالان' : n <= 10 ? n + ' أسئلة' : n + ' سؤالًا');
@@ -5226,7 +5229,6 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     x.count = Math.max(1, Math.min(100, parseInt(x.count, 10) || DEFAULTS.count));
     x.answers = ['end', 'each', 'none'].indexOf(x.answers) >= 0 ? x.answers : 'end';
     x.format = x.format === 'text' ? 'text' : 'interactive';   // interactive chat (one question at a time) or a full written exam
-    x.focus = (x.focus === 'words' || x.focus === 'keywords') ? 'words' : 'all';          // ask about the whole sentences, or only about the important words found in them
     x.review = x.review !== false && x.review !== 'false' && x.review !== 0;   // «list the words I may get wrong and review them with me» (on by default)
     return x;
   };
@@ -5234,13 +5236,24 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   // Items grouped by lesson (main group / sub group), one compact line each, columns = the fields the allowed directions use.
   function itemsBlock(rows, cols, maxItems) {
     const used = rows.slice(0, maxItems); const out = []; let last = null;
+    const tag = used.some((r) => r.kind === 'word') && used.some((r) => r.kind === 'sentence');   // both kinds in the data: every line says which one it is
     used.forEach((r) => {
       const key = (r.c1name || '') + '||' + (r.c2name || '');
       if (key !== last) { out.push(''); out.push('## ' + [r.c1name, r.c2name].filter(Boolean).join(' / ')); last = key; }
-      out.push('- ' + cols.map((k) => clean(r[k]) || '—').join(' | '));
+      out.push('- ' + (tag ? '[' + (r.kind === 'sentence' ? 'جملة' : 'كلمة') + '] ' : '') + cols.map((k) => clean(r[k]) || '—').join(' | '));
     });
     return { text: out.join('\n').trim(), used: used.length, skipped: rows.length - used.length };
   }
+
+  // what the data holds (words / sentences / both) and how to ask about sentences
+  const SENT_RULE = 'السؤال عن الجملة لا يعني تكرارها كما هي تمامًا: يمكنك اقتباس الجزء المهم منها حتى لا يعرف الإجابة من مجرد السياق، أو السؤال عن مثال آخر بنفس المعنى. مثال: بدل السؤال عن معنى «爸爸，我可以看电视吗？» اسأل عن «我可以看电视吗？» (جزء مقتبس منها) أو عن «你可以看电视吗？» (جملة بمعنى مقارب).';
+  const kindLines = (rows) => {
+    const w = rows.filter((r) => r.kind === 'word').length; const s = rows.filter((r) => r.kind === 'sentence').length;
+    if (w && !s) return ['- نوع العناصر: كلمات فقط، فاسأل عن الكلمات وحدها.'];
+    if (s && !w) return ['- نوع العناصر: جمل فقط، فاسأل عن الجمل وحدها.', '- ' + SENT_RULE];
+    if (w && s) return ['- نوع العناصر: كلمات وجمل (نوع كل عنصر مكتوب بين قوسين في البيانات)، فاسأل عن الكلمات والجمل معًا.', '- عند السؤال عن جملة: ' + SENT_RULE];
+    return [];
+  };
 
   AIQ.buildPrompt = (rows, opts) => {
     rows = rows || []; const o = AIQ.normOpts(opts); const L = LS();
@@ -5262,8 +5275,8 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       '- اتجاهات الأسئلة المسموحة (لكل سؤال اتجاه واحد فقط منها، وزّعها بالتساوي قدر الإمكان):',
       ...(pairs.length ? pairs.map((p, i) => '  ' + (i + 1) + '. سؤال بـ' + L.longLabel(p[0]) + ' ← إجابة بـ' + L.longLabel(p[1])) : ['  (لا يوجد اتجاه صالح: غيّر اختيار اللغات)']),
       '- «رمز» = الحروف الصينية، «بينيين» = النطق، و«رمز + بينيين» = الاثنان معًا في السؤال.',
-      o.focus === 'words' ? '- موضوع الأسئلة: الكلمات فقط. إذا كان العنصر جملة فاستخرج أنت منها الكلمات المهمة واسأل عن الكلمة وحدها (ويمكنك عرض الجملة كسياق دون إجابتها)، وإذا كان العنصر كلمة أو تعبيرًا قصيرًا فاسأل عنه مباشرة كما كُتب. لا تسأل عن جملة كاملة.' : '- موضوع الأسئلة: الجمل والكلمات معًا. اسأل عن كل عنصر كما ورد في البيانات، جملة كان أو كلمة أو تعبيرًا، حتى لو كانت كلها كلمات أو كلها جملًا.',
-      '- البيانات قد تضم كلمات وجملًا وتعبيرات معًا، وأنت الذي تحدد الكلمة من الجملة (لا يوجد تصنيف). كل عنصر فيها صالح للسؤال عنه كما هو؛ لا تعتذر ولا تطلب توضيحًا، وابدأ مباشرة.',
+      ...kindLines(rows),
+      '- كل عنصر في البيانات صالح للسؤال عنه؛ لا تعتذر ولا تطلب توضيحًا، وابدأ مباشرة.',
       inter ? '- شكل الاختبار: تفاعلي — أنشئ لي اختبارًا تفاعليًا كاملًا جاهزًا للاستخدام (نموذج أو صفحة تفاعلية تعمل داخل المحادثة)، أجيب فيه بالنقر أو الكتابة داخل النموذج نفسه وليس في رسائل المحادثة.' : '- شكل الاختبار: نص مكتوب كامل في رسالة واحدة.',
       '- لا يظهر في نص السؤال أي جزء من الإجابة. وإذا كان حقل الاتجاه ناقصًا (—) لعنصر فلا تستخدم هذا الاتجاه لهذا العنصر.',
       ...(hasHomophone ? ['- إذا كان السؤال «بينيين فقط» وكانت عدة عناصر لها النطق نفسه فاقبل أي إجابة صحيحة منها.'] : []),
@@ -5280,7 +5293,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   };
 
   AIQ.loadOpts = () => { try { return AIQ.normOpts(MC.store.get('mc.aiq.v1', {}) || {}); } catch (e) { return AIQ.normOpts({}); } };
-  AIQ.saveOpts = (o) => { try { MC.store.set('mc.aiq.v1', { q: o.q, a: o.a, types: o.types, count: o.count, answers: o.answers, review: o.review, format: o.format, focus: o.focus }); } catch (e) { /* storage unavailable */ } };
+  AIQ.saveOpts = (o) => { try { MC.store.set('mc.aiq.v1', { q: o.q, a: o.a, types: o.types, count: o.count, answers: o.answers, review: o.review, format: o.format }); } catch (e) { /* storage unavailable */ } };
 
   const SITES = [
     { name: 'ChatGPT', url: 'https://chatgpt.com/' },
@@ -5292,7 +5305,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   AIQ.open = (rows, ui) => {
     const h = MC.h;
     if ((!rows || !rows.length) && !(ui && ui.scope)) return MC.toast('لا توجد عناصر لإعداد الاختبار', 'err');
-    rows = rows || []; let touched = false; const bump = { kind: (ui && ui.scope && ui.scope.kind) || '' };
+    rows = rows || []; let touched = false; const baseRows = rows; const kindSel = { kind: '' };   // baseRows / kindSel: the item-type choice when there is no source picker (ticked selection)
     let o = AIQ.loadOpts(); const title = (ui && ui.title) || '';
     const ta = h('textarea', { class: 'inp', rows: 12, readonly: 'readonly', dir: 'auto', style: { width: '100%', fontSize: '12.5px', fontFamily: 'inherit' } });
     const note = h('div', { class: 'hint' });
@@ -5310,9 +5323,8 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
         ...(ui && ui.scope && MC.ScopePick ? [MC.ScopePick.widget(ui.scope, () => { rows = MC.ScopePick.rows(ui.scope); touched = true; render(); })] : []),
         ...(ui && ui.noSelection && !touched ? [h('div', { class: 'qz-note warn', text: '⚠ لم يتم اختيار أي كلمة: سيتم الاختبار في كل كلمات الاختيار الحالي أدناه (' + rows.length + ')' + (rows.length > DEFAULTS.maxItems ? ' حتى الحد الأقصى للمحادثة وهو ' + DEFAULTS.maxItems + ' عنصر' : '') + '. لاختبار كلمات معينة حدّدها أولًا بمربع التحديد.' })] : []),
         h('div', { class: 'row nogrow', style: { justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' } }, h('b', { text: 'عدد العناصر المختارة: ' + rows.length + (rows.length > DEFAULTS.maxItems ? ' (سيُستخدم أول ' + DEFAULTS.maxItems + ')' : '') }), h('button', { class: 'btn sm', type: 'button', title: 'إرجاع كل الاختيارات للقيم الافتراضية', onclick: reset }, '↺ العودة للاختيارات الافتراضية')),
-        ...(MC.ScopePick && MC.ScopePick.bumpBox ? [MC.ScopePick.bumpBox(() => rows, bump)] : []),
-        sec('🎯 موضوع الأسئلة', h('div', { class: 'qz-chips' }, ...[['all', 'الجمل والكلمات'], ['words', 'الكلمات فقط']].map((p) => chip(p[1], o.focus === p[0], () => set({ focus: p[0] })))),
-          h('div', { class: 'qz-note' }, o.focus === 'words' ? 'يستخرج الذكاء الاصطناعي الكلمات المهمة من الجمل ويسأل عنها وحدها، وإذا كان السجل كلمة أصلًا يسأل عنه مباشرة كما هو.' : 'يسأل عن الجمل والكلمات معًا كما وردت، حتى لو كانت اختياراتك كلها كلمات أو كلها جملًا.')),
+        ...(!(ui && ui.scope) && MC.ScopePick && MC.ScopePick.kindField ? [h('div', { class: 'sp-box' }, h('div', { class: 'sp-grid' }, MC.ScopePick.kindField(kindSel, () => { rows = kindSel.kind ? baseRows.filter((r) => r.kind === kindSel.kind) : baseRows; render(); })))] : []),
+        ...(MC.ScopePick && MC.ScopePick.bumpBox ? [MC.ScopePick.bumpBox(() => rows)] : []),
         sec('❓ لغة السؤال (يمكن اختيار أكثر من لغة)', lw.q),
         sec('✍️ لغة الإجابة (يمكن اختيار أكثر من لغة)', lw.a),
         ...(lw.help ? [lw.help] : []),

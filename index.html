@@ -543,6 +543,24 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .ui-cells .ui-ki, .bk-c .ui-ki { margin: 0 0 0 6px; vertical-align: middle; }
 [class^="t-"] > .ui-ki { display: inline-flex; align-self: auto; margin-top: 0; }
 
+/* next / previous word buttons: on top on a computer, floating on a phone (also during the typing test) */
+.ui-fp, .ui-fn { white-space: nowrap; padding: 3px 9px; min-height: 30px; font-size: 12px; flex: 0 0 auto; }
+.ui-fnav { display: none; }
+@media (max-width: 720px) {
+  .ui-fp, .ui-fn { display: none; }
+  .ui-fnav { position: fixed; z-index: 45; inset-inline-start: 10px; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 8px; }
+  .ui-fnav button { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid var(--bl); background: var(--card); color: var(--bl); cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.25); padding: 0; }
+  .ui-fnav button:active { background: var(--bl); color: #fff; }
+  .typing-on .ui-fnav { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
+  .has-selbar .ui-fnav { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
+}
+@media print { .ui-fnav, .ui-fp, .ui-fn { display: none !important; } }
+/* +1 / -1 for everything shown */
+.ui-c-bump { display: inline-flex; gap: 6px; align-items: center; flex: 0 0 auto; }
+.ui-c-bump .btn { min-width: 44px; justify-content: center; }
+.sp-bump { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; padding: 8px 10px; border: 1px dashed var(--bd); border-radius: 10px; }
+.sp-bump .btn { min-width: 44px; justify-content: center; font-weight: 800; }
+
 /* ===== quiz.css ===== */
 /* ============================================================
    quiz.css — quiz wizard + scores statistics. All classes prefixed qz-.
@@ -3272,6 +3290,29 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   SP.levels = (st) => { const s = new Set(); groups(st).forEach((gr) => MC.class1Of(gr.group).forEach((c) => { if (c.level != null && c.level !== '' && Number.isFinite(+c.level)) s.add(+c.level); })); return Array.from(s).sort((a, b) => a - b); };
   SP.c1s = (st) => { const out = []; groups(st).forEach((gr) => MC.class1Of(gr.group).forEach((c) => { if (st.level === '' || +c.level === +st.level) out.push(c); })); return out; };
 
+  // «+1 / -1» for the chosen items of a quiz window: kind = all / words / sentences. holder = { kind } kept by the caller between redraws; getRows() = the items now chosen
+  SP.bumpBox = (getRows, holder) => {
+    const h = MC.h; const box = h('div', { class: 'sp-bump' });
+    const pick = () => { const all = getRows() || []; return holder.kind ? all.filter((r) => r.kind === holder.kind) : all; };
+    const apply = (d) => {
+      if (!MC.Scores || !MC.Scores.applyDeltas) return MC.toast('وحدة الدرجات غير متاحة', 'err');
+      const rows = pick(); if (!rows.length) return MC.toast('لا توجد عناصر من هذا النوع في المحدد', 'err');
+      MC.Scores.applyDeltas(rows.map((r) => [r.id, d, 0]));
+      const w = rows.filter((r) => r.kind === 'word').length; const s = rows.length - w;
+      MC.toast((d > 0 ? 'أُضيفت درجة (+1) إلى ' : 'نُقصت درجة (−1) من ') + rows.length + ' عنصرًا' + (w && s ? ' (' + w + ' كلمة، ' + s + ' جملة)' : w ? ' (كلمات)' : ' (جمل)'), 'ok');
+    };
+    const draw = () => {
+      box.textContent = '';
+      box.append(
+        h('span', { class: 'qz-dim', text: 'تعديل درجات العناصر المحددة:' }),
+        h('div', { class: 'seg' }, [['', 'الكل'], ['word', 'كلمات'], ['sentence', 'جمل']].map((p) => h('button', { type: 'button', class: holder.kind === p[0] ? 'on' : '', onclick: () => { holder.kind = p[0]; draw(); } }, p[1]))),
+        h('button', { class: 'btn sc-up', type: 'button', title: 'إضافة درجة (+1) لكل العناصر المحددة من النوع المختار', onclick: () => apply(1) }, '+1'),
+        h('button', { class: 'btn sc-dn', type: 'button', title: 'إنقاص درجة (−1) من كل العناصر المحددة من النوع المختار', onclick: () => apply(-1) }, '−1'),
+        h('span', { class: 'qz-dim', text: '(' + pick().length + ' عنصرًا)' }));
+    };
+    draw(); return box;
+  };
+
   SP.widget = (st, onChange) => {
     const h = MC.h;
     const sel = (label, opts, value, fn) => h('label', { class: 'sp-f' }, h('span', { class: 'qz-dim', text: label }),
@@ -3892,7 +3933,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     opts = opts || {};
     rows = (rows || []).filter(Boolean);
     if (!rows.length && !opts.scope) { MC.toast('لا توجد عناصر للاختبار', 'err'); return null; }
-    const ui = { rows, cfg: defaultCfg(rows), phase: 'setup', session: null, scoreOpen: false, reviewing: false };
+    const ui = { rows, cfg: defaultCfg(rows), phase: 'setup', session: null, scoreOpen: false, reviewing: false, bump: { kind: (opts.scope && opts.scope.kind) || '' } };
     const m = MC.modal.open({
       title: opts.title || 'اختبار', body: h('div', { class: 'qz-root' }), footer: [], className: 'qz-modal', width: '720px', persistent: true,
       onClose: () => {
@@ -3997,6 +4038,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       if (opts.noSelection && !opts.scopeTouched) body.appendChild(h('div', { class: 'qz-note warn', text: '⚠ لم يتم اختيار أي كلمة: سيتم الاختبار في كل كلمات الاختيار الحالي أدناه (' + rows.length + ') ويُختار منها عدد الأسئلة المحدد أدناه. لاختبار كلمات معينة حدّدها أولًا بمربع التحديد.' }));
       body.appendChild(h('div', { class: 'qz-sum' }, h('b', { text: String(rows.length) }), ' عنصرًا مُحددًا',
         nSent ? h('span', { class: 'qz-dim', text: ' (' + (rows.length - nSent) + ' كلمة، ' + nSent + ' جملة)' }) : null));
+      if (MC.ScopePick && MC.ScopePick.bumpBox) body.appendChild(MC.ScopePick.bumpBox(() => rows, ui.bump));
       body.appendChild(sec('❓ لغة السؤال', lw.q, h('span', { class: 'qz-dim', text: 'يمكن اختيار أكثر من لغة' })));
       body.appendChild(sec('✍️ لغة الإجابة', lw.a, h('span', { class: 'qz-dim', text: 'يمكن اختيار أكثر من لغة' })));
       if (lw.help) body.appendChild(lw.help);
@@ -5250,7 +5292,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   AIQ.open = (rows, ui) => {
     const h = MC.h;
     if ((!rows || !rows.length) && !(ui && ui.scope)) return MC.toast('لا توجد عناصر لإعداد الاختبار', 'err');
-    rows = rows || []; let touched = false;
+    rows = rows || []; let touched = false; const bump = { kind: (ui && ui.scope && ui.scope.kind) || '' };
     let o = AIQ.loadOpts(); const title = (ui && ui.title) || '';
     const ta = h('textarea', { class: 'inp', rows: 12, readonly: 'readonly', dir: 'auto', style: { width: '100%', fontSize: '12.5px', fontFamily: 'inherit' } });
     const note = h('div', { class: 'hint' });
@@ -5268,6 +5310,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
         ...(ui && ui.scope && MC.ScopePick ? [MC.ScopePick.widget(ui.scope, () => { rows = MC.ScopePick.rows(ui.scope); touched = true; render(); })] : []),
         ...(ui && ui.noSelection && !touched ? [h('div', { class: 'qz-note warn', text: '⚠ لم يتم اختيار أي كلمة: سيتم الاختبار في كل كلمات الاختيار الحالي أدناه (' + rows.length + ')' + (rows.length > DEFAULTS.maxItems ? ' حتى الحد الأقصى للمحادثة وهو ' + DEFAULTS.maxItems + ' عنصر' : '') + '. لاختبار كلمات معينة حدّدها أولًا بمربع التحديد.' })] : []),
         h('div', { class: 'row nogrow', style: { justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' } }, h('b', { text: 'عدد العناصر المختارة: ' + rows.length + (rows.length > DEFAULTS.maxItems ? ' (سيُستخدم أول ' + DEFAULTS.maxItems + ')' : '') }), h('button', { class: 'btn sm', type: 'button', title: 'إرجاع كل الاختيارات للقيم الافتراضية', onclick: reset }, '↺ العودة للاختيارات الافتراضية')),
+        ...(MC.ScopePick && MC.ScopePick.bumpBox ? [MC.ScopePick.bumpBox(() => rows, bump)] : []),
         sec('🎯 موضوع الأسئلة', h('div', { class: 'qz-chips' }, ...[['all', 'الجمل والكلمات'], ['words', 'الكلمات فقط']].map((p) => chip(p[1], o.focus === p[0], () => set({ focus: p[0] })))),
           h('div', { class: 'qz-note' }, o.focus === 'words' ? 'يستخرج الذكاء الاصطناعي الكلمات المهمة من الجمل ويسأل عنها وحدها، وإذا كان السجل كلمة أصلًا يسأل عنه مباشرة كما هو.' : 'يسأل عن الجمل والكلمات معًا كما وردت، حتى لو كانت اختياراتك كلها كلمات أو كلها جملًا.')),
         sec('❓ لغة السؤال (يمكن اختيار أكثر من لغة)', lw.q),
@@ -6708,10 +6751,10 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   const cluster = (cls, ...kids) => h('div', { class: 'ui-cl ' + (cls || '') }, ...kids);
   function buildShell() {
     const root = MC.$('#app'); root.innerHTML = '';
-    el.search = h('input', { class: 'inp', type: 'search', placeholder: 'بحث: 中文 · pinyin · عربي · English  (اضغط / للتركيز)', autocomplete: 'off', oninput: MC.debounce((e) => { S.q = e.target.value; S.limit = STEP; render(); }, 140) });
+    el.search = h('input', { class: 'inp', type: 'search', placeholder: 'بحث: 中文 · pinyin · عربي · English  (اضغط / للتركيز)', autocomplete: 'off', oninput: MC.debounce((e) => setQuery(e.target.value), 140) });
     // «search everything»: off by default (search only inside what is displayed); on = ignore the data-source tab, the multi-select filter and hidden words
     el.scope = h('button', { class: 'chip ui-scope', type: 'button', 'aria-pressed': 'false', title: 'عند التفعيل: يبحث في جميع الكلمات والجمل حتى غير المعروضة (كل المصادر والمجموعات والمخفية). الافتراضي: البحث في المعروض فقط', onclick: () => { S.searchAll = !S.searchAll; S.limit = STEP; render(); } }, MC.ico('search'), 'بحث في الكل');
-    el.clear = h('button', { type: 'button', title: 'مسح', 'aria-label': 'مسح البحث', html: MC.icon('x'), onclick: () => { el.search.value = ''; S.q = ''; S.limit = STEP; render(); el.search.focus(); } });
+    el.clear = h('button', { type: 'button', title: 'مسح', 'aria-label': 'مسح البحث', html: MC.icon('x'), onclick: () => { el.search.value = ''; setQuery(''); el.search.focus({ preventScroll: true }); } });
     const addBtn = btn('add', 'إضافة', () => UI.openItemDialog({ mode: 'add', c2: S.c2.length === 1 ? S.c2[0] : NV.cur.c2, group: S.group }), 'pri');
     const bulkBtn = btn('bulk', 'إدخال دفعة', () => need('Bulk', 'open') && MC.Bulk.open({ group: S.group !== 'all' ? S.group : null, c1: S.c1 ? +S.c1 : NV.cur.c1, c2: S.c2.length === 1 ? S.c2[0] : NV.cur.c2 }));
     const printBtn = btn('print', 'طباعة', () => { const r = UI.scopeRows(); if (!r.length) return MC.toast('لا توجد عناصر للطباعة', 'err'); need('Print', 'open') && MC.Print.open(r, { title: UI.scopeTitle() }); });
@@ -6747,13 +6790,19 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     el.src = h('button', { class: 'chip', type: 'button', onclick: () => UI.openSource(), style: { padding: '1px 10px', fontSize: '12px' } });
     el.banner = h('div');
     el.plan = h('div', { class: 'pl-host', hidden: true });   // the «today» bar of the study plan (MC.Plan.mountBar)
+    el.fprev = h('button', { class: 'btn ui-fp', type: 'button', title: 'الانتقال إلى الكلمة السابقة (يشغّل صوتها)', 'aria-label': 'الكلمة السابقة', onclick: () => stepFocus(-1) }, '▲ السابقة');
+    el.fnext = h('button', { class: 'btn ui-fn', type: 'button', title: 'الانتقال إلى الكلمة التالية (يشغّل صوتها)', 'aria-label': 'الكلمة التالية', onclick: () => stepFocus(1) }, '▼ التالية');
+    el.fnav = h('div', { class: 'ui-fnav' },
+      h('button', { type: 'button', title: 'الكلمة السابقة', 'aria-label': 'الكلمة السابقة', html: ICO_UP, onclick: () => stepFocus(-1) }),
+      h('button', { type: 'button', title: 'الكلمة التالية', 'aria-label': 'الكلمة التالية', html: ICO_BACK, onclick: () => stepFocus(1) }));
+    [el.fnav, el.fprev, el.fnext].forEach((x) => x.addEventListener('pointerdown', (e) => e.preventDefault()));   // keep the keyboard / the typing box focus while these are pressed
     // Three rows, each split into clusters separated by a divider:
     //  1) logo + title | source tabs   (lesson navigator right under it)   2) add | print | quiz | settings + data   3) search | view buttons
     const top = h('header', { class: 'ui-top' },
       h('div', { class: 'ui-row ui-r1' }, cluster('ui-c-brand', h('div', { class: 'ui-brand' }, h('div', { class: 'logo', text: '字' }), h('span', { class: 't', text: 'قاموس الصينية' })))),
-      (el.pin = h('div', { class: 'ui-pin' }, (el.srcRow = h('div', { class: 'ui-row ui-rsrc', hidden: true })), h('div', { class: 'ui-row ui-rnav' }, el.nav), (el.kindRow = h('div', { class: 'ui-row ui-rkind' }, el.kindSeg)), h('div', { class: 'ui-row ui-rsearch' }, cluster('ui-c-search', h('div', { class: 'ui-search' }, el.search, el.clear), el.scope)), el.plan)),
+      (el.pin = h('div', { class: 'ui-pin' }, (el.srcRow = h('div', { class: 'ui-row ui-rsrc', hidden: true })), h('div', { class: 'ui-row ui-rnav' }, el.nav), (el.kindRow = h('div', { class: 'ui-row ui-rkind' }, el.kindSeg)), h('div', { class: 'ui-row ui-rsearch' }, cluster('ui-c-search', h('div', { class: 'ui-search' }, el.search, el.clear), el.scope, el.fprev, el.fnext)), el.plan)),
       h('div', { class: 'ui-row ui-r2' }, cluster('', addBtn, bulkBtn, editBtn, delBtn), sepEl(), cluster('', printBtn, testsBtn, planBtn, mgrBtn), sepEl(), cluster('', xferBtn, setBtn, refreshBtn)),
-      h('div', { class: 'ui-row ui-r3' }, cluster('ui-c-view', el.dup, el.hid, el.langs, el.fnt, el.view, el.grp), sepEl(), cluster('ui-c-info', el.info)));
+      h('div', { class: 'ui-row ui-r3' }, cluster('ui-c-bump', h('span', { class: 'ui-dim', text: 'درجات المعروض:' }), h('button', { class: 'btn sc-up', type: 'button', title: 'إضافة درجة (+1) لكل المعروض — بعد تحديد الدروس من «اختيار متعدد» أو بمربعات التحديد', onclick: () => bumpShown(1) }, '+1'), h('button', { class: 'btn sc-dn', type: 'button', title: 'إنقاص درجة (−1) من كل المعروض — بعد تحديد الدروس من «اختيار متعدد» أو بمربعات التحديد', onclick: () => bumpShown(-1) }, '−1')), sepEl(), cluster('ui-c-view', el.dup, el.hid, el.langs, el.fnt, el.view, el.grp), sepEl(), cluster('ui-c-info', el.info)));
     el.top = top;
     el.list = h('main', { class: 'ui-list', id: 'list' });
     el.more = h('div', { class: 'ui-more' });
@@ -6762,7 +6811,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     el.mute = h('button', { class: 'ui-mute', type: 'button', onclick: () => { MUTE.on = !MUTE.on; renderMute(); MC.toast(MUTE.on ? 'تم كتم الصوت' : 'تم تفعيل الصوت', 'ok'); } });
     el.tshort = h('button', { class: 'ui-tshort', type: 'button', title: 'اختبار الكتابة المباشرة', 'aria-label': 'اختبار الكتابة المباشرة', html: MC.icon('keyboard'), onclick: () => (T ? cancelTyping() : UI.openTests('type')) });
     el.pshort = h('button', { class: 'ui-pshort', type: 'button', title: 'خطة المذاكرة', 'aria-label': 'خطة المذاكرة', html: MC.icon('plan'), onclick: () => (MC.Plan ? MC.Plan.open() : MC.toast('وحدة الخطة غير متاحة', 'err')) });
-    root.append(top, el.banner, el.list, el.more, el.selbar, el.totop, el.pshort, el.tshort, el.mute, el.tbar); renderMute();
+    root.append(top, el.banner, el.list, el.more, el.selbar, el.totop, el.pshort, el.tshort, el.mute, el.tbar, el.fnav); renderMute();
     if (MC.Plan && MC.Plan.mountBar) MC.Plan.mountBar(el.plan);
     g.addEventListener('resize', syncTypeBarHeight);
     if (g.matchMedia) { const mq = g.matchMedia('(max-width: 720px)'); const re = () => renderNav(); if (mq.addEventListener) mq.addEventListener('change', re); }
@@ -6860,6 +6909,44 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     else if (act === 'gear') { if (S.gear.has(id)) S.gear.delete(id); else S.gear.add(id); if (row) row.classList.toggle('gear-on', S.gear.has(id)); }
     else if (act === 'addc2') UI.openItemDialog({ mode: 'add', c2: +b.dataset.c2 });
   }
+  // next / previous word: the focus moves to it (it is played unless the sound is muted); in a typing test it moves to the next / previous answer box
+  function stepFocus(d) {
+    if (!el.list) return;
+    const SEL = '.ui-it[data-id], .ui-cd[data-id]'; const typing = !!(T && T.ids && T.phase === 'answer');
+    let rows = MC.$$(SEL, el.list); if (!rows.length) return;
+    const act = document.activeElement; const ar = typing && act && act.closest ? act.closest(SEL) : null;
+    const curId = ar ? +ar.dataset.id : S.focusId; const i = curId != null ? rows.findIndex((r) => +r.dataset.id === curId) : -1; let n;
+    if (i < 0) { const y0 = stickyBottom(); n = rows.findIndex((r) => r.getBoundingClientRect().bottom > y0 + 4); if (n < 0) n = 0; }   // nothing focused yet: start at the first word on screen
+    else n = i + d;
+    if (n < 0) return MC.toast('هذه أول كلمة', '');
+    if (n >= rows.length) { if (shown < blocks.length) { appendBlocks(shown + STEP); S.limit = shown; rows = MC.$$(SEL, el.list); } if (n >= rows.length) return MC.toast('هذه آخر كلمة', ''); }
+    const row = rows[n]; const id = +row.dataset.id;
+    closeActs(); S.focusId = null; focusRow(row);
+    const r = row.getBoundingClientRect(); const top = stickyBottom() + 8; const bottom = g.innerHeight - 96;
+    if (r.top < top || r.bottom > bottom) g.scrollBy(0, r.top - top - 12);
+    if (typing) { const inp = row.querySelector('input.tp-in'); if (inp) inp.focus({ preventScroll: true }); }
+    else speakItem(MC.canSpeak() ? MC.getItem(id) : null, false);
+  }
+  // +1 / -1 for everything on screen (or ticked). Allowed only after lessons were chosen from the multi-select list, or items were ticked
+  function bumpShown(d) {
+    if (!MC.Scores || !MC.Scores.applyDeltas) return MC.toast('وحدة الدرجات غير متاحة', 'err');
+    const byLessons = S.c2.length > 0 && !(S.searchAll && String(S.q).trim());
+    if (!byLessons && !S.sel.size) {
+      MC.modal.open({
+        title: 'حدّد الدروس أولًا', width: '480px', className: 'md-sm',
+        body: h('div', { class: 'md-msg' },
+          h('div', null, 'لا يمكن تعديل الدرجات (' + (d > 0 ? '+1' : '−1') + ') لكل المعروض قبل تحديد الدروس.'),
+          h('div', { class: 'bk-ask' }, 'حدّد الدروس من «المجموعة الفرعية ← اختيار متعدد» (تحديد الكل، أو «اختيار من درس … إلى درس …»، أو مربعات الدروس)، أو حدّد عناصر بمربعات التحديد، ثم اضغط +1 أو −1.'),
+          h('div', { class: 'bk-ask' }, 'يُطبَّق التعديل على المعروض بحسب النوع المختار: الكل / كلمات / جمل.')),
+        footer: [{ label: 'حسنًا', cls: 'pri', onClick: (close) => close() }],
+      });
+      return;
+    }
+    const rows = UI.scopeRows(); if (!rows.length) return MC.toast('لا توجد عناصر معروضة', 'err');
+    MC.Scores.applyDeltas(rows.map((v) => [v.id, d, 0]));
+    const w = rows.filter((v) => v.kind === 'word').length; const s = rows.length - w;
+    MC.toast((d > 0 ? 'أُضيفت درجة (+1) إلى ' : 'نُقصت درجة (−1) من ') + rows.length + ' عنصرًا' + (w && s ? ' (' + w + ' كلمة، ' + s + ' جملة)' : w ? ' (كلمات)' : ' (جمل)'), 'ok');
+  }
   UI.editSelected = () => {
     if (S.sel.size > 1) return MC.toast('حدّد كلمة واحدة فقط للتعديل (محدّد ' + S.sel.size + ')', 'err');
     const id = S.sel.size === 1 ? Array.from(S.sel)[0] : S.focusId;
@@ -6944,6 +7031,25 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     const b = h('button', { class: 'ui-gchip ui-num' + (on ? ' on' : ''), type: 'button', 'aria-pressed': on ? 'true' : 'false', title: title || '', onclick: fn }, h('i'), label);
     b.style.setProperty('--gc', color || 'var(--bl)'); return b;
   };
+  // the word at the top of the screen and its place: a search starts from here, and clearing the search puts the list back exactly there
+  function capturePos() {
+    const rows = el.list ? el.list.querySelectorAll('.ui-it[data-id], .ui-cd[data-id]') : []; const y0 = stickyBottom();
+    for (let i = 0; i < rows.length; i++) { const r = rows[i].getBoundingClientRect(); if (r.bottom > y0) return { id: +rows[i].dataset.id, top: r.top }; }
+    return null;
+  }
+  function restorePos(sv) {
+    if (!sv || sv.id == null) return false;
+    const find = () => el.list.querySelector('[data-id="' + sv.id + '"]'); let node = find();
+    if (!node) { const bi = blocks.findIndex((b) => b.h.indexOf('data-id="' + sv.id + '"') >= 0); if (bi >= 0 && bi >= shown) { S.limit = bi + STEP; appendBlocks(S.limit); node = find(); } }
+    if (!node) return false;
+    g.scrollTo(0, Math.max(0, node.getBoundingClientRect().top + g.scrollY - sv.top)); updateCur(); return true;
+  }
+  function setQuery(q) {
+    const was = !!String(S.q).trim(); const now = !!String(q).trim();
+    if (!was && now) NV.preSearch = capturePos();
+    S.q = q; S.limit = STEP; render();
+    if (was && !now) { const sv = NV.preSearch; NV.preSearch = null; restorePos(sv); }
+  }
   // y (viewport) below which the list is really visible: under the pinned navigator (phones) / under the sticky header (desktop)
   function stickyBottom() { const a = el.pin ? el.pin.getBoundingClientRect().bottom : 0; const b = el.top ? el.top.getBoundingClientRect().bottom : 0; return Math.max(a, b, 0); }
   function scrollListTop() { if (!el.list) return; g.scrollTo(0, Math.max(0, el.list.getBoundingClientRect().top + g.scrollY - stickyBottom() - 6)); updateCur(); }
@@ -7458,7 +7564,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     S.level = ''; S.c2 = Array.isArray(nav.c2) ? nav.c2.map(Number).filter(Number.isFinite) : []; S.c1 = S.c2.length && nav.c1 ? String(nav.c1) : '';   // only the multi-select filter is restored as a filter
     const cu = nav.cur || {}; NV.cur = { c1: cu.c1 != null && Number.isFinite(+cu.c1) ? +cu.c1 : null, c2: cu.c2 != null && Number.isFinite(+cu.c2) ? +cu.c2 : null };   // the lesson that was on screen
     g.addEventListener('scroll', onScroll, { passive: true });
-    document.addEventListener('click', (e) => { if (S.focusId != null && !isPhone() && e.target.closest && e.target.closest('main') && !e.target.closest('.ui-it, .ui-cd')) clearTapState(); if ((S.openId != null || S.focusId != null) && isPhone() && !(e.target.closest && e.target.closest('.ui-it, .ui-cd'))) clearTapState(); });   // phones: a tap outside the words hides the buttons / focus
+    document.addEventListener('click', (e) => { if (S.focusId != null && !isPhone() && e.target.closest && e.target.closest('main') && !e.target.closest('.ui-it, .ui-cd')) clearTapState(); if ((S.openId != null || S.focusId != null) && isPhone() && !(e.target.closest && e.target.closest('.ui-it, .ui-cd, .ui-fnav'))) clearTapState(); });   // phones: a tap outside the words hides the buttons / focus
     document.addEventListener('click', (e) => {
       const onWord = !!(e.target && e.target.closest && e.target.closest('.ui-it, .ui-cd'));
       if (NV.pop) closePop();

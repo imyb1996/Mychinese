@@ -3046,7 +3046,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   T.KEYS = [
     ['mc.scores.v1', 'الدرجات ونتائج الاختبارات'], ['mc.plan.v1', 'خطة المذاكرة'], ['mc.quiz.v1', 'إعدادات اختبار التطبيق'], ['mc.aiq.v1', 'إعدادات اختبار AI'], ['mc.qscope.v1', 'آخر اختيار للدروس في الاختبارات'],
     ['mc.typing.v1', 'إعدادات اختبار الكتابة'], ['mc.settings.v1', 'الإعدادات العامة'], ['mc.print.v1', 'إعدادات الطباعة'], ['mc.nav.v2', 'آخر موضع وتصفية للدروس'],
-    ['mc.hidden.v1', 'الكلمات المخفية'], ['mc.hiddenSrc.v1', 'المصادر المخفية'], ['mc.cmcollapsed.v1', 'المجموعات المطويّة'], ['mc.bulk.prefs', 'اختيارات الإدخال الدفعي'],
+    ['mc.hidden.v1', 'الكلمات المخفية'], ['mc.hiddenSrc.v1', 'المصادر المخفية'], ['mc.cmcollapsed.v1', 'المجموعات المطويّة'], ['mc.bulk.prefs', 'اختيارات الإدخال الدفعي'], ['mc.qkind.v1', 'آخر نوع عنصر في الاختبارات'],
   ];
   const LABEL = {}; T.KEYS.forEach((k) => { LABEL[k[0]] = k[1]; });
   const OK = (k) => Object.prototype.hasOwnProperty.call(LABEL, k);
@@ -3316,15 +3316,19 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   // The last choice is remembered (shared by both quiz windows). It is used again only while the main screen's own selection is unchanged:
   // `sig` = the main screen's selection when it was saved; a different selection outside means «start again from the outside».
   const KEY = 'mc.qscope.v1'; const FIELDS = ['group', 'level', 'c1', 'c2', 'from', 'to', 'kind'];
-  const sigOf = (st) => JSON.stringify([st.group, st.level, st.c1, st.c2, st.kind, st.hidden]);
+  const sigOf = (st) => JSON.stringify([st.group, st.level, st.c1, st.c2, st.hidden]);   // the item type is NOT part of it: the quiz screens keep their own last choice
+  // the item type (all / words / sentences) of the quiz screens: always the last choice made there, whatever the main screen shows
+  const KKEY = 'mc.qkind.v1';
+  SP.lastKind = () => { try { const k = MC.store.get(KKEY, ''); return k === 'word' || k === 'sentence' ? k : ''; } catch (e) { return ''; } };
+  SP.saveKind = (k) => { try { MC.store.set(KKEY, k === 'word' || k === 'sentence' ? k : ''); } catch (e) { /* storage unavailable */ } };
   SP.sigOf = sigOf;
   SP.start = (outside, sig) => {
-    outside.sig = sig || sigOf(outside);
+    outside.sig = sig || sigOf(outside); outside.kind = SP.lastKind();
     let sv = null; try { sv = MC.store.get(KEY, null); } catch (e) { sv = null; }
-    if (sv && sv.sig === outside.sig && sv.st) { const st = Object.assign({}, outside, sv.st); st.sig = outside.sig; return st; }
+    if (sv && sv.sig === outside.sig && sv.st) { const st = Object.assign({}, outside, sv.st); st.sig = outside.sig; st.kind = SP.lastKind(); return st; }
     return outside;
   };
-  SP.save = (st) => { try { const o = {}; FIELDS.forEach((k) => { o[k] = st[k]; }); MC.store.set(KEY, { sig: st.sig, st: o }); } catch (e) { /* storage unavailable */ } };
+  SP.save = (st) => { SP.saveKind(st.kind); try { const o = {}; FIELDS.forEach((k) => { o[k] = st[k]; }); MC.store.set(KEY, { sig: st.sig, st: o }); } catch (e) { /* storage unavailable */ } };
   SP.rows = (st) => {
     let c2 = st.c2 || [];
     if (st.c1 !== '' && !c2.length && (num(st.from) !== '' || num(st.to) !== '')) { c2 = MC.c2Range(st.c1, st.from, st.to); if (!c2.length) return []; }
@@ -3355,7 +3359,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   SP.kindField = (holder, onChange) => {
     const h = MC.h;
     return h('label', { class: 'sp-f' }, h('span', { class: 'qz-dim', text: 'نوع العنصر' }),
-      h('select', { class: 'inp', onchange: (e) => { holder.kind = e.target.value; onChange(); } }, ...KINDS.map((o) => h('option', { value: o[0], selected: o[0] === (holder.kind || '') ? true : null }, o[1]))));
+      h('select', { class: 'inp', onchange: (e) => { holder.kind = e.target.value; SP.saveKind(holder.kind); onChange(); } }, ...KINDS.map((o) => h('option', { value: o[0], selected: o[0] === (holder.kind || '') ? true : null }, o[1]))));
   };
 
   SP.widget = (st, onChange) => {
@@ -3983,6 +3987,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     opts = opts || {};
     rows = (rows || []).filter(Boolean); const baseRows = rows; const kindSel = { kind: '' };   // baseRows / kindSel: the item-type choice when there is no source picker (ticked selection)
     if (!rows.length && !opts.scope) { MC.toast('لا توجد عناصر للاختبار', 'err'); return null; }
+    if (!opts.scope && MC.ScopePick && MC.ScopePick.lastKind) { kindSel.kind = MC.ScopePick.lastKind(); if (kindSel.kind) rows = baseRows.filter((r) => r.kind === kindSel.kind); }   // the last item-type choice
     const ui = { rows, cfg: defaultCfg(rows), phase: 'setup', session: null, scoreOpen: false, reviewing: false };
     const m = MC.modal.open({
       title: opts.title || 'اختبار', body: h('div', { class: 'qz-root' }), footer: [], className: 'qz-modal', width: '720px', persistent: true,
@@ -5372,6 +5377,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     const h = MC.h;
     if ((!rows || !rows.length) && !(ui && ui.scope)) return MC.toast('لا توجد عناصر لإعداد الاختبار', 'err');
     rows = rows || []; let touched = false; const baseRows = rows; const kindSel = { kind: '' };   // baseRows / kindSel: the item-type choice when there is no source picker (ticked selection)
+    if (!(ui && ui.scope) && MC.ScopePick && MC.ScopePick.lastKind) { kindSel.kind = MC.ScopePick.lastKind(); if (kindSel.kind) rows = baseRows.filter((r) => r.kind === kindSel.kind); }   // the last item-type choice
     let o = AIQ.loadOpts(); const title = (ui && ui.title) || '';
     const ta = h('textarea', { class: 'inp', rows: 12, readonly: 'readonly', dir: 'auto', style: { width: '100%', fontSize: '12.5px', fontFamily: 'inherit' } });
     const note = h('div', { class: 'hint' });

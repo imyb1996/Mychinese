@@ -7623,7 +7623,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   }
 
   // the chosen main / sub groups are remembered in this browser (the data group chip is kept in the settings)
-  const saveNav = () => { MC.store.set('mc.nav.v2', { c1: S.c1 || '', c2: S.c2.slice(), cur: { c1: NV.cur.c1, c2: NV.cur.c2 } }); };
+  const saveNav = () => { MC.store.set('mc.nav.v2', { c1: S.c1 || '', c2: S.c2.slice(), kind: S.kind || '', cur: { c1: NV.cur.c1, c2: NV.cur.c2 } }); };
   function render() {
     TP.mode = 'up'; topShown = ''; compute(); renderChips(); renderFilters(); saveNav(); renderInfo(); renderList(); renderSelbar(); updTop();
     // first time the list has rows: go back to the lesson that was on screen last time
@@ -7648,6 +7648,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     MC.load(); MC.applyFontVars();
     S.group = MC.settings.group || 'all'; if (S.group !== 'all' && (!MC.getGroup(S.group) || MC.isSourceHidden(S.group))) S.group = 'all';
     const nav = MC.store.get('mc.nav.v2', {}) || {};
+    S.kind = nav.kind === 'word' || nav.kind === 'sentence' ? nav.kind : '';   // the words / sentences / all choice is remembered (and moves with the browser data)
     S.level = ''; S.c2 = Array.isArray(nav.c2) ? nav.c2.map(Number).filter(Number.isFinite) : []; S.c1 = S.c2.length && nav.c1 ? String(nav.c1) : '';   // only the multi-select filter is restored as a filter
     const cu = nav.cur || {}; NV.cur = { c1: cu.c1 != null && Number.isFinite(+cu.c1) ? +cu.c1 : null, c2: cu.c2 != null && Number.isFinite(+cu.c2) ? +cu.c2 : null };   // the lesson that was on screen
     g.addEventListener('scroll', onScroll, { passive: true });

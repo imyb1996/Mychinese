@@ -7602,13 +7602,36 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       if (!grpIds.c1.has(v.c1)) grpIds.c1.set(v.c1, []); grpIds.c1.get(v.c1).push(v.id);
       if (!grpIds.c2.has(v.c2)) grpIds.c2.set(v.c2, []); grpIds.c2.get(v.c2).push(v.id);
     });
+    const h1 = (v) => '<div class="ui-h1" data-c1="' + v.c1 + '" style="' + groupColors(v.group) + '">' + hsel('c1', v.c1, 'تحديد كل ما هو معروض في هذه المجموعة الرئيسية') + ord(MC.getClass1(v.c1), 'ترتيب المجموعة الرئيسية') + '<span>' + esc(v.groupLabel) + '</span><span class="sep">›</span><b>' + esc(v.c1name) + '</b>' + (v.level ? '<span class="tag">مستوى ' + v.level + '</span>' : '') + pl('c1:' + v.c1) + (v.link ? '<a href="' + esc(v.link) + '" target="_blank" rel="noopener">' + MC.icon('link') + ' فتح الرابط</a>' : '') + '<span class="n">' + (n1.get(v.c1) || 0) + '</span></div>';
+    const h2 = (v) => '<div class="ui-h2" data-c1="' + v.c1 + '" data-c2="' + v.c2 + '" style="' + groupColors(v.group) + '">' + hsel('c2', v.c2, 'تحديد كل ما هو معروض في هذه المجموعة الفرعية') + ord(MC.getClass2(v.c2), 'ترتيب المجموعة الفرعية') + esc(v.c2name) + pl('c2:' + v.c2) + ' <span class="n">' + (n2.get(v.c2) || 0) + '</span><button class="btn sm" data-act="addc2" data-c2="' + v.c2 + '" title="إضافة عنصر في هذه المجموعة الفرعية">' + MC.icon('add') + ' إضافة هنا</button></div>';
     const reorder = grouped && !S.q && !S.dupOnly;
-    S.views.forEach((v) => {
+    // classified view without a search: every main group / sub-group heading is shown, also when no word is under it (so it can be filled with «إضافة كلمة»)
+    const full = grouped && !S.q && !S.dupOnly && S.hiddenMode !== 'only' && !(T && T.ids);
+    let seq = S.views;
+    if (full) {
+      const byC2 = new Map(); S.views.forEach((v) => { if (!byC2.has(v.c2)) byC2.set(v.c2, []); byC2.get(v.c2).push(v); });
+      const seen = new Set(); seq = [];
+      (S.group === 'all' ? MC.groupsVisible() : MC.groupsSorted().filter((gr) => gr.group === S.group)).forEach((gr) => {
+        MC.class1Of(gr.group).forEach((k1) => {
+          if (S.level && String(k1.level) !== String(S.level)) return;
+          if (!S.c2.length && S.c1 && String(S.c1) !== String(k1.c1)) return;
+          if (!MC.class2Of(k1.c1).length && !S.c2.length) seq.push({ empty: true, id: null, c1: k1.c1, c2: null, group: gr.group, groupLabel: gr.label_ar || gr.group, c1name: k1.name || '', c2name: '', level: k1.level == null ? null : k1.level, link: k1.link || '' });   // a main group with no sub-group yet
+          MC.class2Of(k1.c1).forEach((k2) => {
+            if (S.c2.length && !S.c2.includes(k2.c2)) return;
+            const its = byC2.get(k2.c2) || []; seen.add(k2.c2);
+            if (its.length) its.forEach((v) => seq.push(v));
+            else seq.push({ empty: true, id: null, c1: k1.c1, c2: k2.c2, group: gr.group, groupLabel: gr.label_ar || gr.group, c1name: k1.name || '', c2name: k2.name || '', level: k1.level == null ? null : k1.level, link: k1.link || '' });
+          });
+        });
+      });
+      S.views.forEach((v) => { if (!seen.has(v.c2)) seq.push(v); });   // anything outside the structure: kept at the end
+    }
+    seq.forEach((v) => {
       if (grouped) {
-        if (v.c1 !== c1) { c1 = v.c1; c2 = null; out.push({ c1: v.c1, c2: v.c2, h: '<div class="ui-h1" data-c1="' + v.c1 + '" style="' + groupColors(v.group) + '">' + hsel('c1', v.c1, 'تحديد كل ما هو معروض في هذه المجموعة الرئيسية') + ord(MC.getClass1(v.c1), 'ترتيب المجموعة الرئيسية') + '<span>' + esc(v.groupLabel) + '</span><span class="sep">›</span><b>' + esc(v.c1name) + '</b>' + (v.level ? '<span class="tag">مستوى ' + v.level + '</span>' : '') + pl('c1:' + v.c1) + (v.link ? '<a href="' + esc(v.link) + '" target="_blank" rel="noopener">' + MC.icon('link') + ' فتح الرابط</a>' : '') + '<span class="n">' + n1.get(v.c1) + '</span></div>' }); }
-        if (v.c2 !== c2) { c2 = v.c2; out.push({ c1: v.c1, c2: v.c2, h: '<div class="ui-h2" data-c1="' + v.c1 + '" data-c2="' + v.c2 + '" style="' + groupColors(v.group) + '">' + hsel('c2', v.c2, 'تحديد كل ما هو معروض في هذه المجموعة الفرعية') + ord(MC.getClass2(v.c2), 'ترتيب المجموعة الفرعية') + esc(v.c2name) + pl('c2:' + v.c2) + ' <span class="n">' + n2.get(v.c2) + '</span><button class="btn sm" data-act="addc2" data-c2="' + v.c2 + '" title="إضافة عنصر في هذه المجموعة الفرعية">' + MC.icon('add') + ' إضافة هنا</button></div>' }); }
+        if (v.c1 !== c1) { c1 = v.c1; c2 = null; out.push({ c1: v.c1, c2: v.c2, h: h1(v) }); }
+        if (v.c2 !== c2) { c2 = v.c2; out.push({ c1: v.c1, c2: v.c2, h: h2(v) }); }
       }
-      out.push({ c1: v.c1, c2: v.c2, h: itemHTML(v, reorder, MC.settings.view === 'cards') });
+      if (!v.empty) out.push({ c1: v.c1, c2: v.c2, h: itemHTML(v, reorder, MC.settings.view === 'cards') });
     });
     return out;
   }

@@ -6840,6 +6840,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     const delBtn = btn('del', 'حذف', () => UI.deleteChosen(), 'dng', 'حذف الكلمة المميّزة أو الكلمات المحدّدة بالمربع (مع تأكيد)');
     // «تعديل»: opens the edit window of the ONE ticked word (or the word that was last clicked). Double-click on a word does the same.
     const editBtn = btn('edit', 'تعديل', () => UI.editSelected(), '', 'تعديل الكلمة المحددة (أو انقر على الكلمة نقرًا مزدوجًا)');
+    const dupBtn = btn('dup', 'تكرار', () => UI.duplicateSelected(), '', 'تكرار (نسخ) الكلمة المحددة إلى إضافة جديدة');
     const refreshBtn = btn('refresh', 'تحديث', () => UI.refreshData(), '', 'تحديث البيانات من الشيت (تعديلات الأجهزة الأخرى) دون إعادة تحميل الصفحة'); refreshBtn.dataset.refresh = '1';
     el.tbar = h('div', { class: 'ui-row ui-rtype', hidden: true });   // direct typing test bar
     el.nav = h('div', { class: 'ui-nav' });   // lesson navigator: level / main group / sub-group buttons (see renderNav)
@@ -6875,7 +6876,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     const top = h('header', { class: 'ui-top' },
       h('div', { class: 'ui-row ui-r1' }, cluster('ui-c-brand', h('div', { class: 'ui-brand' }, h('div', { class: 'logo', text: '字' }), h('span', { class: 't', text: 'قاموس الصينية' })))),
       (el.pin = h('div', { class: 'ui-pin' }, (el.srcRow = h('div', { class: 'ui-row ui-rsrc', hidden: true })), h('div', { class: 'ui-row ui-rnav' }, el.nav), (el.kindRow = h('div', { class: 'ui-row ui-rkind' }, el.kindSeg)), h('div', { class: 'ui-row ui-rsearch' }, cluster('ui-c-search', h('div', { class: 'ui-search' }, el.search, el.clear), el.scope, el.fprev, el.fnext)), el.plan)),
-      h('div', { class: 'ui-row ui-r2' }, cluster('', addBtn, bulkBtn, editBtn, delBtn), sepEl(), cluster('', printBtn, testsBtn, planBtn, mgrBtn), sepEl(), cluster('', xferBtn, setBtn, refreshBtn)),
+      h('div', { class: 'ui-row ui-r2' }, cluster('', addBtn, bulkBtn, editBtn, dupBtn, delBtn), sepEl(), cluster('', printBtn, testsBtn, planBtn, mgrBtn), sepEl(), cluster('', xferBtn, setBtn, refreshBtn)),
       h('div', { class: 'ui-row ui-r3' }, cluster('ui-c-bump', h('span', { class: 'ui-dim', text: 'درجات المعروض:' }), h('button', { class: 'btn sc-up', type: 'button', title: 'إضافة درجة (+1) لكل المعروض — بعد تحديد الدروس من «اختيار متعدد» أو بمربعات التحديد', onclick: () => bumpShown(1) }, '+1'), h('button', { class: 'btn sc-dn', type: 'button', title: 'إنقاص درجة (−1) من كل المعروض — بعد تحديد الدروس من «اختيار متعدد» أو بمربعات التحديد', onclick: () => bumpShown(-1) }, '−1')), sepEl(), cluster('ui-c-view', el.dup, el.hid, el.langs, el.fnt, el.view, el.grp), sepEl(), cluster('ui-c-info', el.info)));
     el.top = top;
     el.list = h('main', { class: 'ui-list', id: 'list' });
@@ -7026,6 +7027,13 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     const id = S.sel.size === 1 ? Array.from(S.sel)[0] : S.focusId;
     if (id == null || !MC.getItem(id)) return MC.toast('انقر على الكلمة لتمييزها (أو حدّدها بالمربع) ثم اضغط «تعديل»، أو انقر عليها نقرًا مزدوجًا', 'err');
     UI.openItemDialog({ mode: 'edit', id });
+  };
+  // «تكرار»: copies the ONE ticked word (or the word that was last clicked) into a new entry
+  UI.duplicateSelected = () => {
+    if (S.sel.size > 1) return MC.toast('حدّد كلمة واحدة فقط للتكرار (محدّد ' + S.sel.size + ')', 'err');
+    const id = S.sel.size === 1 ? Array.from(S.sel)[0] : S.focusId;
+    if (id == null || !MC.getItem(id)) return MC.toast('انقر على الكلمة لتمييزها (أو حدّدها بالمربع) ثم اضغط «تكرار»', 'err');
+    UI.openItemDialog({ mode: 'dup', id });
   };
   // «حذف»: the ticked words (asks first) or, when none is ticked, the highlighted word
   UI.deleteChosen = () => {

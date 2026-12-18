@@ -6949,11 +6949,11 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   const isPhone = () => !!(g.matchMedia && g.matchMedia('(max-width: 720px)').matches);
   const rowsOf = (cls) => MC.$$('.ui-it.' + cls + ', .ui-cd.' + cls, el.list);
   function focusRow(row) {
-    const id = +row.dataset.id; if (S.focusId === id) return; S.focusId = id;
-    rowsOf('focus').forEach((r) => r.classList.remove('focus')); row.classList.add('focus');
+    const id = +row.dataset.id; if (S.focusId === id) return; S.focusId = id; NV.hereId = id;
+    rowsOf('focus').forEach((r) => r.classList.remove('focus')); row.classList.add('focus'); refreshHere();
   }
   function closeActs() { if (S.openId == null) return; S.openId = null; rowsOf('open').forEach((r) => r.classList.remove('open')); }
-  function clearTapState() { closeActs(); if (S.focusId != null) { S.focusId = null; rowsOf('focus').forEach((r) => r.classList.remove('focus')); } }
+  function clearTapState() { closeActs(); if (S.focusId != null) { S.focusId = null; NV.hereId = null; rowsOf('focus').forEach((r) => r.classList.remove('focus')); refreshHere(); } }
   function toggleActs(row) {
     const id = +row.dataset.id; focusRow(row);
     if (S.openId === id) { closeActs(); return; }
@@ -7099,27 +7099,41 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     const st = { total: 0, byGroup: {} }; MC.query({ hidden: S.hiddenMode }).forEach((v) => { st.total++; st.byGroup[v.group] = (st.byGroup[v.group] || 0) + 1; });
     NV.src = st;
   }
-  const pickSrc = (code) => { S.group = code; S.c1 = ''; S.c2 = []; NV.chosen1 = false; NV.cur = { c1: null, c2: null }; NV.pop = false; NV.tab = code === 'all' ? '' : 'c1'; S.limit = STEP; MC.setSetting('group', code); render(); g.scrollTo(0, 0); };
+  const pickSrc = (code) => { NV.hereId = null; S.group = code; S.c1 = ''; S.c2 = []; NV.chosen1 = false; NV.cur = { c1: null, c2: null }; NV.pop = false; NV.tab = code === 'all' ? '' : 'c1'; S.limit = STEP; MC.setSetting('group', code); render(); g.scrollTo(0, 0); };
   /* ---------- lesson navigator ----------
      Three buttons (level / main group / sub-group) always visible. They show WHERE YOU ARE in the list (they follow the scroll) and clicking one
      opens its choices; choosing jumps to that lesson (no filtering) and folds the choices. Filtering happens only through «multi-select»
      (a check-box list of the sub-groups with a «from … to …» range), which sets S.c2. */
   const clsLevel = (c1) => { const k = MC.getClass1(c1); return k && k.level != null && k.level !== '' ? +k.level : null; };
+  // «classified» view: the source / main group / sub-group buttons show where the user stands: the word clicked (highlighted), else the lesson on screen.
+  // The lists they open belong to that place (the main groups of its source, the sub-groups of its main group). The «newest first» view keeps its plain filters.
+  function navHere() {
+    if (MC.settings.order) return null;
+    const it = NV.hereId != null ? MC.getItem(NV.hereId) : null;
+    if (it) { const v = MC.view(it); if (v.c1 != null) return { group: v.group, c1: v.c1, c2: v.c2 }; }
+    if (NV.cur.c1 != null) { const k = MC.getClass1(NV.cur.c1); if (k) return { group: k.group, c1: k.c1, c2: NV.cur.c2 }; }
+    return null;
+  }
+  function refreshHere() {
+    const hr = navHere(); const key = hr ? hr.group + '|' + hr.c1 + '|' + hr.c2 : '';
+    if (key === NV.hereKey) return; NV.hereKey = key;
+    updateNavLabels(); if (NV.tab && !NV.pop) renderNav();
+  }
   function calcOpts() {
-    const lv = new Set(); const c1s = [];
-    (S.group === 'all' ? MC.groupsVisible() : MC.groupsSorted()).forEach((gr) => {
-      if (S.group !== 'all' && gr.group !== S.group) return;
-      if (S.group === 'all' && MC.isSourceHidden(gr.group)) return;   // sources hidden on this device
+    const lv = new Set(); const c1s = []; const here = navHere(); const gsel = here ? here.group : S.group;
+    (gsel === 'all' ? MC.groupsVisible() : MC.groupsSorted()).forEach((gr) => {
+      if (gsel !== 'all' && gr.group !== gsel) return;
+      if (gsel === 'all' && MC.isSourceHidden(gr.group)) return;   // sources hidden on this device
       MC.class1Of(gr.group).forEach((c) => {
         if (c.level != null && c.level !== '' && Number.isFinite(+c.level)) lv.add(+c.level);
-        c1s.push({ v: c.c1, n: pad2(c.sort), g: gr.label_ar, s: pad2(c.sort) + '_' + c.name, t: (S.group === 'all' ? gr.label_ar + ' › ' : '') + pad2(c.sort) + '_' + c.name, color: MC.groupStyle(gr.group).color, level: clsLevel(c.c1) });
+        c1s.push({ v: c.c1, n: pad2(c.sort), g: gr.label_ar, s: pad2(c.sort) + '_' + c.name, t: (gsel === 'all' ? gr.label_ar + ' › ' : '') + pad2(c.sort) + '_' + c.name, color: MC.groupStyle(gr.group).color, level: clsLevel(c.c1) });
       });
     });
     const lvls = Array.from(lv).sort((a, b) => a - b).map((n) => ({ v: n, t: 'مستوى ' + n }));
     // the sub-groups offered belong to the main group on screen (or the filtered one while a filter is on)
     // the main group the sub-group choices belong to: «newest first» view = the chosen filter; classified view = the one chosen / jumped to (needs a choice first)
-    // always the main group the user is standing on: the filtered one, else the one on screen (also in the «newest first» view and before any main group was chosen)
-    let ctx = S.c2.length || S.c1 ? String(S.c1) : (NV.cur.c1 != null ? String(NV.cur.c1) : '');
+    // classified view: the main group the user stands on; «newest first» view: the chosen filter
+    let ctx = here ? String(here.c1) : (MC.settings.order && (S.c2.length || S.c1) ? String(S.c1) : '');
     if (NV.pop) { if (NV.popCtx == null) NV.popCtx = ctx; ctx = NV.popCtx; } else NV.popCtx = null;   // the open list keeps its main group while you scroll
     const ok = ctx !== '' && c1s.some((x) => String(x.v) === String(ctx));
     const mc = ctx; const mok = ok;   // the «multi-select» list needs the chosen main group
@@ -7136,7 +7150,9 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       const k1 = S.c1 ? MC.getClass1(S.c1) : null;
       return { src, c1: k1 ? nm(MC.getClass1, k1.c1) : 'الكل', c2: S.c2.length === 1 ? nm(MC.getClass2, S.c2[0]) : S.c2.length > 1 ? S.c2.length + ' دروس' : 'الكل' };
     }
-    // classified view: the buttons only move; they show the lesson on screen once a source / main group was chosen
+    // classified view: the buttons show where the user stands (the clicked word, else the lesson on screen)
+    const hr = navHere();
+    if (hr) { const gg = MC.getGroup(hr.group); return { src: gg ? (gg.label_ar || gg.group) : src, c1: nm(MC.getClass1, hr.c1) || '—', c2: hr.c2 != null ? nm(MC.getClass2, hr.c2) || '—' : '—' }; }
     const chosen = NV.chosen1 || S.c2.length > 0;
     const k1 = gr && NV.cur.c1 != null ? MC.getClass1(NV.cur.c1) : null; const k2 = gr && chosen && NV.cur.c2 != null ? MC.getClass2(NV.cur.c2) : null;
     return { src, c1: k1 ? nm(MC.getClass1, k1.c1) : '—', c2: k2 ? nm(MC.getClass2, k2.c2) : '—' };
@@ -7200,7 +7216,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   }
   function setCur(c1, c2) {
     if (NV.cur.c1 === c1 && NV.cur.c2 === c2) return;
-    const c1Changed = NV.cur.c1 !== c1; NV.cur = { c1, c2 };
+    const c1Changed = NV.cur.c1 !== c1; NV.cur = { c1, c2 }; NV.hereId = null; NV.hereKey = undefined;   // scrolling to another lesson: the buttons follow the screen again
     updateNavLabels(); saveNav();
     if ((c1Changed || NV.tab) && !NV.pop) renderNav();   // the sub-group choices (and its button) belong to the main group on screen
   }
@@ -7252,7 +7268,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     g.scrollTo(0, 0);
   }
   const pick = (kind, id) => {
-    NV.pop = false;
+    NV.pop = false; NV.hereId = null;
     if (kind === 'c1') NV.tab = 'c2';   // choosing a main group opens its sub-groups at once
     // a source and a main group are always FILTERS (classified and «newest first» views); a sub-group is a filter only in «newest first», in the classified view it only moves
     if (MC.settings.order || kind === 'c1') {
@@ -7320,7 +7336,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   function renderNav() { renderNavInner(); syncNavBack(); }
   function renderNavInner() {
     const o = calcOpts(); NV.v = {}; el.nav.innerHTML = '';
-    const noSrc = S.group === 'all';   // cascade: the main group needs a chosen source, the sub-group needs a chosen main group
+    const noSrc = S.group === 'all' && !navHere();   // «newest first»: the main group needs a chosen source, the sub-group needs a chosen main group
     if (!o.ctx && NV.tab === 'c2') NV.tab = ''; if (noSrc && NV.tab === 'c1') NV.tab = ''; if (NV.tab === 'lvl') NV.tab = '';
     const tab = (key, label, disabled) => {
       const v = h('span', { class: 'v' }); NV.v[key] = v;
@@ -7350,13 +7366,13 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     const cL = clsLevel(NV.cur.c1);
     if (NV.tab === 'src') {
       const st = NV.src || { total: 0, byGroup: {} };
-      const mk = (code, label, n, color) => { const b = h('button', { class: 'ui-gchip' + (S.group === code ? ' on' : ''), type: 'button', 'aria-pressed': S.group === code ? 'true' : 'false', title: label, onclick: () => pickSrc(code) }, h('i'), label, ' ', h('span', { class: 'n', text: n })); b.style.setProperty('--gc', color); return b; };
+      const mk = (code, label, n, color) => { const hs = navHere(); const cg = hs ? hs.group : S.group; const b = h('button', { class: 'ui-gchip' + (cg === code ? ' on' : ''), type: 'button', 'aria-pressed': cg === code ? 'true' : 'false', title: label, onclick: () => pickSrc(code) }, h('i'), label, ' ', h('span', { class: 'n', text: n })); b.style.setProperty('--gc', color); return b; };
       opts.appendChild(mk('all', 'الكل', st.total, 'var(--tx)'));
       MC.groupsSorted().forEach((gr) => { if (!MC.isSourceHidden(gr.group)) opts.appendChild(mk(gr.group, gr.label_ar || gr.group, st.byGroup[gr.group] || 0, MC.groupStyle(gr.group).color)); });
-    } else if (NV.tab === 'c1') o.c1s.filter((x) => !S.level || x.level === +S.level).forEach((x) => opts.appendChild(navOpt(x.t, String(MC.settings.order ? S.c1 : NV.cur.c1) === String(x.v), x.color, () => pick('c1', x.v), x.t)));
+    } else if (NV.tab === 'c1') o.c1s.filter((x) => !S.level || x.level === +S.level).forEach((x) => opts.appendChild(navOpt(x.t, String(MC.settings.order ? S.c1 : (navHere() || NV.cur).c1) === String(x.v), x.color, () => pick('c1', x.v), x.t)));
     else {
       const color = (o.c1s.find((q) => String(q.v) === String(o.ctx)) || {}).color;
-      o.c2s.forEach((x) => opts.appendChild(navOpt(x.n, MC.settings.order ? (S.c2.length === 1 && String(S.c2[0]) === String(x.v)) : String(NV.cur.c2) === String(x.v), x.color || color, () => pick('c2', x.v), x.t)));
+      o.c2s.forEach((x) => opts.appendChild(navOpt(x.n, MC.settings.order ? (S.c2.length === 1 && String(S.c2[0]) === String(x.v)) : String((navHere() || NV.cur).c2) === String(x.v), x.color || color, () => pick('c2', x.v), x.t)));
     }
     el.nav.appendChild(opts);
   }
@@ -7364,7 +7380,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     const o = calcOpts();
     // a filter whose main group no longer exists (e.g. after switching the data source) is dropped
     if (S.c2.length) { const ids = new Set(MC.class2Of(S.c1).map((c) => c.c2)); S.c2 = S.c2.filter((id) => ids.has(id)); if (!S.c2.length) S.c1 = ''; }
-    if (NV.cur.c1 != null && !o.c1s.some((x) => String(x.v) === String(NV.cur.c1))) NV.cur = { c1: null, c2: null };
+    if (NV.cur.c1 != null) { const k = MC.getClass1(NV.cur.c1); if (!k || (S.group !== 'all' && k.group !== S.group)) NV.cur = { c1: null, c2: null }; }
     renderNav();
     el.dup.classList.toggle('on', S.dupOnly);
     MC.$$('button', el.kindSeg).forEach((b) => b.classList.toggle('on', b.dataset.v === S.kind));

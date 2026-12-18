@@ -7118,8 +7118,9 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     const lvls = Array.from(lv).sort((a, b) => a - b).map((n) => ({ v: n, t: 'مستوى ' + n }));
     // the sub-groups offered belong to the main group on screen (or the filtered one while a filter is on)
     // the main group the sub-group choices belong to: «newest first» view = the chosen filter; classified view = the one chosen / jumped to (needs a choice first)
-    const chosen = NV.chosen1 || S.c2.length > 0;
-    const ctx = MC.settings.order ? (S.c2.length || S.c1 ? String(S.c1) : '') : (S.c2.length ? String(S.c1) : (chosen && NV.cur.c1 != null ? String(NV.cur.c1) : ''));
+    // always the main group the user is standing on: the filtered one, else the one on screen (also in the «newest first» view and before any main group was chosen)
+    let ctx = S.c2.length || S.c1 ? String(S.c1) : (NV.cur.c1 != null ? String(NV.cur.c1) : '');
+    if (NV.pop) { if (NV.popCtx == null) NV.popCtx = ctx; ctx = NV.popCtx; } else NV.popCtx = null;   // the open list keeps its main group while you scroll
     const ok = ctx !== '' && c1s.some((x) => String(x.v) === String(ctx));
     const mc = ctx; const mok = ok;   // the «multi-select» list needs the chosen main group
     let c2s = ok ? MC.class2Of(ctx).map((c) => ({ v: c.c2, n: pad2(c.sort), t: pad2(c.sort) + '_' + c.name })) : [];
@@ -7189,10 +7190,12 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   // which lesson is on screen? (the first row below the pinned bar)
   function updateCur() {
     if (!el.list || !blocks.length) return;
-    const y0 = stickyBottom(); const r = el.list.getBoundingClientRect(); const x = r.left + r.width / 2;
+    const y0 = stickyBottom(); const r = el.list.getBoundingClientRect(); const xs = [0.5, 0.3, 0.7, 0.15, 0.85].map((f) => r.left + r.width * f);   // several columns: in the cards view the centre can fall in the gap
     for (let dy = 4; dy <= 76; dy += 12) {
-      const e = document.elementFromPoint(x, y0 + dy); const t = e && e.closest ? e.closest('[data-c2]') : null;
-      if (t) { setCur(+t.dataset.c1, +t.dataset.c2); return; }
+      for (let k = 0; k < xs.length; k++) {
+        const e = document.elementFromPoint(xs[k], y0 + dy); const t = e && e.closest ? e.closest('[data-c2][data-c1]') : null;
+        if (t) { setCur(+t.dataset.c1, +t.dataset.c2); return; }
+      }
     }
   }
   function setCur(c1, c2) {
@@ -7318,13 +7321,13 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   function renderNavInner() {
     const o = calcOpts(); NV.v = {}; el.nav.innerHTML = '';
     const noSrc = S.group === 'all';   // cascade: the main group needs a chosen source, the sub-group needs a chosen main group
-    if ((noSrc || !o.ctx) && NV.tab === 'c2') NV.tab = ''; if (noSrc && NV.tab === 'c1') NV.tab = ''; if (NV.tab === 'lvl') NV.tab = '';
+    if (!o.ctx && NV.tab === 'c2') NV.tab = ''; if (noSrc && NV.tab === 'c1') NV.tab = ''; if (NV.tab === 'lvl') NV.tab = '';
     const tab = (key, label, disabled) => {
       const v = h('span', { class: 'v' }); NV.v[key] = v;
       return h('button', { class: 'ui-navtab has' + (NV.tab === key ? ' on' : ''), type: 'button', disabled: !!disabled, 'aria-expanded': NV.tab === key ? 'true' : 'false', title: disabled ? (key === 'c2' ? 'اختر المجموعة الرئيسية أولًا' : 'اختر المصدر أولًا') : label,
         onclick: () => { NV.tab = NV.tab === key ? '' : key; NV.pop = false; renderNav(); } }, h('span', { class: 'k', text: label }), v);
     };
-    const row = h('div', { class: 'ui-cl ui-navtabs' }, el.ord, tab('src', 'المصدر'), tab('c1', 'المجموعة الرئيسية', noSrc), tab('c2', 'المجموعة الفرعية', noSrc || !o.ctx));
+    const row = h('div', { class: 'ui-cl ui-navtabs' }, el.ord, tab('src', 'المصدر'), tab('c1', 'المجموعة الرئيسية', noSrc), tab('c2', 'المجموعة الفرعية', !o.ctx));
     // on a computer the all / words / sentences switch sits right after the sub-group button; on a phone it keeps its own row
     const wide = !(g.matchMedia && g.matchMedia('(max-width: 720px)').matches);
     // the level is a filter at any time, like the all / words / sentences switch: «المستوى: 1 2 3» right after it

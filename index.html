@@ -543,17 +543,14 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .ui-cells .ui-ki, .bk-c .ui-ki { margin: 0 0 0 6px; vertical-align: middle; }
 [class^="t-"] > .ui-ki { display: inline-flex; align-self: auto; margin-top: 0; }
 
-/* next / previous word buttons: on top on a computer, floating on a phone (also during the typing test) */
-.ui-fp, .ui-fn { white-space: nowrap; padding: 3px 9px; min-height: 30px; font-size: 12px; flex: 0 0 auto; }
-.ui-fnav { display: none; }
-@media (max-width: 720px) {
-  .ui-fp, .ui-fn { display: none; }
-  .ui-fnav { position: fixed; z-index: 45; inset-inline-start: 10px; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 8px; }
-  .ui-fnav button { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid var(--bl); background: var(--card); color: var(--bl); cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.25); padding: 0; }
-  .ui-fnav button:active { background: var(--bl); color: #fff; }
-  .typing-on .ui-fnav { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
-  .has-selbar .ui-fnav { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
-}
+/* next / previous word buttons: floating round buttons on the computer and on the phone (also during the typing test) */
+.ui-fp, .ui-fn { display: none; }
+.ui-fnav { position: fixed; z-index: 45; inset-inline-start: 14px; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 8px; }
+.ui-fnav button { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid var(--bl); background: var(--card); color: var(--bl); cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.25); padding: 0; }
+.ui-fnav button:hover { background: var(--bl); color: #fff; }
+.ui-fnav button:active { background: var(--bl); color: #fff; }
+.typing-on .ui-fnav { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
+.has-selbar .ui-fnav { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
 @media print { .ui-fnav, .ui-fp, .ui-fn { display: none !important; } }
 /* +1 / -1 for everything shown */
 .ui-c-bump { display: inline-flex; gap: 6px; align-items: center; flex: 0 0 auto; }

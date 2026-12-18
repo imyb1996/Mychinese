@@ -558,6 +558,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .sp-bump { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; padding: 8px 10px; border: 1px dashed var(--bd); border-radius: 10px; }
 .sp-bump .btn { min-width: 44px; justify-content: center; font-weight: 800; }
 
+.ui-ms-bump { display: inline-flex; gap: 6px; align-items: center; margin-inline-start: auto; }
+
 /* ===== quiz.css ===== */
 /* ============================================================
    quiz.css — quiz wizard + scores statistics. All classes prefixed qz-.
@@ -6877,7 +6879,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       h('div', { class: 'ui-row ui-r1' }, cluster('ui-c-brand', h('div', { class: 'ui-brand' }, h('div', { class: 'logo', text: '字' }), h('span', { class: 't', text: 'قاموس الصينية' })))),
       (el.pin = h('div', { class: 'ui-pin' }, (el.srcRow = h('div', { class: 'ui-row ui-rsrc', hidden: true })), h('div', { class: 'ui-row ui-rnav' }, el.nav), (el.kindRow = h('div', { class: 'ui-row ui-rkind' }, el.kindSeg)), h('div', { class: 'ui-row ui-rsearch' }, cluster('ui-c-search', h('div', { class: 'ui-search' }, el.search, el.clear), el.scope, el.fprev, el.fnext)), el.plan)),
       h('div', { class: 'ui-row ui-r2' }, cluster('', addBtn, bulkBtn, editBtn, dupBtn, delBtn), sepEl(), cluster('', printBtn, testsBtn, planBtn, mgrBtn), sepEl(), cluster('', xferBtn, setBtn, refreshBtn)),
-      h('div', { class: 'ui-row ui-r3' }, cluster('ui-c-bump', h('span', { class: 'ui-dim', text: 'درجات المعروض:' }), h('button', { class: 'btn sc-up', type: 'button', title: 'إضافة درجة (+1) لكل المعروض — بعد تحديد الدروس من «اختيار متعدد» أو بمربعات التحديد', onclick: () => bumpShown(1) }, '+1'), h('button', { class: 'btn sc-dn', type: 'button', title: 'إنقاص درجة (−1) من كل المعروض — بعد تحديد الدروس من «اختيار متعدد» أو بمربعات التحديد', onclick: () => bumpShown(-1) }, '−1')), sepEl(), cluster('ui-c-view', el.dup, el.hid, el.langs, el.fnt, el.view, el.grp), sepEl(), cluster('ui-c-info', el.info)));
+      h('div', { class: 'ui-row ui-r3' }, cluster('ui-c-bump', h('span', { class: 'ui-dim', text: 'درجات المحدّد:' }), h('button', { class: 'btn sc-up', type: 'button', title: 'إضافة درجة (+1) للكلمات المحدّدة بالمربع، أو للكلمة المميّزة إن لم يُحدَّد شيء', onclick: () => bumpShown(1) }, '+1'), h('button', { class: 'btn sc-dn', type: 'button', title: 'إنقاص درجة (−1) من الكلمات المحدّدة بالمربع، أو من الكلمة المميّزة إن لم يُحدَّد شيء', onclick: () => bumpShown(-1) }, '−1')), sepEl(), cluster('ui-c-view', el.dup, el.hid, el.langs, el.fnt, el.view, el.grp), sepEl(), cluster('ui-c-info', el.info)));
     el.top = top;
     el.list = h('main', { class: 'ui-list', id: 'list' });
     el.more = h('div', { class: 'ui-more' });
@@ -7003,24 +7005,32 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     else speakItem(MC.canSpeak() ? MC.getItem(id) : null, false);
   }
   // +1 / -1 for everything on screen (or ticked). Allowed only after lessons were chosen from the multi-select list, or items were ticked
+  const bumpToast = (rows, d) => {
+    const w = rows.filter((v) => v.kind === 'word').length; const s = rows.length - w;
+    MC.toast((d > 0 ? 'أُضيفت درجة (+1) إلى ' : 'نُقصت درجة (−1) من ') + rows.length + (rows.length === 1 ? ' عنصر' : rows.length <= 10 ? ' عناصر' : ' عنصرًا') + (rows.length > 1 ? (w && s ? ' (' + w + ' كلمة، ' + s + ' جملة)' : w ? ' (كلمات)' : ' (جمل)') : ''), 'ok');
+  };
+  // header +1 / -1: the words ticked by the checkbox, or else the highlighted word
   function bumpShown(d) {
     if (!MC.Scores || !MC.Scores.applyDeltas) return MC.toast('وحدة الدرجات غير متاحة', 'err');
-    const byLessons = S.c2.length > 0 && !(S.searchAll && String(S.q).trim());
-    if (!byLessons && !S.sel.size) {
+    let ids = Array.from(S.sel);
+    if (!ids.length && S.focusId != null) ids = [S.focusId];
+    const rows = ids.length ? MC.query({ ids }) : [];
+    if (!rows.length) return MC.toast('حدّد كلمة بالمربع أو انقر على كلمة لتمييزها ثم اضغط +1 / −1', 'err');
+    MC.Scores.applyDeltas(rows.map((v) => [v.id, d, 0])); bumpToast(rows, d);
+  }
+  // +1 / -1 inside the multi-select lesson list: the chosen lessons only
+  function bumpLessons(d) {
+    if (!MC.Scores || !MC.Scores.applyDeltas) return MC.toast('وحدة الدرجات غير متاحة', 'err');
+    if (!S.c2.length) {
       MC.modal.open({
-        title: 'حدّد الدروس أولًا', width: '480px', className: 'md-sm',
-        body: h('div', { class: 'md-msg' },
-          h('div', null, 'لا يمكن تعديل الدرجات (' + (d > 0 ? '+1' : '−1') + ') لكل المعروض قبل تحديد الدروس.'),
-          h('div', { class: 'bk-ask' }, 'حدّد الدروس من «المجموعة الفرعية ← اختيار متعدد» (تحديد الكل، أو «اختيار من درس … إلى درس …»، أو مربعات الدروس)، أو حدّد عناصر بمربعات التحديد، ثم اضغط +1 أو −1.'),
-          h('div', { class: 'bk-ask' }, 'يُطبَّق التعديل على المعروض بحسب النوع المختار: الكل / كلمات / جمل.')),
+        title: 'لم يُطبَّق التعديل', width: '460px', className: 'md-sm',
+        body: h('div', { class: 'md-msg' }, h('div', null, 'لم تُطبَّق الدرجة (' + (d > 0 ? '+1' : '−1') + ') لأنه لا يوجد أي درس محدّد.'), h('div', { class: 'bk-ask' }, 'حدّد درسًا واحدًا على الأقل من هذه القائمة (مربعات الدروس، أو «تحديد الكل»، أو «اختيار من درس … إلى درس …») ثم اضغط +1 أو −1.')),
         footer: [{ label: 'حسنًا', cls: 'pri', onClick: (close) => close() }],
       });
       return;
     }
-    const rows = UI.scopeRows(); if (!rows.length) return MC.toast('لا توجد عناصر معروضة', 'err');
-    MC.Scores.applyDeltas(rows.map((v) => [v.id, d, 0]));
-    const w = rows.filter((v) => v.kind === 'word').length; const s = rows.length - w;
-    MC.toast((d > 0 ? 'أُضيفت درجة (+1) إلى ' : 'نُقصت درجة (−1) من ') + rows.length + ' عنصرًا' + (w && s ? ' (' + w + ' كلمة، ' + s + ' جملة)' : w ? ' (كلمات)' : ' (جمل)'), 'ok');
+    const rows = MC.query({ c2: S.c2.slice(), kind: S.kind || '' }); if (!rows.length) return MC.toast('لا توجد عناصر في الدروس المحددة', 'err');
+    MC.Scores.applyDeltas(rows.map((v) => [v.id, d, 0])); bumpToast(rows, d);
   }
   UI.editSelected = () => {
     if (S.sel.size > 1) return MC.toast('حدّد كلمة واحدة فقط للتعديل (محدّد ' + S.sel.size + ')', 'err');
@@ -7246,7 +7256,10 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     const setFilter = (ids, live) => { S.c2 = ids; S.c1 = ids.length ? String(o.mctx) : ''; S.limit = STEP; NV.popDirty = true; if (live) { NV.ls = pop.scrollTop; } render(); };
     pop.appendChild(h('div', { class: 'ui-ms-head' },
       h('button', { class: 'btn sm', type: 'button', onclick: () => setFilter(o.c2s.map((x) => x.v), true) }, 'تحديد الكل'),
-      h('button', { class: 'btn sm', type: 'button', onclick: () => setFilter([], true) }, 'مسح التحديد')));
+      h('button', { class: 'btn sm', type: 'button', onclick: () => setFilter([], true) }, 'مسح التحديد'),
+      h('span', { class: 'ui-ms-bump', title: 'تعديل درجات الدروس المحددة فقط' }, h('span', { class: 'ui-dim', text: 'درجات الدروس المحددة:' }),
+        h('button', { class: 'btn sm sc-up', type: 'button', onclick: () => bumpLessons(1) }, '+1'),
+        h('button', { class: 'btn sm sc-dn', type: 'button', onclick: () => bumpLessons(-1) }, '−1'))));
     // automatic selection by order number: «from lesson 3 to 7»
     if (o.c2s.length) {
       const nums = MC.class2Of(o.mctx).map((c) => Math.round(c.sort)); const lo = Math.min(...nums); const hi = Math.max(...nums);

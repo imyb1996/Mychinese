@@ -7706,6 +7706,12 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     });
     if (MC.Source) MC.Source.init();
     MC.on('storage-error', () => MC.toast('تعذّر حفظ التعديلات في المتصفح (المساحة ممتلئة؟). صدّر الملف الآن للاحتفاظ بها.', 'err'));
+    // typing test: Tab = next answer box (like ArrowDown), Shift+Tab = previous (like ArrowUp)
+    g.addEventListener('keydown', (e) => {
+      if (e.key !== 'Tab' || e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) return;
+      if (!(T && T.ids && T.phase === 'answer') || MC.modal.top()) return;
+      e.preventDefault(); stepFocus(e.shiftKey ? -1 : 1);
+    });
     // computer shortcuts: ArrowUp = previous word, ArrowDown = next word (not while typing in a field, a list or a window; the typing test answer boxes use them to move between answers)
     g.addEventListener('keydown', (e) => {
       if ((e.key !== 'ArrowUp' && e.key !== 'ArrowDown') || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented) return;

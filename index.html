@@ -575,7 +575,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* typing test on a phone: while the keyboard is open the three buttons keep their column and order, right above it */
 .ui-vpb { position: fixed; bottom: 0; inset-inline-start: 0; width: 0; height: 0; visibility: hidden; pointer-events: none; }
 .kb-on .ui-fnav { bottom: calc(var(--kb-h, 0px) + 8px); }
-.kb-on .toast.show { bottom: calc(var(--kb-h, 0px) + 18px); }
+.kb-on .ui-rtype { bottom: calc(var(--kb-h, 0px) + 9px); flex-wrap: nowrap; } .kb-on .ui-rtype .tpb-n { display: none; }   /* cancel + finish beside the column; the counter has no room there and is back when the keyboard closes */
+.kb-on .toast.show { bottom: calc(var(--kb-h, 0px) + 64px); }
 @media (max-width: 720px) { .tp-in { font-size: 16px; } }   /* smaller text makes the iPhone zoom the page in, which moves the floating buttons off the screen */
 
 /* ===== quiz.css ===== */
@@ -7045,11 +7046,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     if (n >= rows.length) { if (shown < blocks.length) { appendBlocks(shown + STEP); S.limit = shown; rows = MC.$$(SEL, el.list); } if (n >= rows.length) return MC.toast('هذه آخر كلمة', ''); }
     const row = rows[n]; const id = +row.dataset.id;
     closeActs(); S.focusId = null; focusRow(row);
-    if (inTest) { holdWord(id, null); updateCur(); applyHold(); }   // updateCur may change the height of the pinned bar: the place is corrected at once
-    else {
-      const r = row.getBoundingClientRect(); const top = stickyBottom() + 8; const bottom = g.innerHeight - 96;
-      if (r.top < top || r.bottom > bottom) g.scrollBy(0, r.top - top - 12);
-    }
+    holdWord(id, null); updateCur(); applyHold();   // the current word is always the first one on screen, in the list and in the test; updateCur may change the height of the pinned bar: the place is corrected at once
     if (typing) { const inp = row.querySelector('input.tp-in'); if (inp) inp.focus({ preventScroll: true }); }
     else speakItem(MC.canSpeak() ? MC.getItem(id) : null, false);
   }
@@ -7248,7 +7245,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   }
   /* ---------- the phone keyboard ----------
      While an answer is typed the on-screen keyboard covers the bottom of the page without making the page shorter, so the floating previous / listen / next
-     buttons would stay under it. The covered height is measured (visualViewport) and the buttons are placed right above the keyboard (body.kb-on, --kb-h). */
+     buttons would stay under it. The covered height is measured (visualViewport) and the buttons (with cancel / finish of the test) are placed right above the keyboard (body.kb-on, --kb-h). */
   let kbH = 0; let kbT = 0;
   function syncKeyboard() {
     const vv = g.visualViewport; if (!vv || !el.vpb) return;
@@ -7656,6 +7653,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   function endTyping(sv) { keepPos(() => { T = null; render(); renderTypeBar(); }, sv); }   // back to the full list on the word where the user stood
   async function cancelTyping() {
     const sv = hereAnchor();   // before the question: it may close the phone keyboard and drop the highlight
+    const a = document.activeElement; if (kbH && a && a.blur) a.blur();   // the question must not open behind the phone keyboard
     if (T && T.phase === 'answer' && typedCount() && !(await MC.confirm('إلغاء الاختبار؟ ستضيع الإجابات المكتوبة.', { danger: true, okLabel: 'إلغاء الاختبار' }))) return;
     endTyping(sv);
   }

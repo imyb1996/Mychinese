@@ -6812,11 +6812,12 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   const ICO_MUTE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m16 9 6 6M22 9l-6 6"/></svg>';
   // plays an item unless muted; `explicit` = the user pressed a listen button, so a muted state is announced
   function speakItem(it, explicit) {
-    if (!it) return;
+    if (!it || answering()) return;
     if (MUTE.on) { if (explicit) MC.toast('الصوت مكتوم — اضغط زر الصوت أسفل الشاشة لإلغاء الكتم', 'err'); return; }
     MC.speak(it.zh);
   }
   let T = null;   // direct typing test state (see «direct typing test» below)
+  const answering = () => !!(T && T.ids && T.phase === 'answer');   // no listening while the answers are being typed (it would give them away); it is back after «إتمام»
   const TP = { mode: 'up', y: 0 };   // bottom button: 'up' = scroll to the top (remembers where you were), then 'back' = return to that place
   const NV = { tab: '', pop: false, popDirty: false, ls: 0, cur: { c1: null, c2: null }, v: {}, restored: false };   // lesson navigator state: opened button, multi-select list open?, lesson on screen
 
@@ -6904,7 +6905,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     el.fnext = h('button', { class: 'btn ui-fn', type: 'button', title: 'الانتقال إلى الكلمة التالية (يشغّل صوتها)', 'aria-label': 'الكلمة التالية', onclick: () => stepFocus(1) }, '▼ التالية');
     el.fnav = h('div', { class: 'ui-fnav' },
       h('button', { type: 'button', title: 'الكلمة السابقة', 'aria-label': 'الكلمة السابقة', html: ICO_UP, onclick: () => stepFocus(-1) }),
-      MC.canSpeak() ? h('button', { class: 'ui-fl', type: 'button', title: 'استماع للكلمة المحددة (اضغط مرة أخرى للإعادة)', 'aria-label': 'استماع للكلمة المحددة', html: MC.icon('speak'), onclick: listenFocus }) : null,
+      (el.flisten = MC.canSpeak() ? h('button', { class: 'ui-fl', type: 'button', title: 'استماع للكلمة المحددة (اضغط مرة أخرى للإعادة)', 'aria-label': 'استماع للكلمة المحددة', html: MC.icon('speak'), onclick: listenFocus }) : null),
       h('button', { type: 'button', title: 'الكلمة التالية', 'aria-label': 'الكلمة التالية', html: ICO_BACK, onclick: () => stepFocus(1) }));
     [el.fnav, el.fprev, el.fnext].forEach((x) => x.addEventListener('pointerdown', (e) => e.preventDefault()));   // keep the keyboard / the typing box focus while these are pressed
     // Three rows, each split into clusters separated by a divider:
@@ -7014,8 +7015,8 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       const row = e.target.closest('.ui-it, .ui-cd');
       if (row) { const id = +row.dataset.id; const it = MC.canSpeak() ? MC.getItem(id) : null; speakItem(it, false); if (S.openId != null && S.openId !== id) closeActs(); focusRow(row); return; }
     }
-    if (!isPhone() && !(T && T.ids) && !e.target.closest('[data-act], a, label, input, button, select, textarea')) {   // desktop: one click on a word (anywhere except the tick box / buttons) highlights it, without ticking it
-      const hr = e.target.closest('.ui-it, .ui-cd'); if (hr && !hr.classList.contains('tp-row')) { speakItem(MC.canSpeak() ? MC.getItem(+hr.dataset.id) : null, false); focusRow(hr); return; }   // like the phone: focusing a word plays it
+    if (!isPhone() && !answering() && !e.target.closest('[data-act], a, label, input, button, select, textarea')) {   // desktop: one click on a word (anywhere except the tick box / buttons) highlights it, without ticking it
+      const hr = e.target.closest('.ui-it, .ui-cd'); if (hr) { speakItem(MC.canSpeak() ? MC.getItem(+hr.dataset.id) : null, false); focusRow(hr); return; }   // like the phone: focusing a word plays it
     }
     const b = e.target.closest('[data-act]'); if (!b || b.matches('input')) return;
     const row = b.closest('[data-id]'); const id = row ? +row.dataset.id : null; const act = b.dataset.act;
@@ -7660,6 +7661,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   }
   function syncTypeBarHeight() { g.document.documentElement.style.setProperty('--tbar-h', (T && el.tbar && !el.tbar.hidden ? el.tbar.offsetHeight : 0) + 'px'); }
   function renderTypeBar() {
+    if (el.flisten) el.flisten.hidden = answering();
     g.setTimeout(syncKeyboard, 0);
     const b = el.tbar; if (!b) return; b.innerHTML = ''; b.hidden = !T; document.body.classList.toggle('typing-on', !!T); if (el.tshort) el.tshort.classList.toggle('on', !!T); el.tcount = null; if (!T) { syncTypeBarHeight(); return; }
     const pill = (cls, label, fn, title) => h('button', { class: 'tpb ' + cls, type: 'button', title: title || '', onclick: fn }, label);

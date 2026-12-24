@@ -7033,7 +7033,8 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     else if (act === 'addc2') UI.openItemDialog({ mode: 'add', c2: +b.dataset.c2 });
   }
   // next / previous word: the focus moves to it (it is played unless the sound is muted); in a typing test it moves to the next / previous answer box
-  // and that word always becomes the first one on screen (right under the pinned bar)
+  // in the typing test that word becomes the first one on screen (right under the pinned bar); everywhere else it is the second one, with the word before it above it
+  // (cards side by side: the line of cards above its own line is the first one on screen, so the page does not jump from one card of a line to the next)
   function stepFocus(d) {
     if (!el.list) return;
     const SEL = ROWS; const inTest = !!(T && T.ids); const typing = inTest && T.phase === 'answer';
@@ -7046,7 +7047,9 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     if (n >= rows.length) { if (shown < blocks.length) { appendBlocks(shown + STEP); S.limit = shown; rows = MC.$$(SEL, el.list); } if (n >= rows.length) return MC.toast('هذه آخر كلمة', ''); }
     const row = rows[n]; const id = +row.dataset.id;
     closeActs(); S.focusId = null; focusRow(row);
-    holdWord(id, null); updateCur(); applyHold();   // the current word is always the first one on screen, in the list and in the test; updateCur may change the height of the pinned bar: the place is corrected at once
+    let k = -1; if (!inTest) { const top = row.getBoundingClientRect().top; k = n - 1; while (k >= 0 && rows[k].getBoundingClientRect().top > top - 4) k--; }   // the nearest word on a line above (none for the first line)
+    stepAt = k >= 0 ? { id, prev: +rows[k].dataset.id } : null;
+    holdWord(id, null, stepAt ? stepAt.prev : null); updateCur(); applyHold();   // updateCur may change the height of the pinned bar: the place is corrected at once
     if (typing) { const inp = row.querySelector('input.tp-in'); if (inp) inp.focus({ preventScroll: true }); }
     else speakItem(MC.canSpeak() ? MC.getItem(id) : null, false);
   }
@@ -7207,9 +7210,12 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   };
   /* ---------- keeping a word at its exact place on screen ----------
      hereAnchor() = the word the user stands on (the highlighted / typed one when it is on screen, else the first word fully visible under the pinned bar).
-     holdWord(id, top) puts that word at `top` (null = first on screen, right under the pinned bar) and keeps it there for a moment, because the page still moves
+     holdWord(id, top, prev) puts that word at `top` (null = first on screen, right under the pinned bar; with prev = the word before it is the first one and this one follows it)
+     and keeps it there for a moment, because the page still moves
      after the list was rebuilt: the phone keyboard closes, the pinned bar changes its height, a window closes. Any touch / key / wheel ends it. */
-  const ROWS = '.ui-it[data-id], .ui-cd[data-id]'; const PIN_GAP = 2; let hold = null; let tailH = 0;
+  const ROWS = '.ui-it[data-id], .ui-cd[data-id]'; const PIN_GAP = 2; let hold = null; let tailH = 0; let stepAt = null;
+  const rowById = (id) => el.list.querySelector('.ui-it[data-id="' + id + '"], .ui-cd[data-id="' + id + '"]');
+  const pinLine = () => Math.max(stickyBottom(), g.visualViewport ? g.visualViewport.offsetTop : 0) + PIN_GAP;
   function hereAnchor() {
     if (!el.list) return null;
     const y0 = stickyBottom(); const y1 = g.innerHeight; const at = (row, r) => ({ id: +row.dataset.id, top: r.top });
@@ -7229,17 +7235,19 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   const dropHold = () => { if (hold) { hold.tm.forEach((t) => g.clearTimeout(t)); hold = null; } };
   function applyHold() {
     if (!hold) return;
-    const node = el.list.querySelector('.ui-it[data-id="' + hold.id + '"], .ui-cd[data-id="' + hold.id + '"]'); if (!node) return;
+    const node = rowById(hold.id); if (!node) return; const before = hold.prev != null ? rowById(hold.prev) : null;
     for (let i = 0; i < 5; i++) {   // the bar itself may move while scrolling (it sticks later on phones), so it is measured again every time
-      const want = hold.top == null ? Math.max(stickyBottom(), g.visualViewport ? g.visualViewport.offsetTop : 0) + PIN_GAP : hold.top; const d = node.getBoundingClientRect().top - want;
+      const r = node.getBoundingClientRect(); let want = hold.top == null ? pinLine() : hold.top;
+      if (before) want += Math.max(0, Math.min(r.top - before.getBoundingClientRect().top, g.innerHeight - want - r.height - 8));   // the room of the word before it, but the word itself stays whole on screen
+      const d = r.top - want;
       if (Math.abs(d) < 0.6) return;
       const y = g.scrollY; if (y + d <= 0 && y <= 0) return;   // already at the very top of the page
       g.scrollTo(0, Math.max(0, y + d));
       if (d > 0) { const left = d - (g.scrollY - y); if (left > 1) setTail(tailH + left); }   // the page is too short to go that far
     }
   }
-  function holdWord(id, top) {
-    dropHold(); hold = { id, top, tm: [] }; applyHold();
+  function holdWord(id, top, prev) {
+    dropHold(); hold = { id, top, prev, tm: [] }; applyHold();
     hold.tm = [30, 90, 180, 320, 500, 750, 1000].map((ms) => g.setTimeout(applyHold, ms));
     hold.tm.push(g.setTimeout(() => { dropHold(); trimTail(); }, 1050));
   }
@@ -7306,9 +7314,16 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     const order = i < 0 ? [] : sibs.slice(i + 1).concat(sibs.slice(0, i).reverse());
     for (const c of order) { if (navTo('c2', c.c2, true)) return; }
   }
-  // which lesson is on screen? (the first row below the pinned bar)
+  // the word reached with previous / next, as long as the page still stands where the button put it (the word above it may belong to the lesson before)
+  function steppedRow() {
+    if (!stepAt || S.focusId !== stepAt.id) return null;
+    const row = rowById(stepAt.id); const before = rowById(stepAt.prev); if (!row || !before) return null;
+    return before.getBoundingClientRect().top <= pinLine() + 3 && before.getBoundingClientRect().bottom > pinLine() && row.getBoundingClientRect().top < g.innerHeight ? row : null;
+  }
+  // which lesson is on screen? (the lesson of the word just reached with previous / next, else the first row below the pinned bar)
   function updateCur() {
     if (!el.list || !blocks.length) return;
+    const st = steppedRow(); if (st) { setCur(+st.dataset.c1, +st.dataset.c2); return; }
     const y0 = stickyBottom(); const r = el.list.getBoundingClientRect(); const xs = [0.5, 0.3, 0.7, 0.15, 0.85].map((f) => r.left + r.width * f);   // several columns: in the cards view the centre can fall in the gap
     for (let dy = 4; dy <= 76; dy += 12) {
       for (let k = 0; k < xs.length; k++) {

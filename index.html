@@ -572,10 +572,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .ui-fnav .ui-fl { border-color: #16a34a; color: #16a34a; } .ui-fnav .ui-fl .ic { width: 22px; height: 22px; color: inherit; }
 .ui-fnav .ui-fl:hover, .ui-fnav .ui-fl:active { background: #16a34a; color: #fff; }
 
-/* typing test on a phone: while the keyboard is open the three buttons sit in one row right above it */
+/* typing test on a phone: while the keyboard is open the three buttons keep their column and order, right above it */
 .ui-vpb { position: fixed; bottom: 0; inset-inline-start: 0; width: 0; height: 0; visibility: hidden; pointer-events: none; }
-.kb-on .ui-fnav { flex-direction: row; bottom: calc(var(--kb-h, 0px) + 8px); }
-.kb-on .toast.show { bottom: calc(var(--kb-h, 0px) + 66px); }
+.kb-on .ui-fnav { bottom: calc(var(--kb-h, 0px) + 8px); }
+.kb-on .toast.show { bottom: calc(var(--kb-h, 0px) + 18px); }
 @media (max-width: 720px) { .tp-in { font-size: 16px; } }   /* smaller text makes the iPhone zoom the page in, which moves the floating buttons off the screen */
 
 /* ===== quiz.css ===== */
@@ -7248,7 +7248,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   /* ---------- the phone keyboard ----------
      While an answer is typed the on-screen keyboard covers the bottom of the page without making the page shorter, so the floating previous / listen / next
      buttons would stay under it. The covered height is measured (visualViewport) and the buttons are placed right above the keyboard (body.kb-on, --kb-h). */
-  const KB_ROW = 62; let kbH = 0; let kbT = 0;   // KB_ROW = the height the buttons take above the keyboard
+  let kbH = 0; let kbT = 0;
   function syncKeyboard() {
     const vv = g.visualViewport; if (!vv || !el.vpb) return;
     const a = document.activeElement; const typing = !!(T && T.ids && T.phase === 'answer' && a && a.matches && a.matches('input.tp-in'));
@@ -7263,8 +7263,8 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     g.clearTimeout(kbT); if (!kbH) return;
     kbT = g.setTimeout(() => {
       const vv = g.visualViewport; const a = document.activeElement; if (!kbH || hold || !a || !a.matches || !a.matches('input.tp-in')) return;
-      const row = a.closest(ROWS); const over = a.getBoundingClientRect().bottom + 6 - (vv.offsetTop + vv.height - KB_ROW);
-      if (row && over > 0) holdWord(+row.dataset.id, row.getBoundingClientRect().top - over);
+      const row = a.closest(ROWS); const over = a.getBoundingClientRect().bottom + 6 - Math.min(vv.offsetTop + vv.height, el.fnav.getBoundingClientRect().top);
+      if (row && over > 0) holdWord(+row.dataset.id, Math.max(Math.max(stickyBottom(), vv.offsetTop) + PIN_GAP, row.getBoundingClientRect().top - over));   // never under the pinned bar
     }, 300);
   }
   // the word at the top of the screen and its place: a search starts from here, and clearing the search puts the list back exactly there

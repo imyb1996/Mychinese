@@ -564,6 +564,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .tp-fb { font-size: 15px; margin-top: 5px; }
 .tp-fb b { font-size: 24px; font-weight: 700; line-height: 1.5; }
 
+/* empty room under the list (its height is set by the page only when a word near the end must stay at its place on screen) */
+.ui-tail { height: 0; } @media print { .ui-tail { display: none !important; } }
+
 /* ===== quiz.css ===== */
 /* ============================================================
    quiz.css — quiz wizard + scores statistics. All classes prefixed qz-.
@@ -1724,6 +1727,13 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
      Every open layer owns one history entry whose state is { mcDepth: n }. */
   const BK = (MC.Back = {}); const layers = []; let histDepth = 0; let bkOff = false; let flushT = 0;
   try { if (g.history && g.history.state && g.history.state.mcDepth) g.history.replaceState(null, ''); } catch (e) { bkOff = true; }
+  // Going back in the history would make the browser put back the OLD scroll number of the page; after the list was rebuilt (e.g. a typing test started from
+  // the tests window) that number belongs to another word. So the browser's own restoring is off while a layer is open and until its entry is gone.
+  let srT = 0;
+  const keepScroll = (on) => {
+    g.clearTimeout(srT); srT = 0;
+    try { if (!('scrollRestoration' in g.history)) return; if (on) g.history.scrollRestoration = 'manual'; else srT = g.setTimeout(() => { if (!layers.length) g.history.scrollRestoration = 'auto'; }, 400); } catch (e) { /* ignore */ }
+  };
   const bkFlush = () => {   // entries no layer owns any more are dropped with ONE history.go (a layer that opens in the same moment reuses its entry)
     flushT = 0; if (bkOff || histDepth <= layers.length) return;
     const n = histDepth - layers.length; histDepth = layers.length;
@@ -1731,7 +1741,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   };
   BK.push = (layer) => {
     const tok = { layer }; layers.push(tok);
-    if (!bkOff && histDepth < layers.length) { try { g.history.pushState({ mcDepth: ++histDepth }, ''); } catch (e) { bkOff = true; } }
+    if (!bkOff && histDepth < layers.length) { keepScroll(true); try { g.history.pushState({ mcDepth: ++histDepth }, ''); } catch (e) { bkOff = true; } }
     return tok;
   };
   BK.release = (tok) => {
@@ -1750,6 +1760,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     }
     while (histDepth < layers.length) { try { g.history.pushState({ mcDepth: ++histDepth }, ''); } catch (er) { bkOff = true; break; } }
     if (histDepth > layers.length && !flushT) flushT = g.setTimeout(bkFlush, 0);
+    if (!layers.length) keepScroll(false);
   });
 
   /* ---------- modal ----------
@@ -6897,9 +6908,10 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     el.selbar = h('div', { class: 'ui-selbar', hidden: true });
     el.totop = h('button', { class: 'ui-totop', type: 'button', hidden: true, onclick: toggleTop });
     el.mute = h('button', { class: 'ui-mute', type: 'button', onclick: () => { MUTE.on = !MUTE.on; renderMute(); MC.toast(MUTE.on ? 'تم كتم الصوت' : 'تم تفعيل الصوت', 'ok'); } });
-    el.tshort = h('button', { class: 'ui-tshort', type: 'button', title: 'اختبار الكتابة المباشرة', 'aria-label': 'اختبار الكتابة المباشرة', html: MC.icon('keyboard'), onclick: () => (T ? cancelTyping() : UI.openTests('type')) });
+    el.tshort = h('button', { class: 'ui-tshort', type: 'button', title: 'ابدأ اختبار الكتابة مباشرة بآخر إعداد (لتغيير الإعداد: الاختبارات ← اختبار كتابة)', 'aria-label': 'اختبار الكتابة المباشرة', html: MC.icon('keyboard'), onclick: quickTyping });
     el.pshort = h('button', { class: 'ui-pshort', type: 'button', title: 'خطة المذاكرة', 'aria-label': 'خطة المذاكرة', html: MC.icon('plan'), onclick: () => (MC.Plan ? MC.Plan.open() : MC.toast('وحدة الخطة غير متاحة', 'err')) });
-    root.append(top, el.banner, el.list, el.more, el.selbar, el.totop, el.pshort, el.tshort, el.mute, el.tbar, el.fnav); renderMute();
+    el.tail = h('div', { class: 'ui-tail', 'aria-hidden': 'true' });   // empty room under the list, only as much as needed to keep a word at its place (see holdWord)
+    root.append(top, el.banner, el.list, el.more, el.tail, el.selbar, el.totop, el.pshort, el.tshort, el.mute, el.tbar, el.fnav); renderMute();
     if (MC.Plan && MC.Plan.mountBar) MC.Plan.mountBar(el.plan);
     g.addEventListener('resize', syncTypeBarHeight);
     if (g.matchMedia) { const mq = g.matchMedia('(max-width: 720px)'); const re = () => renderNav(); if (mq.addEventListener) mq.addEventListener('change', re); }
@@ -6916,8 +6928,13 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     el.list.addEventListener('input', (e) => { const t = e.target; if (T && t.matches && t.matches('input.tp-in')) { T.answers[+t.dataset.id] = t.value; updateTypeCount(); } });
     el.list.addEventListener('keydown', (e) => {   // Enter in an answer box → the next box
       const t = e.target; if (e.key !== 'Enter' || !T || !t.matches || !t.matches('input.tp-in')) return;
-      e.preventDefault(); const ins = MC.$$('input.tp-in', el.list); const nx = ins[ins.indexOf(t) + 1]; if (nx) nx.focus();
+      e.preventDefault(); stepFocus(1);
     });
+    el.list.addEventListener('focusin', (e) => {   // the answer box being typed in = the current word
+      const t = e.target; if (!T || !t.matches || !t.matches('input.tp-in')) return;
+      const row = t.closest(ROWS); if (row) focusRow(row);
+    });
+    ['pointerdown', 'touchstart', 'wheel', 'keydown'].forEach((n) => g.addEventListener(n, dropHold, { capture: true, passive: true }));   // the user acts: the place is theirs again
     el.list.addEventListener('change', (e) => {
       const t = e.target; if (!t.matches) return;
       if (t.matches('input[data-act="selgrp"]')) { // header checkbox: select / unselect everything DISPLAYED in that group
@@ -6998,11 +7015,12 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     else if (act === 'addc2') UI.openItemDialog({ mode: 'add', c2: +b.dataset.c2 });
   }
   // next / previous word: the focus moves to it (it is played unless the sound is muted); in a typing test it moves to the next / previous answer box
+  // and that word always becomes the first one on screen (right under the pinned bar)
   function stepFocus(d) {
     if (!el.list) return;
-    const SEL = '.ui-it[data-id], .ui-cd[data-id]'; const typing = !!(T && T.ids && T.phase === 'answer');
+    const SEL = ROWS; const inTest = !!(T && T.ids); const typing = inTest && T.phase === 'answer';
     let rows = MC.$$(SEL, el.list); if (!rows.length) return;
-    const act = document.activeElement; const ar = typing && act && act.closest ? act.closest(SEL) : null;
+    const act = document.activeElement; const ar = inTest && act && act.closest ? act.closest(SEL) : null;
     const curId = ar ? +ar.dataset.id : S.focusId; const i = curId != null ? rows.findIndex((r) => +r.dataset.id === curId) : -1; let n;
     if (i < 0) { const y0 = stickyBottom(); n = rows.findIndex((r) => r.getBoundingClientRect().bottom > y0 + 4); if (n < 0) n = 0; }   // nothing focused yet: start at the first word on screen
     else n = i + d;
@@ -7010,8 +7028,11 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     if (n >= rows.length) { if (shown < blocks.length) { appendBlocks(shown + STEP); S.limit = shown; rows = MC.$$(SEL, el.list); } if (n >= rows.length) return MC.toast('هذه آخر كلمة', ''); }
     const row = rows[n]; const id = +row.dataset.id;
     closeActs(); S.focusId = null; focusRow(row);
-    const r = row.getBoundingClientRect(); const top = stickyBottom() + 8; const bottom = g.innerHeight - 96;
-    if (r.top < top || r.bottom > bottom) g.scrollBy(0, r.top - top - 12);
+    if (inTest) { holdWord(id, null); updateCur(); applyHold(); }   // updateCur may change the height of the pinned bar: the place is corrected at once
+    else {
+      const r = row.getBoundingClientRect(); const top = stickyBottom() + 8; const bottom = g.innerHeight - 96;
+      if (r.top < top || r.bottom > bottom) g.scrollBy(0, r.top - top - 12);
+    }
     if (typing) { const inp = row.querySelector('input.tp-in'); if (inp) inp.focus({ preventScroll: true }); }
     else speakItem(MC.canSpeak() ? MC.getItem(id) : null, false);
   }
@@ -7162,6 +7183,44 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     const b = h('button', { class: 'ui-gchip ui-num' + (on ? ' on' : ''), type: 'button', 'aria-pressed': on ? 'true' : 'false', title: title || '', onclick: fn }, h('i'), label);
     b.style.setProperty('--gc', color || 'var(--bl)'); return b;
   };
+  /* ---------- keeping a word at its exact place on screen ----------
+     hereAnchor() = the word the user stands on (the highlighted / typed one when it is on screen, else the first word fully visible under the pinned bar).
+     holdWord(id, top) puts that word at `top` (null = first on screen, right under the pinned bar) and keeps it there for a moment, because the page still moves
+     after the list was rebuilt: the phone keyboard closes, the pinned bar changes its height, a window closes. Any touch / key / wheel ends it. */
+  const ROWS = '.ui-it[data-id], .ui-cd[data-id]'; const PIN_GAP = 2; let hold = null; let tailH = 0;
+  function hereAnchor() {
+    if (!el.list) return null;
+    const y0 = stickyBottom(); const y1 = g.innerHeight; const at = (row, r) => ({ id: +row.dataset.id, top: r.top });
+    const f = S.focusId != null ? el.list.querySelector('.ui-it[data-id="' + S.focusId + '"], .ui-cd[data-id="' + S.focusId + '"]') : null;
+    if (f) { const r = f.getBoundingClientRect(); if (r.top >= y0 - 1 && r.top < y1 - 30) return at(f, r); }
+    const rows = el.list.querySelectorAll(ROWS); let part = null;
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i].getBoundingClientRect(); if (r.bottom <= y0) continue;
+      if (r.top >= y0 - 1) return r.top < y1 ? at(rows[i], r) : (part || at(rows[i], r));
+      if (!part) part = at(rows[i], r);   // half under the bar: used only when no whole word is on screen
+    }
+    return part;
+  }
+  const setTail = (n) => { n = Math.max(0, Math.ceil(n)); if (n === tailH || !el.tail) return; tailH = n; el.tail.style.height = n ? n + 'px' : ''; };
+  // the room under the list goes away as soon as it is no longer needed (never while it would move the page)
+  function trimTail() { if (!tailH) return; const spare = document.documentElement.scrollHeight - g.innerHeight - g.scrollY; if (spare > 1) setTail(tailH - spare); }
+  const dropHold = () => { if (hold) { hold.tm.forEach((t) => g.clearTimeout(t)); hold = null; } };
+  function applyHold() {
+    if (!hold) return;
+    const node = el.list.querySelector('.ui-it[data-id="' + hold.id + '"], .ui-cd[data-id="' + hold.id + '"]'); if (!node) return;
+    for (let i = 0; i < 5; i++) {   // the bar itself may move while scrolling (it sticks later on phones), so it is measured again every time
+      const want = hold.top == null ? stickyBottom() + PIN_GAP : hold.top; const d = node.getBoundingClientRect().top - want;
+      if (Math.abs(d) < 0.6) return;
+      const y = g.scrollY; if (y + d <= 0 && y <= 0) return;   // already at the very top of the page
+      g.scrollTo(0, Math.max(0, y + d));
+      if (d > 0) { const left = d - (g.scrollY - y); if (left > 1) setTail(tailH + left); }   // the page is too short to go that far
+    }
+  }
+  function holdWord(id, top) {
+    dropHold(); hold = { id, top, tm: [] }; applyHold();
+    hold.tm = [30, 90, 180, 320, 500, 750, 1000].map((ms) => g.setTimeout(applyHold, ms));
+    hold.tm.push(g.setTimeout(() => { dropHold(); trimTail(); }, 1050));
+  }
   // the word at the top of the screen and its place: a search starts from here, and clearing the search puts the list back exactly there
   function capturePos() {
     const rows = el.list ? el.list.querySelectorAll('.ui-it[data-id], .ui-cd[data-id]') : []; const y0 = stickyBottom();
@@ -7245,7 +7304,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     topShown = ''; updTop(); updateCur();
   }
   let navTm = 0;
-  const onScroll = () => { updTop(); if (navTm) return; navTm = g.setTimeout(() => { navTm = 0; updateCur(); }, 70); };
+  const onScroll = () => { updTop(); if (!hold) trimTail(); if (navTm) return; navTm = g.setTimeout(() => { navTm = 0; updateCur(); }, 70); };
   // «newest first» on / off. Turning it on remembers the classified view (source, filters, lesson on screen, the word at the top and its place); turning it off puts it all back.
   function toggleOrder() {
     const turningOn = !MC.settings.order;
@@ -7477,8 +7536,9 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     const cells = MC.LANGS.map((l) => (l.key === lang ? box : T.show.indexOf(l.key) >= 0 ? '<div class="t-' + l.key + '"' + (l.key === 'zh' ? ' lang="zh-CN"' : '') + '>' + esc(v[l.key]) + '</div>' : '')).join('');
     const attrs = ' data-id="' + v.id + '" data-c1="' + v.c1 + '" data-c2="' + v.c2 + '" style="' + groupColors(v.group) + '"';
     const sc = review ? '<div class="ui-acts tp-sc">' + scBtns() + '</div>' : '';
-    if (cards) return '<div class="ui-cd tp-row"' + attrs + '><div class="ui-cd-top"><span class="ui-sp"></span>' + tagsHTML(v) + '</div>' + cells + sc + '</div>';
-    return '<div class="ui-it tp-row"' + attrs + '><div class="ui-cells">' + cells + '</div><div class="ui-meta">' + tagsHTML(v) + '</div>' + sc + '</div>';
+    const foc = S.focusId === v.id ? ' focus' : '';
+    if (cards) return '<div class="ui-cd tp-row' + foc + '"' + attrs + '><div class="ui-cd-top"><span class="ui-sp"></span>' + tagsHTML(v) + '</div>' + cells + sc + '</div>';
+    return '<div class="ui-it tp-row' + foc + '"' + attrs + '><div class="ui-cells">' + cells + '</div><div class="ui-meta">' + tagsHTML(v) + '</div>' + sc + '</div>';
   }
   const typedCount = () => { let n = 0; if (T && T.ids) T.ids.forEach((id) => { if (String(T.answers[id] || '').trim()) n++; }); return n; };
   function updateTypeCount() { if (el.tcount && T) el.tcount.textContent = typedCount() + ' من ' + T.ids.size + ' مكتوبة'; }
@@ -7495,13 +7555,12 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   const saveTypePrefs = () => { if (T) MC.store.set(TPKEY, { lang: T.lang, show: T.show.slice(), pts: T.pts }); };
   const fmtPts = (n) => String(Math.round(n * 100) / 100);
   // remembers which word the user is looking at, runs fn (which rebuilds the list), then puts the same word (or the next one still in the list) at the same place on screen
-  function keepPos(fn) {
-    let id = null; let top = 0;
-    const rows = el.list.querySelectorAll('.ui-it[data-id], .ui-cd[data-id]');
-    for (let i = 0; i < rows.length; i++) { const r = rows[i].getBoundingClientRect(); if (r.bottom > 110) { id = +rows[i].dataset.id; top = r.top; break; } }
-    const order = S.views.map((v) => v.id);
-    fn();
-    if (id == null) return;
+  // (sv = a place taken earlier with hereAnchor(), e.g. before a question window was shown)
+  function keepPos(fn, sv) {
+    const at = sv || hereAnchor(); const order = S.views.map((v) => v.id);
+    dropHold(); fn();
+    if (!at) return;
+    const id = at.id;
     const from = order.indexOf(id); let target = null;
     if (T && T.ids && from >= 0) { for (let i = from; i < order.length; i++) if (T.ids.has(order[i])) { target = order[i]; break; } if (target == null) for (let i = from - 1; i >= 0; i--) if (T.ids.has(order[i])) { target = order[i]; break; } }
     else target = id;
@@ -7509,7 +7568,21 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     const find = () => el.list.querySelector('[data-id="' + target + '"]');
     let node = find();
     if (!node) { const bi = blocks.findIndex((b) => b.h.indexOf('data-id="' + target + '"') >= 0); if (bi >= 0 && bi >= shown) { S.limit = bi + STEP; appendBlocks(S.limit); node = find(); } }
-    if (node) g.scrollBy(0, node.getBoundingClientRect().top - top);
+    if (node) holdWord(target, at.top);
+  }
+  // the floating keyboard button: starts at once with the last settings (they are changed in the tests window); while a test is running it cancels it
+  function quickTyping() {
+    if (T) return cancelTyping();
+    const P = typePrefs();
+    if (!P.show.length || !(P.pts > 0 && P.pts <= 100)) return UI.openTests('type');   // the saved settings cannot start a test: let the user complete them
+    startTyping(P);
+  }
+  // P = {lang, show, pts}. Returns true when the test is running
+  function startTyping(P) {
+    T = { phase: 'setup', lang: P.lang, show: P.show.slice(), pts: P.pts, ids: null, answers: {}, res: {} };
+    beginTyping();
+    if (T && T.phase === 'setup') { T = null; renderTypeBar(); return false; }
+    return true;
   }
   function beginTyping() {
     if (!T.show.length) return MC.toast('اختر لغة واحدة على الأقل للعرض', 'err');
@@ -7526,15 +7599,18 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       const it = MC.getItem(id); const ok = it ? MC.Typing.check(T.lang, T.answers[id], it[T.lang]) : null; if (ok == null) return;   // empty answers are ignored
       T.res[id] = { ok }; if (ok && T.pts) pairs.push([id, T.pts, 1]); else if (ok) pairs.push([id, 0, 1]);                                                                       // wrong answers: corrected, no deduction
     });
-    keepPos(() => { T.phase = 'review'; renderTypeBar(); renderList(); });   // the same word stays at the same place on screen
-    if (pairs.length && MC.Scores && MC.Scores.applyDeltas) MC.Scores.applyDeltas(pairs);
+    keepPos(() => {   // the same word stays at the same place on screen (the new scores redraw the list too, so they are saved inside)
+      T.phase = 'review'; renderTypeBar();
+      if (pairs.length && MC.Scores && MC.Scores.applyDeltas) MC.Scores.applyDeltas(pairs); else renderList();
+    });
     MC.toast('صحيح ' + pairs.length + ' من ' + Object.keys(T.res).length + (pairs.length && T.pts ? ' — أُضيفت ' + (T.pts > 0 ? '+' : '') + fmtPts(T.pts) + ' لكل إجابة صحيحة' : ''), pairs.length ? 'ok' : '');
   }
   function restartTyping() { keepPos(() => { T.phase = 'answer'; T.answers = {}; T.res = {}; render(); renderTypeBar(); }); }
-  function endTyping() { keepPos(() => { T = null; render(); renderTypeBar(); }); }   // back to the full list on the word where the user stood
+  function endTyping(sv) { keepPos(() => { T = null; render(); renderTypeBar(); }, sv); }   // back to the full list on the word where the user stood
   async function cancelTyping() {
+    const sv = hereAnchor();   // before the question: it may close the phone keyboard and drop the highlight
     if (T && T.phase === 'answer' && typedCount() && !(await MC.confirm('إلغاء الاختبار؟ ستضيع الإجابات المكتوبة.', { danger: true, okLabel: 'إلغاء الاختبار' }))) return;
-    endTyping();
+    endTyping(sv);
   }
   function syncTypeBarHeight() { g.document.documentElement.style.setProperty('--tbar-h', (T && el.tbar && !el.tbar.hidden ? el.tbar.offsetHeight : 0) + 'px'); }
   function renderTypeBar() {
@@ -7571,10 +7647,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     };
     const start = () => {
       if (T) return MC.toast('اختبار الكتابة جارٍ بالفعل', 'err');
-      T = { phase: 'setup', lang: P.lang, show: P.show.slice(), pts: P.pts, ids: null, answers: {}, res: {} };
-      beginTyping();
-      if (T && T.phase === 'setup') { T = null; renderTypeBar(); return; }
-      api.close();
+      if (startTyping(P)) api.close();
     };
     draw(); api.setFooter([{ label: '▶ ابدأ الاختبار', cls: 'pri', onClick: start }, { label: 'إغلاق', onClick: (c) => c() }]);
   }
@@ -7734,7 +7807,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     S.level = ''; S.c2 = Array.isArray(nav.c2) ? nav.c2.map(Number).filter(Number.isFinite) : []; S.c1 = S.c2.length && nav.c1 ? String(nav.c1) : '';   // only the multi-select filter is restored as a filter
     const cu = nav.cur || {}; NV.cur = { c1: cu.c1 != null && Number.isFinite(+cu.c1) ? +cu.c1 : null, c2: cu.c2 != null && Number.isFinite(+cu.c2) ? +cu.c2 : null };   // the lesson that was on screen
     g.addEventListener('scroll', onScroll, { passive: true });
-    document.addEventListener('click', (e) => { if (S.focusId != null && !isPhone() && e.target.closest && e.target.closest('main') && !e.target.closest('.ui-it, .ui-cd')) clearTapState(); if ((S.openId != null || S.focusId != null) && isPhone() && !(e.target.closest && e.target.closest('.ui-it, .ui-cd, .ui-fnav'))) clearTapState(); });   // phones: a tap outside the words hides the buttons / focus
+    document.addEventListener('click', (e) => { if (S.focusId != null && !isPhone() && e.target.closest && e.target.closest('main') && !e.target.closest('.ui-it, .ui-cd')) clearTapState(); if ((S.openId != null || S.focusId != null) && isPhone() && !(e.target.closest && e.target.closest('.ui-it, .ui-cd, .ui-fnav, .ui-tshort, .tpb'))) clearTapState(); });   // phones: a tap outside the words hides the buttons / focus
     document.addEventListener('click', (e) => {
       const onWord = !!(e.target && e.target.closest && e.target.closest('.ui-it, .ui-cd'));
       if (NV.pop) closePop();

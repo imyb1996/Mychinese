@@ -579,6 +579,16 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .kb-on .toast.show { bottom: calc(var(--kb-h, 0px) + 64px); }
 @media (max-width: 720px) { .tp-in { font-size: 16px; } }   /* smaller text makes the iPhone zoom the page in, which moves the floating buttons off the screen */
 
+/* transfer-to-sheet counter: floats above every window, never blocks a tap */
+.ui-sync { position: fixed; z-index: 800; top: calc(8px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); min-width: 210px; max-width: 92vw; padding: 7px 14px 9px; border-radius: 12px; background: var(--card); color: var(--tx); border: 1.5px solid var(--bl); box-shadow: var(--shl); font-size: 13px; font-weight: 700; text-align: center; pointer-events: none; }
+.ui-sync[hidden] { display: none; }
+.ui-sync i { display: block; height: 5px; margin-top: 6px; border-radius: 3px; background: var(--bd); overflow: hidden; }
+.ui-sync i b { display: block; height: 100%; background: var(--bl); transition: width .3s; }
+.ui-sync.ok { border-color: var(--gn); }
+.ui-sync.ok i b { background: var(--gn); }
+.ui-sync.bad { border-color: var(--acc); }
+.ui-sync.bad i b { background: var(--acc); }
+
 /* ===== quiz.css ===== */
 /* ============================================================
    quiz.css — quiz wizard + scores statistics. All classes prefixed qz-.
@@ -2782,7 +2792,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   S.clearTrusted = () => { MC.store.del(TRUSTK); };
   S.setConfig = (patch) => { const c = Object.assign(S.config(), patch); delete c.scriptUrl; MC.store.set(CFG, c); MC.emit('source'); };   // the link is never stored here
   S.parseSheetId = (s) => { s = String(s || '').trim(); const m = s.match(/\/d\/([a-zA-Z0-9_-]{20,})/); if (m) return m[1]; return /^[a-zA-Z0-9_-]{20,}$/.test(s) ? s : ''; };
-  S.state = { status: 'idle', message: '', lastSync: null, via: '', rev: '', pending: 0 };
+  S.state = { status: 'idle', message: '', lastSync: null, via: '', rev: '', pending: 0, progress: { done: 0, total: 0 } };
   const setState = (p) => { Object.assign(S.state, p); MC.emit('source'); };
   // Apps Script web-app URL (localhost is accepted only so the mock backend in tests/ can be used).
   S.isScriptUrl = (u) => /^https:\/\/script\.google\.com\/.+\/exec(\?.*)?$/.test(u || '') || /^http:\/\/(127\.0\.0\.1|localhost):\d+\/exec(\?.*)?$/.test(u || '');
@@ -2860,10 +2870,10 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     S.access = d.state || 'pending'; S.requestAlready = !!d.already; S.accessName = d.name || nm; return S.access;
   };
   const lock = (access, message) => { S.clearTrusted(); S.access = access || 'unknown'; setState({ status: 'locked', access: S.access, message: message || 'هذا الجهاز غير مسموح له بالدخول' }); };
-  async function post(body) {
+  async function post(body, signal) {
     body = Object.assign({ device: S.deviceId() }, body);
     const url = S.config().scriptUrl; const payload = JSON.stringify(body);
-    const r = await fetch(url, { method: 'POST', body: payload, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow' });
+    const r = await fetch(url, { method: 'POST', body: payload, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow', signal });
     return r.json();
   }
 
@@ -2951,10 +2961,11 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   };
   const refreshInner = async (opts) => {
     opts = opts || {}; const cfg = S.config(); if (!cfg.enabled) return { ok: false, disabled: true };
+    if (inflight && !opts.fromPush) await inflight;   // never read the sheet in the middle of a send
     setState({ status: 'loading', message: '' });
     let remote;
     try { remote = await S.fetchRemote(); }
-    catch (e) { if (e.code === 'unauthorized') { lock(e.access); return { ok: false, locked: true, error: e.message }; } setState({ status: 'offline', message: e.message }); return { ok: false, error: e.message }; }
+    catch (e) { if (e.code === 'unauthorized') { lock(e.access); return { ok: false, locked: true, error: e.message }; } setState({ status: 'offline', message: e.message }); if (S.pending().count) scheduleRetry(); return { ok: false, error: e.message }; }
     const moved = await followPointer(remote, opts); if (moved) return moved;
     if (remote.sheets.every((s) => s.rows.length <= 1 && !(s.rows[0] || []).some((c) => c !== null && c !== ''))) {
       const oldScript = remote.missing && remote.missing.indexOf('Groups') >= 0;   // only the previous Code.gs asks for a «Groups» sheet
@@ -2992,45 +3003,101 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   S.useRemote = () => { if (!remoteHold) return false; const h = remoteHold; remoteHold = null; applyRemote(h.data, h.rev, h.via); return true; };
   S.keepLocal = () => { remoteHold = null; const p = S.pending(); setState({ status: 'dirty', pending: p.count, message: '' }); };
 
-  /* ---------- push ---------- */
-  let pushing = false; let timer = null;
-  S.push = async () => {
-    if (pushing) return { ok: false, busy: true };
-    if (!S.hasScript()) return { ok: false, error: 'لا يوجد رابط Apps Script: الكتابة إلى الشيت غير مفعّلة' };
-    const p = S.pending(); if (!p.count) { setState({ status: 'synced', pending: 0 }); return { ok: true, noop: true }; }
-    if (S.legacy) { setState({ status: 'error', pending: p.count, message: 'الشيت أو كود Apps Script ما زال بالبنية القديمة: حدّث Code.gs وانشره، وسمِّ الأوراق Class1 (المصادر: SN وlabel) وClass2 (الرئيسية) وClass3 (الفرعية). تعديلاتك محفوظة في المتصفح.' }); return { ok: false, error: 'legacy-layout' }; }
-    pushing = true; setState({ status: 'syncing', pending: p.count, message: '' });
-    try {
-      // When the user chose "send my edits first" the ops are applied on top of the remote state that was just fetched (held), so use ITS revision.
-      const b = S.base(); const baseRev = (remoteHold && remoteHold.rev) || (b && b.rev) || '';
-      let resp;
-      try { resp = await post({ action: 'sync', baseRev, ops: p.ops }); }
-      catch (e) { // CORS/network: send blind, then verify by reading the sheet back
-        try { await fetch(S.config().scriptUrl, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ action: 'sync', baseRev, ops: p.ops }), headers: { 'Content-Type': 'text/plain;charset=utf-8' } }); } catch (e2) { throw new Error('تعذّر الاتصال بـ Apps Script'); }
-        const remote = await S.fetchRemote(); const r = MC.fromMasterSheets(remote.sheets);
-        if (r.ok && S._diff(snap(r.data), MC.data).count === 0) resp = { ok: true, rev: remote.rev }; else throw new Error('لم يتأكد وصول التعديلات إلى الشيت (تحقق من نشر Apps Script: Anyone)');
-      }
-      if (resp.ok && p.ops.Class1 && ((resp.summary && !resp.summary.Class1) || (p.ops.Class1.upsert || []).some((o) => 'c1_sort' in o) && (resp.version || 0) < 8)) {   // an old Apps Script ignores the sources sheet (Class1) or its order / colour columns: the rest arrived, the sources did not
-        const bb = S.base(); saveBase(Object.assign({}, MC.data, { groups: bb && bb.data && bb.data.groups ? bb.data.groups : MC.data.groups }), resp.rev); remoteHold = null;
-        setState({ status: 'error', rev: resp.rev, pending: S.pending().count, message: 'وصلت بقية التعديلات، لكن تعديلات «المصادر» لم تصل للشيت: حدّث كود Apps Script (زر «نسخ كود Apps Script» في نافذة الربط) وانشر إصدارًا جديدًا ثم أعد الإرسال.' });
-        return { ok: false, error: 'حدّث كود Apps Script ليدعم المصادر' };
-      }
-      if (resp.ok) { saveBase(MC.data, resp.rev); remoteHold = null; MC.meta.source = 'Google Sheets — Apps Script'; setState({ status: 'synced', lastSync: Date.now(), rev: resp.rev, pending: 0, via: 'Apps Script', message: '' }); return { ok: true, sent: p.count }; }
-      if (resp.error === 'unauthorized') { lock(resp.state); return { ok: false, locked: true }; }
-      if (resp.error === 'conflict' && !conflictRetry) {   // the sheet changed since my last load: pull + merge my edits, then send again (once)
-        conflictRetry = true; try { pushing = false; const rr = await S.refresh(); if (rr && rr.ok && !rr.held) return await S.push(); } finally { conflictRetry = false; }
-      }
-      if (resp.error === 'conflict') { setState({ status: 'conflict', message: resp.message || 'تغيّر الشيت منذ آخر تحميل', pending: p.count }); return { ok: false, conflict: true }; }
-      setState({ status: 'error', message: resp.error || 'خطأ غير معروف من Apps Script' }); return { ok: false, error: resp.error };
-    } catch (e) { if (e.code === 'unauthorized') { lock(e.access); return { ok: false, locked: true }; } setState({ status: 'offline', message: e.message, pending: p.count }); return { ok: false, error: e.message }; }
-    finally { pushing = false; const left = S.pending().count; if (left && S.state.status === 'synced') schedulePush(); }
+  /* ---------- push: ONE queue ----------
+     Only one send runs at a time. It sends what differs from the base in small batches, and after every batch the base takes exactly the rows
+     that were sent (never the whole current data), so records added while a batch is on its way stay pending and go in a following batch. */
+  let inflight = null; let timer = null; let retryTimer = null; let retryN = 0;
+  let round = null;                        // rows confirmed by the sheet since the queue was last empty: {items, other}
+  const CHUNK = 25; const RETRY = [5000, 15000, 30000, 60000]; const SEND_TIMEOUT = 120000;
+  const NAMES = ['Class1', 'Class2', 'Class3', 'Items'];
+  const TABLE_OF = { Class1: ['groups', 'group', 'c1'], Class2: ['class1', 'c1', 'c2'], Class3: ['class2', 'c2', 'c3'], Items: ['items', 'id', 'id'] };   // [data table, its key, key field of an op]
+  const opsCount = (ops) => { const c = { items: 0, other: 0 }; Object.keys(ops).forEach((n) => { c[n === 'Items' ? 'items' : 'other'] += ops[n].upsert.length + ops[n].remove.length; }); return c; };
+  // {done, total} shown to the user: counted in words / sentences; in groups when no record is involved
+  const progressOf = (left) => { const r = round || { items: 0, other: 0 }; const k = r.items + left.items ? 'items' : 'other'; return { done: r[k], total: r[k] + left[k] }; };
+  // the next batch: parents before children on the way in, children before parents on the way out, so the sheet stays consistent between batches
+  S._chunk = (ops, size) => {
+    const list = []; const out = {};
+    NAMES.forEach((n) => ((ops[n] || {}).upsert || []).forEach((v) => list.push([n, 'upsert', v])));
+    NAMES.slice().reverse().forEach((n) => ((ops[n] || {}).remove || []).forEach((v) => list.push([n, 'remove', v])));
+    list.slice(0, size).forEach(([n, kind, v]) => { (out[n] = out[n] || { upsert: [], remove: [] })[kind].push(v); });
+    return out;
   };
-  function schedulePush() { clearTimeout(timer); timer = setTimeout(() => { S.push(); }, 2500); }
+  // base + the rows of `ops` as they were in `sent` (the snapshot the ops were made from)
+  S._applySent = (baseData, sent, ops) => {
+    const out = snap(baseData);
+    Object.keys(ops).forEach((n) => {
+      const [t, key, opKey] = TABLE_OF[n]; const from = new Map((sent[t] || []).map((x) => [String(x[key]), x])); const rm = new Set(ops[n].remove.map(String));
+      out[t] = (out[t] || []).filter((x) => !rm.has(String(x[key])));
+      const at = new Map(out[t].map((x, i) => [String(x[key]), i]));
+      ops[n].upsert.forEach((o) => { const k = String(o[opKey]); const row = from.get(k); if (!row) return; if (at.has(k)) out[t][at.get(k)] = clone(row); else { at.set(k, out[t].length); out[t].push(clone(row)); } });
+    });
+    return out;
+  };
+  // send one batch -> the script's answer; throws when it cannot be confirmed
+  async function send(baseRev, ops, sent) {
+    const abort = () => { if (typeof AbortController === 'undefined') return undefined; const c = new AbortController(); setTimeout(() => c.abort(), SEND_TIMEOUT); return c.signal; };
+    try { return await post({ action: 'sync', baseRev, ops }, abort()); }
+    catch (e) { // CORS/network: send blind, then verify by reading the sheet back
+      try { await fetch(S.config().scriptUrl, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ device: S.deviceId(), action: 'sync', baseRev, ops }), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, signal: abort() }); } catch (e2) { throw new Error('تعذّر الاتصال بـ Apps Script'); }
+      const remote = await S.fetchRemote(); const r = MC.fromMasterSheets(remote.sheets);
+      if (r.ok) {
+        const d = S._diff(snap(r.data), sent).ops;
+        const missing = Object.keys(ops).some((n) => { if (!d[n]) return false; const k = TABLE_OF[n][2]; const up = new Set(ops[n].upsert.map((o) => String(o[k]))); const rm = new Set(ops[n].remove.map(String)); return d[n].upsert.some((o) => up.has(String(o[k]))) || d[n].remove.some((x) => rm.has(String(x))); });
+        if (!missing) return { ok: true, rev: remote.rev };
+      }
+      throw new Error('لم يتأكد وصول التعديلات إلى الشيت (تحقق من نشر Apps Script: Anyone)');
+    }
+  }
+  async function drain() {
+    if (!S.hasScript()) return { ok: false, error: 'لا يوجد رابط Apps Script: الكتابة إلى الشيت غير مفعّلة' };
+    const p = S.pending(); if (!p.count) { round = null; setState({ status: 'synced', pending: 0 }); return { ok: true, noop: true }; }
+    if (S.legacy) { setState({ status: 'error', pending: p.count, message: 'الشيت أو كود Apps Script ما زال بالبنية القديمة: حدّث Code.gs وانشره، وسمِّ الأوراق Class1 (المصادر: SN وlabel) وClass2 (الرئيسية) وClass3 (الفرعية). تعديلاتك محفوظة في المتصفح.' }); return { ok: false, error: 'legacy-layout' }; }
+    clearTimeout(timer); clearTimeout(retryTimer); round = round || { items: 0, other: 0 };
+    let sent = 0; let conflicts = 0; let oldSources = false;
+    const fail = (status, message) => { setState({ status, message, pending: S.pending().count }); if (status !== 'conflict') scheduleRetry(); };
+    try {
+      for (;;) {
+        if (MC.txnActive && MC.txnActive()) { setState({ status: 'dirty', pending: S.pending().count }); schedulePush(); return { ok: true, sent }; }   // an open editing screen: wait for «حفظ» / «إلغاء»
+        const now = snap(MC.data); const b = S.base(); const baseData = b ? b.data : snap(g.MC_DATA || MC.data);
+        const ops = S._diff(baseData, now).ops; if (oldSources) delete ops.Class1;
+        const left = opsCount(ops); if (!left.items && !left.other) break;
+        const part = S._chunk(ops, CHUNK);
+        setState({ status: 'syncing', pending: S.pending().count, progress: progressOf(left), message: '' });
+        // When the user chose "send my edits first" the ops are applied on top of the remote state that was just fetched (held), so use ITS revision.
+        const resp = await send((remoteHold && remoteHold.rev) || (b && b.rev) || '', part, now);
+        if (resp.ok) {
+          // an old Apps Script ignores the sources sheet (Class1) or its order / colour columns: the rest arrived, the sources did not
+          if (part.Class1 && ((resp.summary && !resp.summary.Class1) || part.Class1.upsert.some((o) => 'c1_sort' in o) && (resp.version || 0) < 8 && resp.version)) { oldSources = true; delete part.Class1; }
+          if (saveBase(S._applySent(baseData, now, part), resp.rev) === false) { setState({ status: 'error', message: 'ذاكرة المتصفح ممتلئة: تعذّر حفظ حالة الترحيل', pending: S.pending().count }); return { ok: false, error: 'storage' }; }
+          remoteHold = null; const c = opsCount(part); round.items += c.items; round.other += c.other; sent += c.items + c.other; retryN = 0;
+          setState({ rev: resp.rev, pending: S.pending().count, progress: progressOf(opsCount(S.pending().ops)) });
+          continue;
+        }
+        if (resp.error === 'unauthorized') { lock(resp.state); return { ok: false, locked: true }; }
+        if (resp.error === 'conflict') {   // the sheet changed since my last load: pull + merge my edits, then go on
+          if (conflicts++ < 2) { const rr = await S.refresh({ fromPush: true }); if (rr && rr.ok && !rr.held) continue; if (rr && !rr.ok) { scheduleRetry(); return { ok: false, error: rr.error }; } }
+          fail('conflict', resp.message || 'تغيّر الشيت منذ آخر تحميل'); return { ok: false, conflict: true };
+        }
+        fail('error', resp.error || 'خطأ غير معروف من Apps Script'); return { ok: false, error: resp.error };
+      }
+      if (oldSources) { setState({ status: 'error', pending: S.pending().count, message: 'وصلت بقية التعديلات، لكن تعديلات «المصادر» لم تصل للشيت: حدّث كود Apps Script (زر «نسخ كود Apps Script» في نافذة الربط) وانشر إصدارًا جديدًا ثم أعد الإرسال.' }); return { ok: false, error: 'حدّث كود Apps Script ليدعم المصادر' }; }
+      const progress = progressOf({ items: 0, other: 0 }); round = null; MC.meta.source = 'Google Sheets — Apps Script';
+      setState({ status: 'synced', lastSync: Date.now(), pending: 0, via: 'Apps Script', message: '', progress });
+      return { ok: true, sent };
+    } catch (e) { if (e.code === 'unauthorized') { lock(e.access); return { ok: false, locked: true }; } fail('offline', e.message); return { ok: false, error: e.message }; }
+  }
+  // a second call while sending joins the running queue (it picks up whatever was added meanwhile)
+  S.push = () => { if (!inflight) inflight = drain().finally(() => { inflight = null; }); return inflight; };
+  function schedulePush() { clearTimeout(timer); timer = setTimeout(() => { if (S.state.status === 'loading') schedulePush(); else S.push(); }, 2500); }
+  const canAuto = () => S.hasScript() && S.config().enabled && S.config().autoPush && S.state.status !== 'conflict' && S.state.status !== 'locked' && S.pending().count > 0;
+  // nothing is left behind: a failed send is tried again (5 s, 15 s, 30 s, then every minute)
+  function scheduleRetry() { clearTimeout(retryTimer); const wait = RETRY[Math.min(retryN, RETRY.length - 1)]; retryN++; retryTimer = setTimeout(() => { if (canAuto()) S.push(); }, wait); }
 
   // after a local change: recompute pending, and auto-push when Apps Script is linked
   function onLocalChange() {
-    const cfg = S.config(); if (!cfg.enabled || S.state.status === 'loading' || S.state.status === 'syncing' || S.state.status === 'conflict') return;
+    const cfg = S.config(); if (!cfg.enabled || S.state.status === 'loading' || S.state.status === 'conflict') return;
     const p = S.pending();
+    if (inflight) { setState({ pending: p.count, progress: progressOf(opsCount(p.ops)) }); return; }   // joins the queue
     if (p.count) { setState({ status: 'dirty', pending: p.count }); if (S.hasScript() && cfg.autoPush) schedulePush(); }
     else if (S.state.status === 'dirty') setState({ status: 'synced', pending: 0 });
   }
@@ -3039,7 +3106,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     if (!S.hasScript()) return { ok: false, error: 'اربط رابط Apps Script أولًا' };
     setState({ status: 'syncing', message: '' });
     try {
-      const d = MC.data; const sd = MC.toSheetData(); const resp = await post({ action: 'init', force: !!force, data: { groups: sd.groups, class1: sd.class1, class2: sd.class2, items: sd.items } });
+      const d = snap(MC.data); const sd = MC.toSheetData(); const resp = await post({ action: 'init', force: !!force, data: { groups: sd.groups, class1: sd.class1, class2: sd.class2, items: sd.items } });
       if (resp.error === 'unauthorized') { lock(resp.state); return resp; }
       if (resp.ok) { saveBase(d, resp.rev); MC.meta.source = 'Google Sheets — Apps Script'; setState({ status: 'synced', lastSync: Date.now(), rev: resp.rev, pending: 0, via: 'Apps Script', message: '' }); return resp; }
       setState({ status: resp.error === 'not-empty' ? 'idle' : 'error', message: resp.message || resp.error || '' }); return resp;
@@ -3047,6 +3114,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   };
   S.init = () => {
     MC.on('dirty', MC.debounce(onLocalChange, 300));
+    if (g.addEventListener) g.addEventListener('online', () => { if (canAuto()) S.push(); });
     const cfg = S.config(); if (!cfg.enabled || !S.parseSheetId(cfg.sheetId) && !S.hasScript()) return Promise.resolve();
     return S.refresh();
   };
@@ -7519,10 +7587,11 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     const st = MC.Source ? MC.Source.state : null; const cfg = MC.Source ? MC.Source.config() : null;
     if (!st || !cfg || !cfg.enabled) return { t: '☁ غير مربوط بالشيت', cls: '', title: 'اضغط لربط التطبيق بـ Google Sheets' };
     const when = st.lastSync ? ' · آخر مزامنة ' + new Date(st.lastSync).toLocaleTimeString('ar') : '';
+    const pr = st.progress || { done: 0, total: 0 };
     switch (st.status) {
       case 'loading': return { t: '☁ جارٍ التحميل من الشيت…', cls: '', title: '' };
-      case 'syncing': return { t: '☁ جارٍ الإرسال إلى الشيت…', cls: '', title: '' };
-      case 'synced': return { t: '☁ متزامن مع الشيت', cls: 'ok', title: (st.via || '') + when };
+      case 'syncing': return { t: '☁ جارٍ الترحيل ' + pr.done + ' من ' + pr.total, cls: '', title: 'يُرسل إلى الشيت على دفعات' };
+      case 'synced': return { t: '☁ متزامن مع الشيت' + (pr.total ? ' · رُحّل ' + pr.done + ' من ' + pr.total : ''), cls: 'ok', title: (st.via || '') + when };
       case 'dirty': return { t: '☁ ' + st.pending + ' تعديل ' + (MC.Source.hasScript() ? 'بانتظار الإرسال' : 'محلي (الشيت للقراءة فقط)'), cls: 'warn', title: 'اضغط للتفاصيل' };
       case 'conflict': return { t: '⚠ تعارض مع الشيت', cls: 'bad', title: st.message };
       case 'offline': return { t: '⚠ لا اتصال بالشيت — نسخة محلية', cls: 'bad', title: st.message };
@@ -7533,6 +7602,25 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     }
   };
   function renderSrc() { const s = UI.srcText(); el.src.innerHTML = MC.icon(/^⚠/.test(s.t) ? 'warn' : 'cloud') + ' ' + esc(s.t.replace(/^[☁⚠]\s*/, '')); el.src.title = s.title || ''; el.src.className = 'chip tag-' + (s.cls || 'n'); el.src.style.borderColor = s.cls === 'ok' ? 'var(--gn)' : s.cls === 'warn' ? '#f1d98b' : s.cls === 'bad' ? 'var(--acc)' : ''; }
+  // Floating transfer counter, above every screen (the bulk-entry window covers the status chip): «رُحّل X من Y»
+  let syncBox = null; let syncHide = null; let syncWas = '';
+  function renderSync() {
+    const st = MC.Source ? MC.Source.state : null; if (!st || !document.body) return;
+    const pr = st.progress || { done: 0, total: 0 }; const sending = st.status === 'syncing';
+    const failed = (st.status === 'offline' || st.status === 'error' || st.status === 'conflict') && st.pending > 0;
+    const finished = st.status === 'synced' && syncWas && pr.total > 0;   // only right after something was being sent
+    if (sending || failed) syncWas = st.status;
+    if (!sending && !failed && !finished) { if (!syncHide && syncBox) syncBox.hidden = true; return; }
+    if (!syncBox) { syncBox = h('div', { class: 'ui-sync', role: 'status', 'aria-live': 'polite' }, h('span'), h('i', null, h('b'))); document.body.appendChild(syncBox); }
+    clearTimeout(syncHide); syncHide = null; syncBox.hidden = false;
+    const of = pr.total ? pr.done + ' من ' + pr.total : '';
+    syncBox.className = 'ui-sync' + (failed ? ' bad' : finished ? ' ok' : '');
+    syncBox.firstChild.textContent = finished ? '✓ اكتمل الترحيل: ' + of
+      : sending ? '☁ جارٍ الترحيل: ' + of
+      : '⚠ توقف الترحيل' + (of ? ' عند ' + of : '') + (st.status === 'conflict' ? ' — تعارض مع الشيت' : ' — ستُعاد المحاولة تلقائيًا');
+    syncBox.lastChild.firstChild.style.width = (pr.total ? Math.round(pr.done * 100 / pr.total) : 0) + '%';
+    if (finished) { syncWas = ''; syncHide = setTimeout(() => { syncHide = null; syncBox.hidden = true; }, 4000); }
+  }
   function renderBanner() {
     el.banner.innerHTML = '';
     const st = MC.Source ? MC.Source.state : null;
@@ -7882,7 +7970,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     MC.on('hidden', () => { render(); });
     MC.on('plan', () => { renderList(); });
     MC.on('sources', () => { if (S.group !== 'all' && MC.isSourceHidden(S.group)) { S.group = 'all'; MC.setSetting('group', 'all'); } render(); });   // order / hiding of the sources changed (kept in this browser only)
-    MC.on('source', () => {
+    MC.on('source', () => { renderSync();
       renderSrc(); renderBanner();
       // access revoked while the app is open (secure build): go back to the lock screen
       if (MC.Source.secure() && MC.Source.state.status === 'locked') g.location.reload();

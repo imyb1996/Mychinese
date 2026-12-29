@@ -525,6 +525,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .tr-row { display: grid; grid-template-columns: 170px 1fr; gap: 10px; align-items: center; }
 .tr-row .btn { width: 100%; justify-content: center; }
 .tr-desc { font-size: 12.5px; color: var(--dm); line-height: 1.5; }
+.tr-last { margin-top: 3px; font-weight: 700; color: var(--tx); }
 @media (max-width: 560px) { .tr-row { grid-template-columns: 1fr; gap: 4px; } }
 
 /* floating shortcut to «move scores and data»: next to the typing-test shortcut, the «to top» button moves one place further */
@@ -3205,6 +3206,10 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     throw new Error((r && (r.message || r.error)) || 'تعذّر الاتصال بالشيت');
   };
   const when = (iso) => { try { return new Date(iso).toLocaleString('ar-EG'); } catch (e) { return iso || ''; } };
+  // when this browser last sent / received through the sheet (kept here only: not one of the keys that travel)
+  const LAST = 'mc.xfer.v1';
+  const mark = (kind) => { const v = MC.store.get(LAST, {}) || {}; v[kind] = new Date().toISOString(); MC.store.set(LAST, v); };
+  T.lastText = (kind) => { const at = (MC.store.get(LAST, {}) || {})[kind]; return (kind === 'sent' ? 'آخر إرسال: ' : 'آخر استلام: ') + (at ? when(at) : 'لم يتم بعد على هذا الجهاز'); };
   T.send = async () => {
     const items = T.collect(); if (!items.length) return MC.toast('لا توجد بيانات محفوظة في المتصفح لإرسالها', 'err');
     try {
@@ -3213,7 +3218,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       if (info.exists) msg += '⚠ يوجد في الشيت بيانات منقولة سابقًا' + (info.from ? ' من «' + info.from + '»' : '') + (info.at ? ' بتاريخ ' + when(info.at) : '') + '. ستُمسح أولًا ثم تُستبدل بهذه.\n\n';
       msg += 'متابعة؟';
       if (!(await MC.confirm(msg, { okLabel: 'إرسال', danger: !!info.exists }))) return;
-      const r = await call('udput', { items }); MC.toast('تم إرسال ' + r.keys + ' قسم إلى الشيت', 'ok');
+      const r = await call('udput', { items }); mark('sent'); const line = g.document && g.document.querySelector('.tr-last[data-k="sent"]'); if (line) line.textContent = T.lastText('sent'); MC.toast('تم إرسال ' + r.keys + ' قسم إلى الشيت', 'ok');
     } catch (e) { MC.toast(e.message, 'err'); }
   };
   T.receive = async () => {
@@ -3223,7 +3228,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       const got = await call('udget'); const items = (got.items || []).filter((i) => OK(i.key));
       if (!items.length) return MC.toast('لا توجد بيانات صالحة في الشيت', 'err');
       if (!(await MC.confirm('استلام من الشيت' + (got.from ? ' (أُرسلت من «' + got.from + '»' + (got.at ? ' ' + when(got.at) : '') + ')' : '') + ':\n' + T.describe(items) + '\n\nستحلّ محلّ هذه البيانات في هذا المتصفح (بما فيها الدرجات)، ثم تُمسح من الشيت. متابعة؟', { okLabel: 'استلام' }))) return;
-      T.apply(items);
+      T.apply(items); mark('received');
       try { await call('udclear'); } catch (e) { MC.toast('طُبّقت البيانات لكن تعذّر مسحها من الشيت: ' + e.message, 'err'); }
       reloadSoon();
     } catch (e) { MC.toast(e.message, 'err'); }
@@ -3232,13 +3237,13 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
   /* ---------- the pop-up ---------- */
   T.open = () => {
     const h = MC.h;
-    const row = (icon, label, desc, fn, cls) => h('div', { class: 'tr-row' }, h('button', { class: 'btn ' + (cls || ''), type: 'button', onclick: fn }, MC.ico(icon), label), h('div', { class: 'tr-desc', text: desc }));
+    const row = (icon, label, desc, fn, cls, last) => h('div', { class: 'tr-row' }, h('button', { class: 'btn ' + (cls || ''), type: 'button', onclick: fn }, MC.ico(icon), label), h('div', { class: 'tr-desc' }, desc, last ? h('div', { class: 'tr-last', 'data-k': last, text: T.lastText(last) }) : null));
     const linked = !!(S() && S().hasScript && S().hasScript());
     const body = h('div', { class: 'tr-box' },
       h('div', { class: 'tr-sec' }, '☁ النقل المباشر عبر شيت البيانات'),
       linked ? null : h('div', { class: 'qz-note warn', text: 'التطبيق غير مربوط بالشيت على هذا الجهاز، فالنقل المباشر غير متاح (يمكنك استخدام ملف Excel).' }),
-      row('upload', 'إرسال بياناتي', 'ينقل الدرجات وباقي المحفوظ في هذا المتصفح إلى ورقة UserData في الشيت. إن وُجدت بيانات سابقة هناك تُمسح أولًا بعد تأكيد.', T.send, 'pri'),
-      row('download', 'استلام بياناتي', 'يستورد الدرجات وباقي المحفوظ من الشيت إلى هذا المتصفح، ثم يمسحها من الشيت.', T.receive),
+      row('upload', 'إرسال بياناتي', 'ينقل الدرجات وباقي المحفوظ في هذا المتصفح إلى ورقة UserData في الشيت. إن وُجدت بيانات سابقة هناك تُمسح أولًا بعد تأكيد.', T.send, 'pri', 'sent'),
+      row('download', 'استلام بياناتي', 'يستورد الدرجات وباقي المحفوظ من الشيت إلى هذا المتصفح، ثم يمسحها من الشيت.', T.receive, '', 'received'),
       h('div', { class: 'tr-sec' }, '📄 الحفظ والاستيراد بملف Excel'),
       row('file', 'حفظ كملف Excel', 'يحفظ الدرجات وجميع اختياراتك في ملف .xlsx على جهازك.', T.saveExcel),
       row('folder', 'استيراد من ملف Excel', 'يستورد ملفًا حفظته سابقًا ويستبدل به بيانات هذا المتصفح.', T.importExcel),

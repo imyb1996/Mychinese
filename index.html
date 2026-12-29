@@ -6189,8 +6189,10 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       // keep the screen open for the next batch
       // next batch = next lesson: the sub-group defaults to "➕ new" (same main group), with the next number suggested when the name ends in one ("الدرس 3" → "الدرس 4")
       S.c1 = c1o.c1; S.n1 = { name: '', level: 1, link: '' };
-      if (S.stay) { S.c2 = c2o.c2; S.n2 = ''; } else { S.c2 = NEW; S.n2 = nextName(c2o.name); }   // «البقاء على نفس الدرس» (remembered like the other options): stay on the lesson just saved
-      S.type = (S.stay && savedType === 'sentence') ? 'word' : 'sentence';   // sentences saved with «البقاء على نفس الدرس» on -> next is «كلمة»; every other case -> «جملة»
+      // «جمل ثم كلمات ثم جديد» on: after sentences stay on the lesson for its words, after the words go to a new lesson; off: a new lesson after every save
+      const stay = S.stay && savedType === 'sentence';
+      if (stay) { S.c2 = c2o.c2; S.n2 = ''; } else { S.c2 = NEW; S.n2 = nextName(c2o.name); }
+      S.type = stay ? 'word' : 'sentence';
       el.ta.value = ''; S.text = ''; S.rows = []; S.dataRows = []; S.items = []; S.an = []; S.hdr = false; S.hdrManual = false;
       renderDest(); renderMap(); renderTable();
       if (S.closeAfter) { if (rawClose) rawClose(); } else el.ta.focus();
@@ -6279,7 +6281,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     el.closeChk = h('input', { type: 'checkbox', onchange: () => { S.closeAfter = el.closeChk.checked; savePrefs(); } }); el.closeChk.checked = S.closeAfter;
     el.stayChk = h('input', { type: 'checkbox', onchange: () => { S.stay = el.stayChk.checked; savePrefs(); } }); el.stayChk.checked = S.stay;
     const foot = h('div', { class: 'bk-foot' }, el.saveBtn, el.undoBtn,
-      h('label', { class: 'chk', title: 'بعد الحفظ يبقى الاختيار على نفس الدرس بدل الانتقال إلى درس جديد' }, el.stayChk, ' البقاء على نفس الدرس بعد الحفظ'),
+      h('label', { class: 'chk', title: 'مفعّل: بعد حفظ الجمل يبقى على نفس الدرس لإدخال كلماته، وبعد حفظ الكلمات ينتقل إلى درس جديد. غير مفعّل: ينتقل إلى درس جديد بعد كل حفظ' }, el.stayChk, ' جمل ثم كلمات ثم جديد'),
       h('label', { class: 'chk' }, el.closeChk, ' إغلاق بعد الحفظ'),
       h('button', { class: 'btn ghost bk-close', type: 'button', text: 'إغلاق', onclick: () => m.close() }));
 

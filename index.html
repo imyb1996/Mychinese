@@ -573,6 +573,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .ui-fnav .ui-fl { border-color: #16a34a; color: #16a34a; } .ui-fnav .ui-fl .ic { width: 22px; height: 22px; color: inherit; }
 .ui-fnav .ui-fl:hover, .ui-fnav .ui-fl:active { background: #16a34a; color: #fff; }
 
+/* the small button above the column swaps it between the right and the left side of the screen */
+.ui-fnav .ui-fside { width: 30px; height: 30px; align-self: center; font-size: 16px; line-height: 1; border-width: 1px; }
+.fnav-left .ui-fnav { inset-inline-start: auto; inset-inline-end: 14px; }
+.fnav-left .ui-rtype { inset-inline-end: auto; inset-inline-start: 14px; justify-content: flex-start; }   /* cancel / finish of the typing test move to the other side */
+.has-selbar:not(.typing-on):not(.kb-on) .ui-fnav { bottom: calc(170px + env(safe-area-inset-bottom, 0px)); }   /* clear of the selection bar and the raised buttons */
+
 /* typing test on a phone: while the keyboard is open the three buttons keep their column and order, right above it */
 .ui-vpb { position: fixed; bottom: 0; inset-inline-start: 0; width: 0; height: 0; visibility: hidden; pointer-events: none; }
 .kb-on .ui-fnav { bottom: calc(var(--kb-h, 0px) + 8px); }
@@ -1676,7 +1682,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
 
   /* ---------- settings (display) ---------- */
   const SKEY = 'mc.settings.v1';
-  const DEF = { view: 'list', hidden: { zh: false, pin: false, ar: false, en: false }, font: { all: 100, zh: 100, pin: 100, ar: 100, en: 100 }, group: 'all', theme: 'light', showSort: true, grouped: true, order: '' };   // order: '' = by groups, 'new' = every record in reverse file order (newest row first)
+  const DEF = { view: 'list', hidden: { zh: false, pin: false, ar: false, en: false }, font: { all: 100, zh: 100, pin: 100, ar: 100, en: 100 }, group: 'all', theme: 'light', showSort: true, grouped: true, order: '', fnavLeft: false };   // order: '' = by groups, 'new' = every record in reverse file order (newest row first)
   const merge = (a, b) => { const o = Array.isArray(a) ? a.slice() : Object.assign({}, a); Object.keys(b || {}).forEach((k) => { o[k] = (a[k] && typeof a[k] === 'object' && !Array.isArray(a[k]) && b[k] && typeof b[k] === 'object') ? merge(a[k], b[k]) : b[k]; }); return o; };
   MC.settings = merge(JSON.parse(JSON.stringify(DEF)), MC.store.get(SKEY, {}));
   // path like 'font.zh' or 'view'
@@ -7031,6 +7037,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     el.fprev = h('button', { class: 'btn ui-fp', type: 'button', title: 'الانتقال إلى الكلمة السابقة (يشغّل صوتها)', 'aria-label': 'الكلمة السابقة', onclick: () => stepFocus(-1) }, '▲ السابقة');
     el.fnext = h('button', { class: 'btn ui-fn', type: 'button', title: 'الانتقال إلى الكلمة التالية (يشغّل صوتها)', 'aria-label': 'الكلمة التالية', onclick: () => stepFocus(1) }, '▼ التالية');
     el.fnav = h('div', { class: 'ui-fnav' },
+      (el.fside = h('button', { class: 'ui-fside', type: 'button', html: '⇆', onclick: () => { MC.setSetting('fnavLeft', !MC.settings.fnavLeft); applySide(); } })),
       h('button', { type: 'button', title: 'الكلمة السابقة', 'aria-label': 'الكلمة السابقة', html: ICO_UP, onclick: () => stepFocus(-1) }),
       (el.flisten = MC.canSpeak() ? h('button', { class: 'ui-fl', type: 'button', title: 'استماع للكلمة المحددة (اضغط مرة أخرى للإعادة)', 'aria-label': 'استماع للكلمة المحددة', html: MC.icon('speak'), onclick: listenFocus }) : null),
       h('button', { type: 'button', title: 'الكلمة التالية', 'aria-label': 'الكلمة التالية', html: ICO_BACK, onclick: () => stepFocus(1) }));
@@ -7052,7 +7059,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     el.pshort = h('button', { class: 'ui-pshort', type: 'button', title: 'نقل الدرجات والبيانات', 'aria-label': 'نقل الدرجات والبيانات', html: MC.icon('upload'), onclick: () => (MC.Transfer ? MC.Transfer.open() : MC.toast('وحدة النقل غير متاحة', 'err')) });
     el.tail = h('div', { class: 'ui-tail', 'aria-hidden': 'true' });   // empty room under the list, only as much as needed to keep a word at its place (see holdWord)
     el.vpb = h('div', { class: 'ui-vpb', 'aria-hidden': 'true' });   // marks the bottom edge the floating buttons are placed from (measured by syncKeyboard)
-    root.append(top, el.banner, el.list, el.more, el.tail, el.vpb, el.selbar, el.totop, el.pshort, el.tshort, el.mute, el.tbar, el.fnav); renderMute();
+    root.append(top, el.banner, el.list, el.more, el.tail, el.vpb, el.selbar, el.totop, el.pshort, el.tshort, el.mute, el.tbar, el.fnav); renderMute(); applySide();
     if (MC.Plan && MC.Plan.mountBar) MC.Plan.mountBar(el.plan);
     g.addEventListener('resize', syncTypeBarHeight);
     if (g.matchMedia) { const mq = g.matchMedia('(max-width: 720px)'); const re = () => renderNav(); if (mq.addEventListener) mq.addEventListener('change', re); }
@@ -7377,6 +7384,12 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     hold.tm = [30, 90, 180, 320, 500, 750, 1000].map((ms) => g.setTimeout(applyHold, ms));
     hold.tm.push(g.setTimeout(() => { dropHold(); trimTail(); }, 1050));
   }
+  // which side of the screen the floating previous / listen / next column is on (the small button above it swaps it)
+  function applySide() {
+    const left = !!MC.settings.fnavLeft; document.body.classList.toggle('fnav-left', left);
+    const t = left ? 'نقل الأزرار إلى يمين الشاشة' : 'نقل الأزرار إلى يسار الشاشة'; el.fside.title = t; el.fside.setAttribute('aria-label', t);
+  }
+
   /* ---------- the phone keyboard ----------
      While an answer is typed the on-screen keyboard covers the bottom of the page without making the page shorter, so the floating previous / listen / next
      buttons would stay under it. The covered height is measured (visualViewport) and the buttons (with cancel / finish of the test) are placed right above the keyboard (body.kb-on, --kb-h). */

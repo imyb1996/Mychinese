@@ -669,6 +669,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .qz-choice:hover:not(:disabled) { border-color: var(--pu); background: var(--pul); }
 .qz-choice:disabled { cursor: default; }
 .qz-choice.ok { border-color: var(--gn); background: var(--gnl); }
+.qz-choice.sel { border-color: var(--pu); background: var(--pul); box-shadow: inset 0 0 0 2px var(--pu); }
+.qz-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.qz-acts .btn { flex: 1 1 auto; min-height: 44px; justify-content: center; }
+.qz-modal .md-foot:empty { display: none; }
+.qz-mark { flex: none; } .qz-total b { color: var(--pu); font-size: 17px; }
 .qz-choice.bad { border-color: var(--acc); background: var(--accl); }
 .qz-k { position: absolute; top: 3px; inset-inline-end: 6px; font-size: 10px; color: var(--ft); font-family: var(--fm); }
 .qz-tfq { text-align: center; font-size: 12.5px; color: var(--dm); margin: -4px 0 6px; }
@@ -4124,12 +4129,13 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     if (sv.count != null) cfg.count = sv.count;
     if (MODES.indexOf(sv.mode) >= 0) cfg.mode = sv.mode;
     if (sv.noTones) cfg.noTones = true;
+    if (sv.endFb) cfg.endFb = true;   // answers are shown at the end of the quiz, not after each question
     const out = _normCfg(cfg); delete out.rng; out.sentenceSet = sent;
     return out;
   }
   function saveSetup(cfg) {
     const q = qLoad(); const sv = q.setup = q.setup || {};
-    sv.q = cfg.q.slice(); sv.a = cfg.a.slice(); sv.count = cfg.count; sv.mode = cfg.mode; sv.noTones = !!cfg.noTones;
+    sv.q = cfg.q.slice(); sv.a = cfg.a.slice(); sv.count = cfg.count; sv.mode = cfg.mode; sv.noTones = !!cfg.noTones; sv.endFb = !!cfg.endFb;
     if (cfg.sentenceSet) sv.typesSentence = cfg.types.slice(); else sv.typesWord = cfg.types.slice();
     qSave();
   }
@@ -4185,15 +4191,33 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       ui.session = { cfg, st: MC.Scores.settings(), qs: res.questions, i: 0, saved: false };
       ui.phase = 'run'; ui.reviewing = false; renderRun(); return true;
     }
-    function answer(resp, dk) {
-      const q = cur(); if (!q || q.done) return;
+    const atEnd = () => !!(ui.session && ui.session.cfg.endFb);   // answers hidden until the end: they can still be changed
+    function record(q, resp, dk) {
       const s = ui.session; q.resp = resp; q.done = true;
       q.outcome = dk ? 'dk' : (_grade(q, resp, s.cfg) ? 'ok' : 'bad');
       q.delta = _deltaFor(q.type, q.outcome, q.hint, s.st);
-      renderRun();
     }
-    function skip() { const q = cur(); if (!q || q.done) return; q.done = true; q.outcome = 'skip'; q.delta = 0; next(); }
-    function next() { const s = ui.session; if (s.i < s.qs.length - 1) { s.i++; renderRun(); } else finish(); }
+    function unanswer(q) { q.done = false; q.outcome = null; q.resp = null; q.delta = 0; }
+    function answer(resp, dk) {
+      const q = cur(); if (!q || (q.done && !atEnd())) return;
+      if (dk && atEnd()) q.input = '';
+      record(q, resp, dk);
+      if (dk && atEnd()) next(); else renderRun();
+    }
+    function skip() { const q = cur(); if (!q || (q.done && !atEnd())) return; unanswer(q); q.input = ''; q.done = true; q.outcome = 'skip'; next(); }
+    // answers-at-the-end mode: what is in the writing box is the answer, taken when the question is left
+    function commitWrite() {
+      const q = cur(); if (!q || !atEnd() || q.type !== 'write') return;
+      const v = String(q.input || '').trim();
+      if (v) { if (!q.done || q.resp !== v) record(q, v); } else if (q.outcome === 'ok' || q.outcome === 'bad') unanswer(q);
+    }
+    function go(i) { const s = ui.session; s.i = i; const q = s.qs[i]; if (q.outcome === 'skip') unanswer(q); renderRun(); }
+    function next() {
+      const s = ui.session; commitWrite();
+      if (!cur().done) { MC.toast('أجب أولاً أو اضغط «لا أعرف» أو «تخطّي»', 'err'); return; }
+      if (s.i < s.qs.length - 1) go(s.i + 1); else finish();
+    }
+    function prev() { const s = ui.session; if (s.i > 0) { commitWrite(); go(s.i - 1); } }
     function finish() { saveSession(); ui.phase = 'result'; renderResult(); }
     function quit() {
       const n = ui.session.qs.filter((q) => q.done && q.outcome !== 'skip').length;
@@ -4202,7 +4226,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       });
     }
     function submitWrite() {
-      const q = cur(); if (!q || q.done) return;
+      const q = cur(); if (atEnd()) return next(); if (!q || q.done) return;
       const v = String(q.input || '').trim();
       if (!v) { MC.toast('اكتب إجابتك أولاً أو اضغط «لا أعرف»', 'err'); return; }
       answer(v);
@@ -4213,7 +4237,8 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       if (MC.modal.top() !== m || ui.phase !== 'run' || e.ctrlKey || e.metaKey || e.altKey) return;
       const q = cur(); if (!q) return;
       const tag = e.target && e.target.tagName;
-      if (q.done) { if (e.key === 'Enter' && tag !== 'BUTTON' && !e.repeat) { e.preventDefault(); next(); } return; }
+      if (q.done && e.key === 'Enter') { if (tag !== 'BUTTON' && tag !== 'INPUT' && !e.repeat) { e.preventDefault(); next(); } return; }
+      if (q.done && !atEnd()) return;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (q.type === 'mc' && /^[1-9]$/.test(e.key) && +e.key <= q.opts.length) { e.preventDefault(); answer(+e.key - 1); }
       else if (q.type === 'tf' && (e.key === '1' || e.key === '2')) { e.preventDefault(); answer(e.key === '1'); }
@@ -4257,6 +4282,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       body.appendChild(sec('🧩 أنواع الأسئلة', h('div', { class: 'qz-chips' }, tChips)));
       body.appendChild(sec('🔢 عدد الأسئلة', h('div', { class: 'qz-chips' }, nChips)));
       body.appendChild(sec('📚 اختيار العناصر', h('div', { class: 'qz-chips' }, mChips)));
+      body.appendChild(sec('👁 إظهار الإجابة', h('div', { class: 'qz-chips' }, [[false, 'بعد كل سؤال'], [true, 'بعد نهاية الاختبار']].map((x) => chip(x[1], !!cfg.endFb === x[0], () => { cfg.endFb = x[0]; renderSetup(); })))));
 
       if ((cfg.a.indexOf('pin') >= 0 || cfg.a.indexOf('zhx') >= 0) && cfg.types.indexOf('write') >= 0) {
         body.appendChild(h('label', { class: 'chk qz-chk' },
@@ -4314,19 +4340,19 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     /* ---------- run screen ---------- */
     function renderRun() {
       const s = ui.session; const q = s.qs[s.i]; const n = s.qs.length;
-      const sum = _summarize(s.qs);
+      const sum = _summarize(s.qs); const end = atEnd(); const locked = q.done && !end;
       const body = m.body; clear(body);
       body.appendChild(h('div', { class: 'qz-top' },
         h('span', { class: 'qz-cnt', dir: 'ltr', text: (s.i + 1) + ' / ' + n }),
-        h('span', { class: 'qz-c-ok', text: '✓ ' + sum.ok }),
-        h('span', { class: 'qz-c-bad', text: '✗ ' + (sum.bad + sum.dk) }),
+        end ? h('span', { class: 'qz-dim', text: 'أجبت ' + sum.answered }) : h('span', { class: 'qz-c-ok', text: '✓ ' + sum.ok }),
+        end ? null : h('span', { class: 'qz-c-bad', text: '✗ ' + (sum.bad + sum.dk) }),
         h('span', { class: 'qz-sp' }),
         h('button', { class: 'btn sm ghost', type: 'button', text: 'إنهاء', onclick: quit })));
       body.appendChild(h('div', { class: 'qz-bar' }, h('i', { style: { width: Math.round((s.i + (q.done ? 1 : 0)) * 100 / n) + '%' } })));
       body.appendChild(h('div', { class: 'qz-dir', text: dirLabel(q) + ' · ' + TYPE_SHORT[q.type] }));
 
       const long = q.kind === 'sentence' || String(q.prompt).length > 12;
-      const showSpk = q.done || q.q === 'zh' || (q.q === 'pin' && q.a !== 'zh');   // q.q = field of the prompt
+      const showSpk = locked || q.q === 'zh' || (q.q === 'pin' && q.a !== 'zh');   // q.q = field of the prompt
       body.appendChild(h('div', { class: 'qz-prompt' + (long ? ' long' : '') }, slotView(q.qSlot || q.q, q.item), showSpk ? speakBtn(q.item.zh, 'qz-spk-p') : null));
 
       if (q.hintable && !q.done) {
@@ -4338,21 +4364,21 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       let writeIn = null;
       if (q.type === 'mc') {
         body.appendChild(h('div', { class: 'qz-ans' }, q.opts.map((o, i) => {
-          let cls = ''; if (q.done) { if (o.correct) cls = ' ok'; else if (i === q.resp) cls = ' bad'; }
-          return h('button', { class: 'qz-choice' + cls, type: 'button', disabled: q.done ? true : null, onclick: () => answer(i) }, h('span', { class: 'qz-k', text: String(i + 1) }), slotView(q.aSlot || q.a, o.item));
+          let cls = ''; if (locked) { if (o.correct) cls = ' ok'; else if (i === q.resp) cls = ' bad'; } else if (q.done && i === q.resp) cls = ' sel';
+          return h('button', { class: 'qz-choice' + cls, type: 'button', disabled: locked ? true : null, onclick: () => answer(i) }, h('span', { class: 'qz-k', text: String(i + 1) }), slotView(q.aSlot || q.a, o.item));
         })));
       } else if (q.type === 'tf') {
         body.appendChild(h('div', { class: 'qz-tfq', text: 'هل هذه هي الترجمة / الصيغة الصحيحة؟' }));
         body.appendChild(h('div', { class: 'qz-stmt' + (q.shown.length > 14 ? ' long' : '') }, slotView(q.aSlot || q.a, q.shownItem || q.item), q.a === 'zh' ? speakBtn(q.shown, 'qz-spk-p') : null));
         body.appendChild(h('div', { class: 'qz-ans qz-tf' }, [[true, '✓ صح', '1'], [false, '✗ خطأ', '2']].map((x) => {
-          let cls = ''; if (q.done) { if (x[0] === q.truth) cls = ' ok'; else if (x[0] === q.resp) cls = ' bad'; }
-          return h('button', { class: 'qz-choice' + cls, type: 'button', disabled: q.done ? true : null, onclick: () => answer(x[0]) }, h('span', { class: 'qz-k', text: x[2] }), x[1]);
+          let cls = ''; if (locked) { if (x[0] === q.truth) cls = ' ok'; else if (x[0] === q.resp) cls = ' bad'; } else if (q.done && x[0] === q.resp) cls = ' sel';
+          return h('button', { class: 'qz-choice' + cls, type: 'button', disabled: locked ? true : null, onclick: () => answer(x[0]) }, h('span', { class: 'qz-k', text: x[2] }), x[1]);
         })));
       } else {
         const pv = q.a === 'pin' ? h('div', { class: 'qz-pv', dir: 'ltr', text: pyMark(q.input) }) : null;
         writeIn = h('input', {
           class: 'qz-in', type: 'text', dir: dirOf(q.a), autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false',
-          placeholder: q.a === 'pin' ? 'مثال: yǐ zi أو yi3 zi0' : 'اكتب الإجابة ثم Enter', value: q.input || '', disabled: q.done ? true : null,
+          placeholder: q.a === 'pin' ? 'مثال: yǐ zi أو yi3 zi0' : 'اكتب الإجابة ثم Enter', value: q.input || '', disabled: locked ? true : null,
         });
         writeIn.id = 'qz-write';
         writeIn.addEventListener('input', () => { q.input = writeIn.value; if (pv) pv.textContent = pyMark(writeIn.value); });
@@ -4360,18 +4386,21 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
         body.appendChild(writeIn); if (pv) body.appendChild(pv);
       }
 
-      if (q.done) body.appendChild(feedback(q, s));
+      if (end && q.outcome === 'dk') body.appendChild(h('div', { class: 'qz-note qz-center', text: 'اخترت: 🤷 لا أعرف (يمكنك تغيير إجابتك)' }));
 
-      if (!q.done) {
-        footerSet([
-          q.type === 'write' ? { label: '✔ تحقق (Enter)', cls: 'pri', onClick: submitWrite } : null,
-          { label: '🤷 لا أعرف', onClick: () => answer(null, true) },
-          { label: 'تخطّي', cls: 'ghost', onClick: skip },
-        ]);
-        if (q.type === 'write') focusInput(); else if (g.document.activeElement && g.document.activeElement.blur) g.document.activeElement.blur();
-      } else {
-        footerSet([{ label: s.i < n - 1 ? 'التالي ← (Enter)' : '🏁 عرض النتيجة (Enter)', cls: 'pri', onClick: next }]);
+      const phone = !!(g.matchMedia && g.matchMedia('(max-width: 720px)').matches);
+      const nextBtn = { label: s.i < n - 1 ? 'التالي ←' : '🏁 عرض النتيجة', cls: 'pri', onClick: next };
+      const acts = (locked ? [nextBtn] : [
+        end ? nextBtn : (q.type === 'write' ? { label: '✔ تحقق', cls: 'pri', onClick: submitWrite } : null),
+        { label: '🤷 لا أعرف', onClick: () => answer(null, true) },
+        { label: 'تخطّي', cls: 'ghost', onClick: skip },
+      ]).concat(s.i > 0 ? [{ label: '→ السابق', cls: 'ghost', onClick: prev }] : []);
+      footerSet(phone ? [] : acts);
+      if (phone) {   // on a phone the buttons sit right under the answer; pressing them keeps the keyboard open
+        body.appendChild(h('div', { class: 'qz-acts', onpointerdown: (e) => e.preventDefault() }, acts.filter(Boolean).map((b) => h('button', { class: 'btn ' + (b.cls || ''), type: 'button', onclick: b.onClick }, b.label))));
       }
+      if (locked) body.appendChild(feedback(q, s));
+      if (!locked && q.type === 'write') focusInput(); else if (g.document.activeElement && g.document.activeElement.blur) g.document.activeElement.blur();
     }
     function focusInput() { setTimeout(() => { const el = m.body.querySelector('#qz-write'); if (el && !el.disabled) { el.focus(); const l = el.value.length; try { el.setSelectionRange(l, l); } catch (e) { /* ignore */ } } }, 30); }
 
@@ -4406,18 +4435,23 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
           h('span', { class: 'qz-c-bad', text: '✗ ' + sum.bad + ' خاطئة' }), ' · ',
           h('span', { text: '🤷 ' + sum.dk + ' لا أعرف' }),
           sum.skipped ? h('span', { text: ' · تخطّي ' + sum.skipped }) : null),
-        h('div', { class: 'qz-res-l' }, 'مجموع النقاط: ', h('b', { dir: 'ltr', text: fmt(sum.points) }))));
-      if (sum.mistakes.length) {
-        body.appendChild(h('div', { class: 'qz-sub bad', text: '❌ الأخطاء (' + sum.mistakes.length + ')' }));
-        body.appendChild(h('div', { class: 'qz-mist' }, sum.mistakes.map((q) => {
-          const now = s.after && s.after[q.id] != null ? s.after[q.id] : MC.Scores.get(q.id);
-          return h('div', { class: 'qz-mrow' }, scoreBadge(now),
+        h('div', { class: 'qz-res-l' }, 'مجموع النقاط في هذا الاختبار: ', h('b', { dir: 'ltr', text: fmt(sum.points) })),
+        h('div', { class: 'qz-res-l qz-total' }, 'إجمالي درجات كلمات الاختبار (' + wordIds(s).length + '): ', h('b', { dir: 'ltr', text: fmt(round2(wordIds(s).reduce((t, id) => t + MC.Scores.get(id), 0))) }))));
+      if (sum.answered && !sum.mistakes.length) body.appendChild(h('div', { class: 'qz-note ok qz-center', text: '🎉 ممتاز! كل إجاباتك صحيحة' }));
+      const done = s.qs.filter((q) => q.done);
+      if (done.length) {
+        body.appendChild(h('div', { class: 'qz-sub', text: '📋 كل الإجابات (' + done.length + ')' }));
+        body.appendChild(h('div', { class: 'qz-mist' }, done.map((q) => {
+          const mark = { ok: '✅', bad: '❌', dk: '🤷', skip: '⏭' }[q.outcome];
+          return h('div', { class: 'qz-mrow qz-o-' + q.outcome }, h('span', { class: 'qz-mark', text: mark }),
             h('div', { class: 'qz-mt' },
               slotView(q.qSlot || q.q, q.item), h('span', { class: 'qz-ar', text: ' ← ' }), slotView(q.aSlot || q.a, q.item, 'qz-b'),
-              q.type === 'write' && q.input && q.outcome === 'bad' ? h('div', { class: 'qz-typed' }, 'كتبت: ', h('span', { dir: 'auto', text: q.input })) : null),
+              givenLine(q)),
+            h('span', { class: 'qz-delta', dir: 'ltr', title: 'التغيير في هذا الاختبار', text: fmt(q.delta || 0) }),
+            h('span', { title: 'درجة الكلمة الآن' }, scoreBadge(MC.Scores.get(q.id))),
             speakBtn(q.item.zh));
         })));
-      } else if (sum.answered) body.appendChild(h('div', { class: 'qz-note ok qz-center', text: '🎉 ممتاز! كل إجاباتك صحيحة' }));
+      }
       body.appendChild(h('div', { class: 'qz-note', text: '💾 حُفظت الدرجات في هذا المتصفح (التصدير إلى Excel من شاشة الإحصائيات).' }));
       footerSet([
         sum.mistakes.length ? { label: '🔁 أعد اختباري في الأخطاء', cls: 'pri', onClick: retry } : null,
@@ -4426,6 +4460,16 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
         { label: '📊 الإحصائيات', onClick: () => openStats(rows) },
         { label: 'إغلاق', cls: 'ghost', onClick: () => m.close() },
       ]);
+    }
+    const wordIds = (s) => Array.from(new Set(s.qs.map((q) => q.id)));
+    // what the user answered, shown under a wrong answer
+    function givenLine(q) {
+      if (q.outcome !== 'bad') return null;
+      let v = null;
+      if (q.type === 'write') v = h('span', { dir: 'auto', text: q.input || q.resp });
+      else if (q.type === 'mc' && q.opts[q.resp]) v = slotView(q.aSlot || q.a, q.opts[q.resp].item);
+      else if (q.type === 'tf') v = h('span', null, (q.resp ? 'صح' : 'خطأ') + ' على: ', slotView(q.aSlot || q.a, q.shownItem || q.item));
+      return v ? h('div', { class: 'qz-typed' }, 'إجابتك: ', v) : null;
     }
     function retry() {
       const sum = _summarize(ui.session.qs);

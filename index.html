@@ -447,6 +447,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .typing-on .ui-mute, .typing-on .ui-totop, .typing-on .ui-tshort { bottom: calc(var(--tbar-h, 0px) + 14px); }
 .ui-tshort { position: fixed; z-index: 45; inset-inline-end: 66px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid var(--bl); background: var(--card); color: var(--bl); cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
 .ui-tshort .ic { width: 20px; height: 20px; } .ui-tshort.on { background: var(--bl); color: #fff; }
+.ui-tshort { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }   /* holding it must not select text or open the browser menu */
+.ui-tshort.held { transform: scale(1.18); }
 .has-selbar .ui-tshort { bottom: calc(118px + env(safe-area-inset-bottom, 0px)); }
 .ui-totop { inset-inline-end: 118px; }
 @media print { .ui-tshort, .ui-rtype { display: none !important; } }
@@ -7055,7 +7057,8 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     el.selbar = h('div', { class: 'ui-selbar', hidden: true });
     el.totop = h('button', { class: 'ui-totop', type: 'button', hidden: true, onclick: toggleTop });
     el.mute = h('button', { class: 'ui-mute', type: 'button', onclick: () => { MUTE.on = !MUTE.on; renderMute(); MC.toast(MUTE.on ? 'تم كتم الصوت' : 'تم تفعيل الصوت', 'ok'); } });
-    el.tshort = h('button', { class: 'ui-tshort', type: 'button', title: 'ابدأ اختبار الكتابة مباشرة بآخر إعداد (لتغيير الإعداد: الاختبارات ← اختبار كتابة)', 'aria-label': 'اختبار الكتابة المباشرة', html: MC.icon('keyboard'), onclick: quickTyping });
+    el.tshort = h('button', { class: 'ui-tshort', type: 'button', title: 'ابدأ اختبار الكتابة مباشرة بآخر إعداد (لتغيير الإعداد: ضغطة مطولة في الموبايل، أو الاختبارات ← اختبار كتابة)', 'aria-label': 'اختبار الكتابة المباشرة', html: MC.icon('keyboard') });
+    holdButton(el.tshort, quickTyping, () => UI.openTests('type'));
     el.pshort = h('button', { class: 'ui-pshort', type: 'button', title: 'نقل الدرجات والبيانات', 'aria-label': 'نقل الدرجات والبيانات', html: MC.icon('upload'), onclick: () => (MC.Transfer ? MC.Transfer.open() : MC.toast('وحدة النقل غير متاحة', 'err')) });
     el.tail = h('div', { class: 'ui-tail', 'aria-hidden': 'true' });   // empty room under the list, only as much as needed to keep a word at its place (see holdWord)
     el.vpb = h('div', { class: 'ui-vpb', 'aria-hidden': 'true' });   // marks the bottom edge the floating buttons are placed from (measured by syncKeyboard)
@@ -7788,6 +7791,21 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
     if (!node) { const bi = blocks.findIndex((b) => b.h.indexOf('data-id="' + target + '"') >= 0); if (bi >= 0 && bi >= shown) { S.limit = bi + STEP; appendBlocks(S.limit); node = find(); } }
     if (node) holdWord(target, at.top);
   }
+  // tap = one action, long press with a finger = another. The long one runs on release, so the lifted finger never lands on the window that just opened
+  function holdButton(b, tap, long) {
+    let t = 0; let held = false; let x = 0; let y = 0;
+    const stop = () => { g.clearTimeout(t); t = 0; };
+    const done = () => { stop(); b.classList.remove('held'); if (held) g.setTimeout(long, 60); };
+    b.addEventListener('pointerdown', (e) => {
+      stop(); held = false; if (e.pointerType === 'mouse') return; x = e.clientX; y = e.clientY;
+      t = g.setTimeout(() => { held = true; b.classList.add('held'); if (g.navigator.vibrate) g.navigator.vibrate(30); }, 500);
+    });
+    b.addEventListener('pointermove', (e) => { if (t && !held && Math.hypot(e.clientX - x, e.clientY - y) > 12) stop(); });
+    b.addEventListener('pointerup', done);
+    b.addEventListener('pointercancel', done);
+    b.addEventListener('contextmenu', (e) => e.preventDefault());
+    b.addEventListener('click', () => { if (held) { held = false; return; } tap(); });
+  }
   // the floating keyboard button: starts at once with the last settings (they are changed in the tests window); while a test is running it cancels it
   function quickTyping() {
     if (T) return cancelTyping();
@@ -7866,8 +7884,9 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
           h('input', { class: 'inp tp-pts', type: 'number', step: '0.5', min: '0.5', max: '100', inputmode: 'decimal', value: fmtPts(P.pts), 'aria-label': 'الدرجات لكل إجابة صحيحة', oninput: (e) => { const v = parseFloat(e.target.value); if (Number.isFinite(v)) { P.pts = v; keep(); } } })),
         h('p', { class: 'hint', text: n + ' كلمة في هذا العرض' + (P.lang === 'pin' ? ' · بينيين: ni3 hao3 · nǐ hǎo · v = ü' : '') }));
     };
-    const start = () => {
-      if (T) return MC.toast('اختبار الكتابة جارٍ بالفعل', 'err');
+    const start = async () => {
+      // a test is already running (the window was opened by the long press): start again with these settings
+      if (T && T.phase === 'answer' && typedCount() && !(await MC.confirm('بدء اختبار جديد؟ ستضيع الإجابات المكتوبة.', { danger: true, okLabel: 'بدء من جديد' }))) return;
       if (startTyping(P)) api.close();
     };
     draw(); api.setFooter([{ label: '▶ ابدأ الاختبار', cls: 'pri', onClick: start }, { label: 'إغلاق', onClick: (c) => c() }]);

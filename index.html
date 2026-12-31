@@ -548,8 +548,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .ui-fp, .ui-fn { display: none; }
 .ui-fnav { position: fixed; z-index: 45; inset-inline-start: 14px; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 8px; }
 .ui-fnav button { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid var(--bl); background: var(--card); color: var(--bl); cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.25); padding: 0; }
-.ui-fnav button:hover { background: var(--bl); color: #fff; }
-.ui-fnav button:active { background: var(--bl); color: #fff; }
+.ui-fnav button.press { background: var(--bl); color: #fff; }   /* coloured only for the moment of the tap: no :hover, which a phone leaves on the button after the finger is gone */
 .typing-on .ui-fnav { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
 .has-selbar .ui-fnav { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
 @media print { .ui-fnav, .ui-fp, .ui-fn { display: none !important; } }
@@ -571,7 +570,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* floating listen button between «previous» and «next»; quick repeated taps must not zoom the page */
 .ui-fnav button { touch-action: manipulation; }
 .ui-fnav .ui-fl { border-color: #16a34a; color: #16a34a; } .ui-fnav .ui-fl .ic { width: 22px; height: 22px; color: inherit; }
-.ui-fnav .ui-fl:hover, .ui-fnav .ui-fl:active { background: #16a34a; color: #fff; }
+.ui-fnav .ui-fl.press { background: #16a34a; color: #fff; }
 
 /* the small button above the column swaps it between the right and the left side of the screen */
 .ui-fnav .ui-fside { width: 30px; height: 30px; align-self: center; font-size: 16px; line-height: 1; border-width: 1px; }
@@ -7042,6 +7041,7 @@ window.MC_GS = "/**\n * Mychinese backend — Google Apps Script bound to the da
       (el.flisten = MC.canSpeak() ? h('button', { class: 'ui-fl', type: 'button', title: 'استماع للكلمة المحددة (اضغط مرة أخرى للإعادة)', 'aria-label': 'استماع للكلمة المحددة', html: MC.icon('speak'), onclick: listenFocus }) : null),
       h('button', { type: 'button', title: 'الكلمة التالية', 'aria-label': 'الكلمة التالية', html: ICO_BACK, onclick: () => stepFocus(1) }));
     [el.fnav, el.fprev, el.fnext].forEach((x) => x.addEventListener('pointerdown', (e) => e.preventDefault()));   // keep the keyboard / the typing box focus while these are pressed
+    el.fnav.addEventListener('pointerdown', (e) => { const b = e.target.closest('button'); if (!b) return; b.classList.add('press'); g.clearTimeout(b._press); b._press = g.setTimeout(() => b.classList.remove('press'), 180); });
     // Three rows, each split into clusters separated by a divider:
     //  1) logo + title | source tabs   (lesson navigator right under it)   2) add | print | quiz | settings + data   3) search | view buttons
     const top = h('header', { class: 'ui-top' },
